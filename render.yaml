@@ -1,0 +1,20 @@
+# Render Blueprint for Spike 01. Optional: you can also create the service
+# by hand in the dashboard with the same settings (see README).
+# Spec: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: deutsch-connector-spike
+    runtime: docker
+    plan: free            # if omitted, Render picks a paid instance type
+    rootDir: spike        # dockerfilePath and dockerContext are relative to this
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      # sync: false = Render asks you for the value when you create the
+      # Blueprint; it is never stored in this file or the repo.
+      - key: CONNECTOR_API_KEY
+        sync: false
+      - key: PUBLIC_HOST
+        sync: false
