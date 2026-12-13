@@ -44,16 +44,18 @@ class BearerKeyMiddleware:
         app: ASGIApp,
         api_key: str,
         open_paths: Iterable[str] = (),
+        open_prefixes: Iterable[str] = (),
         disabled: bool = False,
     ) -> None:
         self.app = app
         self.open_paths = frozenset(open_paths)
+        self.open_prefixes = tuple(open_prefixes)
         self.disabled = disabled
         self.expected = f"Bearer {api_key}".encode()
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         # Lifespan (and anything that isn't an HTTP request) passes straight through.
-        if scope["type"] != "http" or self.disabled or scope["path"] in self.open_paths:
+        if scope["type"] != "http" or self.disabled or self._is_open(scope["path"]):
             await self.app(scope, receive, send)
             return
 
@@ -65,6 +67,9 @@ class BearerKeyMiddleware:
         client = scope.get("client") or ("?", 0)
         log.info("401 %s %s from %s", scope["method"], scope["path"], client[0])
         await self._reject(send)
+
+    def _is_open(self, path: str) -> bool:
+        return path in self.open_paths or path.startswith(self.open_prefixes)
 
     def _authorized(self, scope: Scope) -> bool:
         presented = b""

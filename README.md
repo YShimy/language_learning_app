@@ -94,7 +94,8 @@ Or run all four at once: `spike/smoke.sh http://localhost:8000`.
 
 Two things you'll see that are expected:
 
-- `POST /mcp` (no trailing slash) returns `307`. Always use `/mcp/`, in Claude too.
+- `/mcp` and `/mcp/` both work. (Originally `/mcp` returned a `307` redirect, which broke Claude: see "Incident 1" below.)
+- `/.well-known/oauth-*` returns `404`: there is no OAuth here, and saying so plainly stops clients from trying it.
 - A request with a wrong `Host` header returns `421 Invalid Host header`. That's the DNS-rebinding protection, not a bug.
 
 ## Deploy to Render (free)
@@ -122,7 +123,7 @@ Write down for the ADR: did Render ask for a card at sign-up or for the free ins
 
 ## Connect it in Claude
 
-Settings → Connectors → **Add custom connector** → URL `https://<your-service>.onrender.com/mcp/` (trailing slash included).
+Settings → Connectors → **Add custom connector** → URL `https://<your-service>.onrender.com/mcp` (with or without the trailing slash).
 
 - **If you see an API key / request headers option:** header `Authorization`, value `Bearer <your Render key>`. Q2 = yes.
 - **If you don't:** write that down; that is the Q2 answer. To still finish Q1 and Q3, set `CONNECTOR_AUTH_DISABLED=true` on Render **temporarily**, run the tests, then delete the variable. The `ping` tool exposes nothing, but don't leave it open, and never with real data later.
@@ -170,6 +171,28 @@ These are the decisions worth being able to explain in an interview.
 - `PYTHONUNBUFFERED=1`: logs appear in Render's log stream immediately instead of sitting in a buffer.
 
 **Why every dependency is pinned.** `mcp` 2.x changed its API (`FastMCP` became `MCPServer`). Pinning the whole tree (`pip freeze`) means the image built next month has the same code as the one tested today.
+
+## Incident 1: "Couldn't reach … MCP" on first connect (13 Dec 2026)
+
+**Symptom.** Claude showed "Couldn't reach Deutsch-connector-spike MCP" right after the connector was added.
+
+**Evidence (Render logs).**
+```
+GET  /.well-known/oauth-authorization-server  401
+POST /mcp                                      307 Temporary Redirect
+POST /mcp                                      307 Temporary Redirect
+```
+
+**Root cause.** Claude's client sends `POST /mcp`. The MCP app was mounted at `/mcp`, and Starlette's `Mount` only matches `/mcp/…`, so `/mcp` got a `307` redirect to `/mcp/`. Claude's client doesn't follow it. Worse, the redirect said `http://` (not `https://`): Render ends TLS at its proxy, and uvicorn didn't trust the proxy's `X-Forwarded-Proto` header, so the app thought the request came over plain HTTP.
+
+**What it was *not*.** A wrong key. The auth middleware runs before routing, so a request with a bad key gets `401` before it could ever reach the redirect. A `307` proves the key was accepted.
+
+**Fix.**
+- `McpPathAlias` rewrites `/mcp` to `/mcp/` inside the app, so there's no redirect at all.
+- Uvicorn runs with `--proxy-headers` and `FORWARDED_ALLOW_IPS="*"`, so any URL the app builds uses `https://`.
+- `/.well-known/` paths skip the key check and return `404`, which clearly tells clients there's no OAuth here (a `401` there implied "authenticate first").
+
+**Prevention.** Test with the real client, not only curl: curl was always called with the trailing slash, so it never hit this path. `smoke.sh` now has a no-slash check.
 
 ## Known limits of the spike
 

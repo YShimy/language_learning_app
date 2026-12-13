@@ -22,8 +22,13 @@ COPY main.py auth.py ./
 
 USER app
 
-# Render injects PORT; 8000 is the local default. Shell form so $PORT expands;
-# exec so uvicorn is PID 1 and receives SIGTERM directly on shutdown.
-ENV PORT=8000
+# Render injects PORT; 8000 is the local default.
+# Render terminates TLS at its proxy and forwards plain HTTP. Trusting the
+# proxy's X-Forwarded-Proto lets the app know the client used https, so any
+# URL it builds (e.g. a redirect) says https:// and not http://. Safe here
+# because only Render's proxy can reach the container.
+ENV PORT=8000 \
+    FORWARDED_ALLOW_IPS="*"
 EXPOSE 8000
-CMD ["sh", "-c", "exec uvicorn main:app --host 0.0.0.0 --port \"$PORT\""]
+# Shell form so $PORT expands; exec so uvicorn is PID 1 and gets SIGTERM directly.
+CMD ["sh", "-c", "exec uvicorn main:app --host 0.0.0.0 --port \"$PORT\" --proxy-headers"]
