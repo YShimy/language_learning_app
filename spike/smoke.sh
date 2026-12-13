@@ -22,5 +22,7 @@ check "healthz is open"        200 "$BASE/healthz"
 check "no key is rejected"     401 -X POST "$BASE/mcp/" "${HDRS[@]}" -d "$PING"
 check "wrong key is rejected"  401 -X POST "$BASE/mcp/" "${HDRS[@]}" -H "authorization: Bearer not-the-key" -d "$PING"
 check "right key is accepted"  200 -X POST "$BASE/mcp/" "${HDRS[@]}" -H "authorization: Bearer $CONNECTOR_API_KEY" -d "$PING"
+check "no-slash /mcp works"    200 -X POST "$BASE/mcp" "${HDRS[@]}" -H "authorization: Bearer $CONNECTOR_API_KEY" -d "$PING"
+check "no OAuth advertised"    404 "$BASE/.well-known/oauth-authorization-server"
 
 exit $fail

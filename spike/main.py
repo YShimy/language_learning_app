@@ -13,6 +13,8 @@ from fastapi import FastAPI
 from mcp.server import MCPServer
 from mcp.server.transport_security import TransportSecuritySettings
 
+from starlette.types import ASGIApp, Receive, Scope, Send
+
 from auth import BearerKeyMiddleware, load_api_key
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
@@ -84,11 +86,35 @@ def healthz():
 
 app.mount("/mcp", mcp_app)
 
+
+class McpPathAlias:
+    """Serve ``/mcp`` exactly like ``/mcp/`` instead of redirecting.
+
+    Starlette's Mount only matches ``/mcp/...``; a request to ``/mcp`` gets a
+    307 redirect. Claude's connector client sends ``POST /mcp`` and does not
+    follow that redirect, so the connection fails. Rewriting the path in place
+    avoids the redirect entirely.
+    """
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http" and scope["path"] == "/mcp":
+            scope = {**scope, "path": "/mcp/", "raw_path": b"/mcp/"}
+        await self.app(scope, receive, send)
+
+
 # Outermost layer: every request passes the key check before routing,
 # before the MCP host check, before any MCP code runs.
 app.add_middleware(
     BearerKeyMiddleware,
     api_key=API_KEY,
     open_paths={"/healthz"},
+    # OAuth discovery probes (/.well-known/oauth-*) get a plain 404 instead of
+    # 401, which tells clients "no OAuth here" rather than "go authenticate".
+    open_prefixes=("/.well-known/",),
     disabled=AUTH_DISABLED,
 )
+# Added last, so it runs first: normalise the path before the auth check.
+app.add_middleware(McpPathAlias)
