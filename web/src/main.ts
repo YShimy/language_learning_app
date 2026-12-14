@@ -1,5 +1,5 @@
 import "./style.css";
-import { ApiError, api, config, setSlowHandler, type Card, type Stats } from "./api";
+import { ApiError, api, config, setSlowHandler, type Card } from "./api";
 import { h, icon, render, svg } from "./dom";
 import { canListen, canSpeak, listen, matches, speak } from "./speech";
 
@@ -34,40 +34,7 @@ function answerLine(card: Card) {
   return h("p", { class: "back-text" }, h("span", { class: `art ${m[1]}` }, m[1]), ` ${m[2]}`);
 }
 
-// Today screen: what's due, what's stored, and the way into a review session.
 async function reviewView() {
-  render(view, h("p", { class: "muted center" }, "Loading…"));
-  let stats: Stats;
-  try {
-    stats = await api.stats();
-  } catch (err) {
-    return showError(err);
-  }
-  const today = new Date().toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
-  const due = stats.due_now;
-  const start = h(
-    "button",
-    { class: "tile big", onclick: () => (due ? sessionView() : reviewView()) },
-    h("div", { class: "ring-wrap" }, ring(due ? 0 : 1), h("b", {}, String(due))),
-    h("div", { class: "tile-text" }, h("b", {}, due ? "Due today" : "All done"), h("span", {}, due ? "words and mistakes" : "Nothing due right now")),
-    h("span", { class: "go" }, icon(due ? "play" : "refresh"), due ? "Start" : "Refresh"),
-  );
-  render(
-    view,
-    h("div", { class: "greet" }, h("p", { class: "muted" }, today), h("h1", {}, "Hallo!")),
-    h(
-      "div",
-      { class: "bento" },
-      start,
-      h("a", { class: "tile mint", href: "#/words" }, h("b", { class: "num" }, String(stats.words)), h("span", {}, "words")),
-      h("div", { class: "tile rose" }, h("b", { class: "num" }, String(stats.mistakes)), h("span", {}, "mistakes")),
-      h("a", { class: "tile plain", href: "#/import" }, icon("import"), h("span", {}, "Import a lesson")),
-      h("a", { class: "tile plain", href: "#/words" }, icon("book"), h("span", {}, "Browse words")),
-    ),
-  );
-}
-
-async function sessionView() {
   render(view, h("p", { class: "muted center" }, "Loading…"));
   let cards: Card[];
   try {
@@ -78,11 +45,20 @@ async function sessionView() {
   let done = 0;
   const total = cards.length;
 
+  const head = (title: string, sub: string) =>
+    h(
+      "div",
+      { class: "review-head" },
+      h("div", { class: "ring-wrap" }, ring(total ? done / total : 1), h("b", {}, String(done))),
+      h("div", {}, h("h1", {}, title), h("p", { class: "muted" }, sub)),
+    );
+
   const next = () => {
     const card = cards.shift();
     if (!card) {
       render(
         view,
+        head(total ? "Fertig!" : "Alles erledigt", total ? `${done} ${done === 1 ? "card" : "cards"} reviewed` : "Nothing due right now"),
         h(
           "div",
           { class: "stage enter-a" },
@@ -92,12 +68,12 @@ async function sessionView() {
             h(
               "div",
               { class: "face" },
-              h("p", { class: "front-text" }, "Fertig!"),
-              h("p", { class: "muted" }, `${done} ${done === 1 ? "card" : "cards"} reviewed.`),
+              h("p", { class: "front-text" }, total ? "Gut gemacht!" : "Nothing due"),
+              h("p", { class: "muted" }, total ? "Come back tomorrow for the next round." : "Import a lesson report to add words."),
             ),
           ),
         ),
-        h("button", { class: "primary", onclick: () => reviewView() }, "Back to today"),
+        h("button", { class: "secondary", onclick: () => reviewView() }, icon("refresh"), "Check again"),
       );
       return;
     }
@@ -159,13 +135,7 @@ async function sessionView() {
     const actions = h("div", { class: "actions" }, h("button", { class: "primary", onclick: showAnswer }, "Show answer"), sayIt);
     render(
       view,
-      h(
-        "div",
-        { class: "session-head" },
-        h("button", { class: "icon-button", "aria-label": "Back to today", onclick: () => reviewView() }, icon("back")),
-        h("div", { class: "bar" }, h("i", { style: `width:${Math.round((done / total) * 100)}%` })),
-        h("span", { class: "pos" }, `${done + 1} / ${total}`),
-      ),
+      head(done ? "Weiter so!" : "Los geht's", `${total - done} of ${total} left today`),
       h("div", { class: `stage ${done % 2 ? "enter-a" : "enter-b"}` }, flip),
       actions,
       grades,
