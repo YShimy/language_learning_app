@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -19,6 +20,10 @@ class WordIn(BaseModel):
     translation: str = Field(min_length=1, max_length=300)
     example: str | None = None
     topic: str | None = Field(default=None, max_length=100)
+    # First review for a new word. Lets a backfill spread old vocabulary over
+    # several days instead of making it all due at once. Ignored for a word
+    # that already exists, so its schedule is never reset.
+    due_at: datetime | None = None
 
     _strip = field_validator("plural", "example", "topic", mode="before")(_blank_to_none)
 
@@ -32,6 +37,7 @@ class MistakeIn(BaseModel):
     wrong: str = Field(min_length=1)
     correct: str = Field(min_length=1)
     rule: str | None = None
+    due_at: datetime | None = None  # as for WordIn: new mistakes only
 
     _strip = field_validator("rule", mode="before")(_blank_to_none)
 
@@ -40,6 +46,9 @@ class ImportIn(BaseModel):
     language_code: str = Field(default="de", pattern=r"^[a-z]{2,3}$")
     words: list[WordIn] = Field(default_factory=list, max_length=1000)
     mistakes: list[MistakeIn] = Field(default_factory=list, max_length=1000)
+    # A backfill of past lessons can be re-run safely: a mistake already in
+    # the log is left alone instead of being counted as made again.
+    backfill: bool = False
 
 
 class SkippedLine(BaseModel):
@@ -52,6 +61,7 @@ class ImportResult(BaseModel):
     words_updated: int = 0
     mistakes_created: int = 0
     mistakes_seen_again: int = 0
+    mistakes_unchanged: int = 0
     skipped: list[SkippedLine] = Field(default_factory=list)
 
 
