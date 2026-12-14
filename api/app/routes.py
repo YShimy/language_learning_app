@@ -1,11 +1,10 @@
-from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app import srs
+from app import service, srs
 from app.db import get_session
 from app.importer import apply_import, parse_text
 from app.models import Mistake, ReviewLog, Word
@@ -26,32 +25,9 @@ DbSession = Annotated[Session, Depends(get_session)]
 MODELS: dict[str, type[Word] | type[Mistake]] = {"word": Word, "mistake": Mistake}
 
 
-def _now() -> datetime:
-    return datetime.now(UTC)
-
-
-def word_card(w: Word) -> ReviewCard:
-    # English on the front: producing the German (with its article) is the
-    # skill being trained, not recognising it.
-    german = f"{w.article} {w.lemma}" if w.article else w.lemma
-    if w.plural:
-        german += f", die {w.plural}"
-    return ReviewCard(kind="word", id=w.id, front=w.translation, back=german, note=w.example)
-
-
-def mistake_card(m: Mistake) -> ReviewCard:
-    return ReviewCard(kind="mistake", id=m.id, front=m.wrong, back=m.correct, note=m.rule)
-
-
 @router.get("/reviews/due", response_model=list[ReviewCard])
 def due_reviews(db: DbSession, limit: int = Query(20, ge=1, le=100)):
-    now = _now()
-    words = db.scalars(select(Word).where(Word.due_at <= now).order_by(Word.due_at).limit(limit))
-    mistakes = db.scalars(
-        select(Mistake).where(Mistake.due_at <= now).order_by(Mistake.due_at).limit(limit)
-    )
-    items = sorted([*words, *mistakes], key=lambda i: i.due_at)[:limit]
-    return [word_card(i) if isinstance(i, Word) else mistake_card(i) for i in items]
+    return service.due_cards(db, limit)
 
 
 @router.post("/reviews/{kind}/{item_id}", response_model=GradeOut)
@@ -67,7 +43,7 @@ def grade_review(kind: ItemKind, item_id: int, body: GradeIn, db: DbSession):
         after.interval_days,
         after.repetitions,
     )
-    item.due_at = srs.next_due(_now(), after)
+    item.due_at = srs.next_due(service.now(), after)
     db.add(
         ReviewLog(
             item_kind=kind,
@@ -106,11 +82,7 @@ def import_text(
 
 @router.get("/words", response_model=list[WordOut])
 def list_words(db: DbSession, q: str | None = None, limit: int = Query(200, ge=1, le=1000)):
-    stmt = select(Word).order_by(func.lower(Word.lemma)).limit(limit)
-    if q:
-        pattern = f"%{q}%"
-        stmt = stmt.where(Word.lemma.ilike(pattern) | Word.translation.ilike(pattern))
-    return db.scalars(stmt).all()
+    return service.search_words(db, q, limit)
 
 
 @router.get("/mistakes", response_model=list[MistakeOut])
@@ -121,13 +93,4 @@ def list_mistakes(db: DbSession, limit: int = Query(200, ge=1, le=1000)):
 
 @router.get("/stats", response_model=Stats)
 def stats(db: DbSession):
-    now = _now()
-    due = sum(
-        db.scalar(select(func.count()).select_from(m).where(m.due_at <= now)) or 0
-        for m in (Word, Mistake)
-    )
-    return Stats(
-        due_now=due,
-        words=db.scalar(select(func.count()).select_from(Word)) or 0,
-        mistakes=db.scalar(select(func.count()).select_from(Mistake)) or 0,
-    )
+    return service.stats(db)

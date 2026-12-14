@@ -24,6 +24,12 @@ class Settings(BaseSettings):
     database_url: str
     # Shared secret for the single user. Fail closed: no key, no start.
     api_key: str = Field(min_length=MIN_KEY_LENGTH)
+    # Optional second key for the Claude connector. If unset, API_KEY works there too.
+    connector_api_key: str | None = Field(default=None, min_length=MIN_KEY_LENGTH)
+    # Hostname clients use to reach the API, for the MCP Host-header check.
+    # Falls back to Render's RENDER_EXTERNAL_HOSTNAME, then localhost.
+    public_host: str | None = None
+    render_external_hostname: str | None = None
     # Browser origins allowed to call the API, comma-separated.
     cors_origins: str = "http://localhost:5173"
 
@@ -31,6 +37,10 @@ class Settings(BaseSettings):
     @classmethod
     def _driver(cls, url: str) -> str:
         return normalize_db_url(url)
+
+    @property
+    def host(self) -> str:
+        return self.public_host or self.render_external_hostname or "localhost"
 
     @property
     def cors_origin_list(self) -> list[str]:

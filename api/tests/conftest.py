@@ -6,11 +6,14 @@ import os
 import pytest
 
 API_KEY = "test-key-" + "x" * 32
+CONNECTOR_KEY = "connector-key-" + "y" * 32
 os.environ["DATABASE_URL"] = os.environ.get(
     "TEST_DATABASE_URL", "postgresql://postgres@localhost:5432/deutsch_test"
 )
 os.environ["API_KEY"] = API_KEY
 os.environ["CORS_ORIGINS"] = "https://app.example"
+os.environ["CONNECTOR_API_KEY"] = CONNECTOR_KEY
+os.environ["PUBLIC_HOST"] = "testserver"  # TestClient's Host header
 
 from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402
@@ -38,13 +41,21 @@ def clean_tables():
         conn.execute(text("TRUNCATE words, mistakes, review_log RESTART IDENTITY"))
 
 
-@pytest.fixture
-def client():
-    with TestClient(app, headers={"authorization": f"Bearer {API_KEY}"}) as c:
-        yield c
-
-
-@pytest.fixture
-def anon():
+@pytest.fixture(scope="session")
+def _test_client():
+    # One client for the whole run: entering it runs the app's lifespan, and
+    # the MCP session manager can only be started once per process.
     with TestClient(app) as c:
         yield c
+
+
+@pytest.fixture
+def client(_test_client):
+    _test_client.headers["authorization"] = f"Bearer {API_KEY}"
+    yield _test_client
+    del _test_client.headers["authorization"]
+
+
+@pytest.fixture
+def anon(_test_client):
+    return _test_client
