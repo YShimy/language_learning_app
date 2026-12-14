@@ -1,10 +1,10 @@
 # Deutsch learning app
 
-A personal, single-user German-learning app: it stores the vocabulary and mistakes from my lessons and schedules them for review with spaced repetition (SM-2), and later my Claude project will write into it directly through an MCP connector.
+A personal, single-user German-learning app: it stores the vocabulary and mistakes from my lessons and schedules them for review with spaced repetition (SM-2), and my Claude project writes into it directly through an MCP connector.
 
 The app itself is small on purpose. The engineering focus is on how it is built, tested, deployed and operated, under one constraint: **zero hosting cost, no credit card anywhere**.
 
-**Current stage: Phase 3.** Words, mistakes, SM-2 review, import, the Claude connector (MCP) at `/mcp`, listening and speaking practice, and a daily push reminder. The connector's hosting and auth were tested first in [Spike 01](spike/README.md).
+**Current stage: Phase 3, live on Render.** Feature summary and future work: [docs/FEATURES.md](docs/FEATURES.md). Words, mistakes, SM-2 review, import, the Claude connector (MCP) at `/mcp`, listening and speaking practice, and a daily push reminder. The connector's hosting and auth were tested first in [Spike 01](spike/README.md).
 
 ## What it does now
 
@@ -84,7 +84,7 @@ Add it in Claude under Settings → Connectors → Add custom connector, URL `ht
 | Container | `python:3.12-slim`, non-root, pinned dependencies, Docker `HEALTHCHECK` |
 | Web | Vite 8, TypeScript, vite-plugin-pwa (Workbox service worker) |
 | CI | GitHub Actions. API: ruff, migration drift check (`alembic check`), pytest against a real Postgres, image build. Web: type-check and build |
-| Hosting | Planned: Render free (API, Docker) + Render static site (web) + Neon (Postgres), set up by hand from [docs/deploy.md](docs/deploy.md) and [`render.yaml`](render.yaml). Config comes only from env vars, so any container host works |
+| Hosting | Live: Render free (API, Docker) + Render static site (web) + Neon (Postgres), set up by hand from [docs/deploy.md](docs/deploy.md) and [`render.yaml`](render.yaml). Config comes only from env vars, so any container host works |
 
 ## Running it
 
