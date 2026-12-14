@@ -22,7 +22,7 @@ services:
         sync: false
       - key: CONNECTOR_API_KEY  # Claude connector key, 32+ chars
         sync: false
-      - key: CORS_ORIGINS       # https://deutsch-web.onrender.com (the static site below)
+      - key: CORS_ORIGINS       # the static site's URL, e.g. https://deutsch-web-ekcx.onrender.com
         sync: false
       - key: VAPID_PUBLIC_KEY
         sync: false
@@ -40,7 +40,7 @@ services:
     buildFilter:
       paths: ["web/**"]
     envVars:
-      - key: VITE_API_URL       # https://deutsch-api.onrender.com, baked in at build time
+      - key: VITE_API_URL       # the API's URL, e.g. https://deutsch-api-gcpv.onrender.com; baked in at build time
         sync: false
     headers:
       # The service worker must never be cached by the CDN or browser, or

@@ -1,5 +1,7 @@
 # Deploying by hand
 
+**Live (Dec 2026):** web app https://deutsch-web-ekcx.onrender.com, API https://deutsch-api-gcpv.onrender.com (Render adds a random suffix to the service name; your URLs will differ). Database: Neon project `deutsch`, AWS us-west-2.
+
 The production setup, step by step, done in dashboards. It is written so each step maps to one Terraform resource later (Render and Neon both have providers): the "Terraform later" column says which.
 
 ```
@@ -23,11 +25,11 @@ cd api && python -m app.push --generate-keys    # VAPID_PUBLIC_KEY / VAPID_PRIVA
 | # | Where | What | Terraform later |
 |---|---|---|---|
 | 1 | Neon | Create project `deutsch`, region closest to the Render region, Postgres 16+. Copy the **pooled** connection string (host contains `-pooler`), keep `sslmode=require` | `neon_project` |
-| 2 | Render | New → Blueprint → this repo. Render reads `render.yaml` and creates `deutsch-api` and `deutsch-web` | `render_web_service`, `render_static_site` |
-| 3 | Render, `deutsch-api` | Env: `DATABASE_URL` (step 1), `API_KEY`, `CONNECTOR_API_KEY`, `VAPID_*`, `VAPID_SUBJECT=mailto:<your address>`, `CORS_ORIGINS=https://deutsch-web.onrender.com` | env vars on the service |
-| 4 | Render, `deutsch-web` | Env: `VITE_API_URL=https://deutsch-api.onrender.com`, then redeploy (it's baked in at build time) | env vars on the site |
-| 5 | GitHub repo secrets | `API_URL=https://deutsch-api.onrender.com` (keep-alive and reminder), `API_KEY` (reminder) | `github_actions_secret` |
-| 6 | Claude | Settings → Connectors: change the connector URL to `https://deutsch-api.onrender.com/mcp`, API key = `CONNECTOR_API_KEY` | (manual, no API) |
+| 2 | Render | New → Blueprint → this repo. Render reads `render.yaml` and creates `deutsch-api` and `deutsch-web`. If a Blueprint is already connected (it was, from the spike), merging a changed `render.yaml` creates the new services automatically; `deutsch-api` fails its first deploy until step 3, by design (no `API_KEY`, no start) | `render_web_service`, `render_static_site` |
+| 3 | Render, `deutsch-api` | Env: `DATABASE_URL` (step 1), `API_KEY`, `CONNECTOR_API_KEY`, `VAPID_*`, `VAPID_SUBJECT=mailto:<your address>`, `CORS_ORIGINS=https://deutsch-web-<suffix>.onrender.com` | env vars on the service |
+| 4 | Render, `deutsch-web` | Env: `VITE_API_URL=https://deutsch-api-<suffix>.onrender.com`, then redeploy (it's baked in at build time) | env vars on the site |
+| 5 | GitHub repo secrets | `API_URL=https://deutsch-api-<suffix>.onrender.com` (keep-alive and reminder), `API_KEY` (reminder) | `github_actions_secret` |
+| 6 | Claude | Settings → Connectors: change the connector URL to `https://deutsch-api-<suffix>.onrender.com/mcp`, API key = `CONNECTOR_API_KEY` | (manual, no API) |
 | 7 | iPhone | Open the web URL in Safari → Share → Add to Home Screen → open it → Settings: API URL + `API_KEY` → Daily reminder on | (manual) |
 
 The API runs `alembic upgrade head` on every start (Render's pre-deploy command is paid-only).
@@ -35,9 +37,9 @@ The API runs `alembic upgrade head` on every start (Render's pre-deploy command 
 ## 3. Check it
 
 ```bash
-curl https://deutsch-api.onrender.com/healthz    # {"status":"ok"}  (may take ~1 min if asleep)
-curl https://deutsch-api.onrender.com/readyz     # {"status":"ok"}  = Neon reachable
-curl -o /dev/null -w "%{http_code}\n" https://deutsch-api.onrender.com/api/stats   # 401 without key
+curl https://deutsch-api-<suffix>.onrender.com/healthz    # {"status":"ok"}  (may take ~1 min if asleep)
+curl https://deutsch-api-<suffix>.onrender.com/readyz     # {"status":"ok"}  = Neon reachable
+curl -o /dev/null -w "%{http_code}\n" https://deutsch-api-<suffix>.onrender.com/api/stats   # 401 without key
 ```
 
 Then in Claude: "Call get_today_plan". In GitHub: Actions → reminder → Run workflow, expect `{"sent":…}` in the log.
