@@ -1,0 +1,31 @@
+# Local development: API + PostgreSQL. `docker compose up --build`
+# The web app runs separately with `npm run dev` in web/.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: deutsch
+      POSTGRES_PASSWORD: deutsch   # local only
+      POSTGRES_DB: deutsch
+    ports: ["5432:5432"]
+    volumes: [db-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U deutsch"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  api:
+    build: ./api
+    environment:
+      DATABASE_URL: postgresql://deutsch:deutsch@db:5432/deutsch
+      # Set API_KEY in your shell or a .env file next to this one (git-ignored).
+      API_KEY: ${API_KEY:?set API_KEY (32+ chars), see README}
+      CORS_ORIGINS: http://localhost:5173
+    ports: ["8000:8000"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-data:

@@ -1,0 +1,50 @@
+"""API tests run against a real PostgreSQL, migrated with Alembic, so the
+migrations are tested too. Set TEST_DATABASE_URL to point elsewhere."""
+
+import os
+
+import pytest
+
+API_KEY = "test-key-" + "x" * 32
+os.environ["DATABASE_URL"] = os.environ.get(
+    "TEST_DATABASE_URL", "postgresql://postgres@localhost:5432/deutsch_test"
+)
+os.environ["API_KEY"] = API_KEY
+os.environ["CORS_ORIGINS"] = "https://app.example"
+
+from alembic import command  # noqa: E402
+from alembic.config import Config  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+from sqlalchemy import text  # noqa: E402
+
+from app.db import get_engine  # noqa: E402
+from app.main import app  # noqa: E402
+
+HERE = os.path.dirname(__file__)
+
+
+@pytest.fixture(scope="session", autouse=True)
+def migrated_db():
+    cfg = Config(os.path.join(HERE, "..", "alembic.ini"))
+    command.downgrade(cfg, "base")
+    command.upgrade(cfg, "head")
+    yield
+
+
+@pytest.fixture(autouse=True)
+def clean_tables():
+    yield
+    with get_engine().begin() as conn:
+        conn.execute(text("TRUNCATE words, mistakes, review_log RESTART IDENTITY"))
+
+
+@pytest.fixture
+def client():
+    with TestClient(app, headers={"authorization": f"Bearer {API_KEY}"}) as c:
+        yield c
+
+
+@pytest.fixture
+def anon():
+    with TestClient(app) as c:
+        yield c
