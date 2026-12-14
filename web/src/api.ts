@@ -21,7 +21,9 @@ export type ImportResult = {
 
 const KEY_STORAGE = "deutsch.apiKey";
 const URL_STORAGE = "deutsch.apiUrl";
-const DEFAULT_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
+// The build can override this (VITE_API_URL); the fallback is the live API,
+// so a fresh install only needs the key. Local dev: set VITE_API_URL in .env.local.
+const DEFAULT_URL = import.meta.env.VITE_API_URL || "https://deutsch-api-gcpv.onrender.com";
 
 // A free host can take about a minute to wake up; give it longer than that.
 const TIMEOUT_MS = 90_000;

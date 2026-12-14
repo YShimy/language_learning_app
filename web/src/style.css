@@ -324,6 +324,8 @@ textarea { font-size: 14px; line-height: 1.5; resize: vertical; }
 .switch i { width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 0.3); transition: transform 0.35s var(--spring); }
 .switch.on { background: var(--brand); }
 .switch.on i { transform: translateX(20px); }
+.server summary { cursor: pointer; font-size: 14px; font-weight: 800; color: var(--muted); min-height: 44px; display: flex; align-items: center; }
+.server[open] summary { margin-bottom: 6px; }
 .notice { display: flex; flex-direction: column; gap: 12px; }
 
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
