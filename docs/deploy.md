@@ -26,7 +26,7 @@ cd api && python -m app.push --generate-keys    # VAPID_PUBLIC_KEY / VAPID_PRIVA
 | 2 | Render | New → Blueprint → this repo. Render reads `render.yaml` and creates `deutsch-api` and `deutsch-web` | `render_web_service`, `render_static_site` |
 | 3 | Render, `deutsch-api` | Env: `DATABASE_URL` (step 1), `API_KEY`, `CONNECTOR_API_KEY`, `VAPID_*`, `VAPID_SUBJECT=mailto:<your address>`, `CORS_ORIGINS=https://deutsch-web.onrender.com` | env vars on the service |
 | 4 | Render, `deutsch-web` | Env: `VITE_API_URL=https://deutsch-api.onrender.com`, then redeploy (it's baked in at build time) | env vars on the site |
-| 5 | GitHub repo secrets | `API_URL=https://deutsch-api.onrender.com`, `API_KEY` (for the hourly reminder workflow) | `github_actions_secret` |
+| 5 | GitHub repo secrets | `API_URL=https://deutsch-api.onrender.com` (keep-alive and reminder), `API_KEY` (reminder) | `github_actions_secret` |
 | 6 | Claude | Settings → Connectors: change the connector URL to `https://deutsch-api.onrender.com/mcp`, API key = `CONNECTOR_API_KEY` | (manual, no API) |
 | 7 | iPhone | Open the web URL in Safari → Share → Add to Home Screen → open it → Settings: API URL + `API_KEY` → Daily reminder on | (manual) |
 
@@ -44,7 +44,7 @@ Then in Claude: "Call get_today_plan". In GitHub: Actions → reminder → Run w
 
 ## 4. Free-tier budget
 
-- Render free: 750 instance-hours/month across services. The hourly reminder wakes the API 24 times a day; each wake keeps it up ~15 minutes, so about 6 h/day (~180 h/month) on top of real use.
+- Render free: 750 instance-hours/month across all free services on the account. The [keep-alive](../.github/workflows/keepalive.yml) keeps the API awake 04:00 to 22:59 UTC (06:00 to 00:59 Cairo), about 19 h/day ≈ 590 h/month. Outside that window the hourly reminder run may wake it briefly. Keep any other free web service suspended. See ADR 0001 for why.
 - Neon free: compute suspends after 5 idle minutes and wakes on the next query (first query slower).
 - Render static sites don't use instance hours.
 

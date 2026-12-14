@@ -1,7 +1,7 @@
 # ADR 0001: Connector hosting and authentication
 
-- **Status:** Proposed (fill in after Spike 01)
-- **Date:** YYYY-MM-DD
+- **Status:** Accepted
+- **Date:** 2026-12-14
 - **Deciders:** Youssef
 
 ## Context
@@ -39,9 +39,11 @@ Spike code: `spike/` (see README).
 
 | Run | Date/time | Idle min | What Claude showed | Rough seconds | `uptime_seconds` |
 |---|---|---|---|---|---|
-| 1 | | | | | |
-| 2 | | | | | |
-| 3 | | | | | |
+| 1 | 2026-12-14 | n/a | `ping` worked | fast | n/a: **not a cold start**, merges to `main` had just redeployed the spike |
+| 2 | 2026-12-14 12:48Z | 20+ | First call failed: "MCP server still connecting". Retry worked | server booted ~10 s after the first call | |
+| 3 | not run | | | | |
+
+Run 2 is the one real cold start. One run, but the result is unambiguous: Claude's connector client gives up before a sleeping Render free service finishes waking, so the first tool call of a session fails and a retry works (option c).
 
 - Raw cold start with `time curl …/healthz`:
 - Was my prediction right? What did I learn?
@@ -68,9 +70,16 @@ Auth:
 
 ## Decision
 
-<!-- One paragraph: what we chose and the main reason, tied to the measurements. -->
+Host the API (REST + MCP connector in one service) on **Render free**, with a **scheduled keep-alive** that calls `/healthz` every 5 minutes during waking hours, so Claude never meets a sleeping service. Authenticate with **static Bearer keys** (Q2: the API-key option is available on my account), with a separate key for the connector. The spike service is retired: its job is done, and two always-awake free services wouldn't fit in 750 free hours.
 
 ## Consequences
 
-<!-- What gets easier, what gets harder, what we now have to build or watch.
-     Include what would make us revisit this decision. -->
+**Good:** zero cost, no card; the first tool call of a study session works; one service to operate.
+
+**Bad:** the keep-alive is a workaround, not a fix. It spends free hours on purpose: 19 hours a day ≈ 590 h/month of the 750, leaving ~160 h for everything else on the account. Outside the window (01:00 to 06:00 Cairo time) the first call after idling still fails once. GitHub Actions schedules are best-effort and can run late, so a gap can still occasionally let the service sleep. GitHub disables scheduled workflows in a repository with no activity for 60 days.
+
+**Risks and what would make me revisit:**
+- Render changes its free tier (hours, sleep time) → re-measure, or move: the app is one Docker image configured by env vars.
+- Failed first calls show up even inside the window → shorten the interval or move the keep-alive to a more punctual scheduler.
+- Claude's API-key connector option is withdrawn (it is a beta) → OAuth, a real piece of work.
+- Static keys never rotate by themselves → rotate by hand if one leaks; a second key lets the phone and Claude rotate independently.

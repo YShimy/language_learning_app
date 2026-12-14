@@ -1,4 +1,4 @@
-# Render Blueprint: the app (API + web) and the Spike 01 service.
+# Render Blueprint: the app (API + web). The Spike 01 service is retired (ADR 0001).
 # The database is on Neon (Render's free Postgres expires after 30 days).
 # Spec: https://render.com/docs/blueprint-spec
 # Every value marked sync: false is entered in the dashboard and never stored here.
@@ -7,6 +7,7 @@ services:
     name: deutsch-api
     runtime: docker
     plan: free              # omitted = Render picks a paid instance type
+    region: oregon          # same AWS region as the Neon database (us-west-2)
     rootDir: api
     dockerfilePath: ./Dockerfile
     dockerContext: .
@@ -57,19 +58,3 @@ services:
       - type: rewrite
         source: /*
         destination: /index.html
-
-  # Spike 01, kept until the connector moves to deutsch-api, then deleted.
-  - type: web
-    name: deutsch-connector-spike
-    runtime: docker
-    plan: free
-    rootDir: spike
-    dockerfilePath: ./Dockerfile
-    dockerContext: .
-    healthCheckPath: /healthz
-    autoDeploy: true
-    envVars:
-      - key: CONNECTOR_API_KEY
-        sync: false
-      - key: PUBLIC_HOST
-        sync: false
