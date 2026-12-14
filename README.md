@@ -46,6 +46,12 @@ FEHLER
 - "Ich habe [ein] Bruder." -> Ich habe einen Bruder. -> Masculine accusative: ein → einen.
 ```
 
+### Web app (`web/`)
+
+A Vite PWA in plain TypeScript (no framework), saved to the iPhone home screen. Four screens: **Review** (English or wrong sentence on the front, tap to reveal, grade Again / Hard / Good / Easy = SM-2 grades 1 / 3 / 4 / 5), **Import** (paste a lesson report), **Words** (searchable, der/die/das coloured), **Settings** (API URL and key, stored only on the device).
+
+The service worker caches the app shell only, never API responses, so the due list is always fresh. If a request takes more than 3 seconds the app shows "Waking the server" instead of looking frozen, because a free host can sleep.
+
 ## Stack
 
 | Layer | Choice |
@@ -53,7 +59,8 @@ FEHLER
 | API | Python 3.12, FastAPI, SQLAlchemy 2, Alembic, psycopg 3 |
 | Database | PostgreSQL 16 (Neon free tier planned for production) |
 | Container | `python:3.12-slim`, non-root, pinned dependencies, Docker `HEALTHCHECK` |
-| CI | GitHub Actions: ruff, migration drift check (`alembic check`), pytest against a real Postgres, image build |
+| Web | Vite 8, TypeScript, vite-plugin-pwa (Workbox service worker) |
+| CI | GitHub Actions. API: ruff, migration drift check (`alembic check`), pytest against a real Postgres, image build. Web: type-check and build |
 | Hosting | Not chosen yet. Waiting on the Spike 01 cold-start result. Config comes only from env vars, so any container host works |
 
 ## Running it
@@ -78,6 +85,16 @@ curl -X POST localhost:8000/api/import/text \
   --data-binary $'WORTSCHATZ\ndas Haus, die Häuser = house'
 curl localhost:8000/api/reviews/due -H "authorization: Bearer $API_KEY"
 ```
+
+### Web app
+
+```bash
+cd web
+npm ci
+npm run dev                      # http://localhost:5173, then open Settings: URL http://localhost:8000 and your API_KEY
+```
+
+`VITE_API_URL` sets the default API URL at build time; Settings can override it on the device.
 
 ### Tests
 
