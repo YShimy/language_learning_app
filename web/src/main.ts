@@ -1,6 +1,6 @@
 import "./style.css";
 import { ApiError, api, config, setSlowHandler, type Card } from "./api";
-import { h, render } from "./dom";
+import { h, icon, render } from "./dom";
 import { canListen, canSpeak, listen, matches, speak } from "./speech";
 
 const view = document.getElementById("view")!;
@@ -11,7 +11,10 @@ setSlowHandler((slow) => (status.hidden = !slow));
 
 function showError(err: unknown) {
   const msg = err instanceof ApiError ? err.message : String(err);
-  render(view, h("p", { class: "error" }, msg), h("a", { href: "#/settings" }, "Open settings"));
+  render(
+    view,
+    h("div", { class: "notice" }, h("p", { class: "error" }, msg), h("a", { class: "button", href: "#/settings" }, "Open settings")),
+  );
 }
 
 // --- Review ------------------------------------------------------------------
@@ -24,8 +27,15 @@ const GRADES = [
   { label: "Easy", grade: 5 },
 ];
 
+// Colours the leading der/die/das of a word card's answer.
+function answerLine(card: Card) {
+  const m = card.kind === "word" ? /^(der|die|das)\s+(.*)$/s.exec(card.back) : null;
+  if (!m) return h("p", { class: "back" }, card.back);
+  return h("p", { class: "back" }, h("span", { class: `art ${m[1]}` }, m[1]), ` ${m[2]}`);
+}
+
 async function reviewView() {
-  render(view, h("p", { class: "muted" }, "Loading…"));
+  render(view, h("p", { class: "muted center" }, "Loading…"));
   let cards: Card[];
   try {
     cards = await api.due();
@@ -40,9 +50,14 @@ async function reviewView() {
     if (!card) {
       render(
         view,
-        h("h2", {}, total ? "Fertig! 🎉" : "Nothing due"),
-        h("p", {}, total ? `${done} cards reviewed.` : "Import a lesson summary to add words."),
-        h("button", { onclick: () => reviewView() }, "Check again"),
+        h("h1", {}, "Review"),
+        h(
+          "div",
+          { class: "card" },
+          h("p", { class: "front" }, total ? "Fertig!" : "Nothing due"),
+          h("p", { class: "muted" }, total ? `${done} cards reviewed.` : "Import a lesson summary to add words."),
+        ),
+        h("button", { class: "secondary", onclick: () => reviewView() }, "Check again"),
       );
       return;
     }
@@ -50,28 +65,26 @@ async function reviewView() {
     const answer = h(
       "div",
       { class: "answer", hidden: "" },
-      h("p", { class: "back" }, card.back),
-      canSpeak ? h("button", { class: "small", onclick: () => speak(spoken) }, "🔊 Listen") : null,
+      answerLine(card),
       card.note ? h("p", { class: "note" }, card.note) : null,
-      h(
-        "div",
-        { class: "grades" },
-        ...GRADES.map(({ label, grade }) =>
-          h("button", { class: `g${grade}`, onclick: () => submit(card, grade) }, label),
-        ),
-      ),
+      canSpeak ? h("button", { class: "chip", onclick: () => speak(spoken) }, icon("speaker"), "Listen") : null,
+    );
+    const grades = h(
+      "div",
+      { class: "grades", hidden: "" },
+      ...GRADES.map(({ label, grade }) => h("button", { class: `g${grade}`, onclick: () => submit(card, grade) }, label)),
     );
     const heardLine = h("p", { class: "heard" });
     const showAnswer = () => {
       answer.hidden = false;
-      reveal.hidden = true;
-      if (sayIt) sayIt.hidden = true;
+      grades.hidden = false;
+      actions.hidden = true;
     };
-    const reveal = h("button", { class: "primary", onclick: showAnswer }, "Show answer");
     const sayIt = canListen
       ? h(
           "button",
           {
+            class: "secondary",
             onclick: async () => {
               render(heardLine, h("span", { class: "muted" }, "Listening…"));
               try {
@@ -88,17 +101,25 @@ async function reviewView() {
               }
             },
           },
-          "🎤 Say it",
+          icon("mic"),
+          "Say it",
         )
       : null;
+    const actions = h("div", { class: "actions" }, h("button", { class: "primary", onclick: showAnswer }, "Show answer"), sayIt);
     render(
       view,
-      h("p", { class: "muted" }, `${done + 1} / ${total} · ${card.kind === "word" ? "Say it in German" : "Fix the mistake"}`),
-      h("p", { class: "front" }, card.front),
-      heardLine,
-      reveal,
-      sayIt,
-      answer,
+      h("div", { class: "head" }, h("h1", {}, "Review"), h("p", { class: "muted" }, `${done + 1} of ${total}`)),
+      h("div", { class: "bar" }, h("i", { style: `width:${Math.round((done / total) * 100)}%` })),
+      h(
+        "div",
+        { class: "card" },
+        h("p", { class: "kind" }, card.kind === "word" ? "Say it in German" : "Fix the mistake"),
+        h("p", { class: "front" }, card.front),
+        heardLine,
+        answer,
+      ),
+      actions,
+      grades,
     );
   };
 
@@ -119,21 +140,21 @@ async function reviewView() {
 
 function importView() {
   const input = h("textarea", {
-    rows: "12",
+    id: "import-text",
+    rows: "10",
     placeholder: "Paste a lesson report with WORTSCHATZ and FEHLER sections…",
   });
-  const out = h("div");
+  const out = h("div", { class: "result", hidden: "" });
   const run = async () => {
     if (!input.value.trim()) return;
+    out.hidden = false;
     try {
       const r = await api.importText(input.value);
       render(
         out,
-        h(
-          "p",
-          { class: "ok" },
-          `Words: ${r.words_created} new, ${r.words_updated} updated. Mistakes: ${r.mistakes_created} new, ${r.mistakes_seen_again} seen again.`,
-        ),
+        h("p", { class: "ok" }, "Imported"),
+        h("p", {}, `Words: ${r.words_created} new, ${r.words_updated} updated`),
+        h("p", {}, `Mistakes: ${r.mistakes_created} new, ${r.mistakes_seen_again} seen again`),
         r.skipped.length ? h("p", { class: "error" }, `${r.skipped.length} line(s) skipped:`) : null,
         r.skipped.length ? h("ul", {}, ...r.skipped.map((s) => h("li", {}, `${s.line} (${s.reason})`))) : null,
       );
@@ -144,12 +165,13 @@ function importView() {
   };
   render(
     view,
-    h("h2", {}, "Import"),
+    h("h1", {}, "Import"),
     h(
       "p",
       { class: "muted" },
-      "Format: “der Vater, die Väter = father | example” under WORTSCHATZ, “wrong -> correct -> rule” under FEHLER.",
+      "Paste a lesson report. Lines under WORTSCHATZ (“der Vater, die Väter = father | example”) become words, lines under FEHLER (“wrong -> correct -> rule”) become mistakes.",
     ),
+    h("label", { class: "field", for: "import-text" }, "Lesson report"),
     input,
     h("button", { class: "primary", onclick: run }, "Import"),
     out,
@@ -162,7 +184,8 @@ const ARTICLE_CLASS: Record<string, string> = { der: "der", die: "die", das: "da
 
 async function wordsView() {
   const list = h("ul", { class: "words" });
-  const search = h("input", { type: "search", placeholder: "Search German or English" });
+  const count = h("span", { class: "count" });
+  const search = h("input", { type: "search", placeholder: "Search German or English", "aria-label": "Search words" });
   const load = async () => {
     try {
       const words = await api.words(search.value);
@@ -172,14 +195,14 @@ async function wordsView() {
           h(
             "li",
             {},
-            w.article ? h("span", { class: `art ${ARTICLE_CLASS[w.article] ?? ""}` }, w.article) : null,
-            h("b", {}, ` ${w.lemma}`),
-            w.plural ? h("span", { class: "muted" }, `, die ${w.plural}`) : null,
-            h("span", {}, ` — ${w.translation}`),
+            h("span", { class: `art ${w.article ? (ARTICLE_CLASS[w.article] ?? "") : "none"}` }, w.article ?? ""),
+            h("div", { class: "lemma" }, h("b", {}, w.lemma), w.plural ? h("small", {}, `die ${w.plural}`) : null),
+            h("span", { class: "tr" }, w.translation),
           ),
         ),
       );
-      if (!words.length) render(list, h("li", { class: "muted" }, "No words yet."));
+      count.textContent = words.length ? String(words.length) : "";
+      if (!words.length) render(list, h("li", { class: "muted" }, search.value ? "No matches." : "No words yet."));
     } catch (err) {
       showError(err);
     }
@@ -189,7 +212,7 @@ async function wordsView() {
     clearTimeout(timer);
     timer = window.setTimeout(load, 250);
   });
-  render(view, h("h2", {}, "Wortschatz"), search, list);
+  render(view, h("h1", {}, "Words ", count), h("label", { class: "search" }, icon("search"), search), list);
   await load();
 }
 
@@ -198,7 +221,7 @@ async function wordsView() {
 function settingsView() {
   const url = h("input", { type: "url", value: config.apiUrl });
   const key = h("input", { type: "password", value: config.apiKey, autocomplete: "off" });
-  const out = h("p");
+  const out = h("p", { class: "small" });
   const save = async () => {
     config.save(url.value.trim(), key.value.trim());
     try {
@@ -210,28 +233,33 @@ function settingsView() {
   };
   render(
     view,
-    h("h2", {}, "Settings"),
-    h("label", {}, "API URL", url),
-    h("label", {}, "API key", key),
-    h("button", { class: "primary", onclick: save }, "Save and test"),
-    out,
-    h("p", { class: "muted" }, "The key is stored only on this device."),
+    h("h1", {}, "Settings"),
+    h(
+      "section",
+      { class: "group" },
+      h("label", { class: "field" }, "API URL", url),
+      h("label", { class: "field" }, "API key", key),
+      h("button", { class: "primary", onclick: save }, "Save and test"),
+      out,
+      h("p", { class: "muted small" }, "The key is stored only on this device."),
+    ),
+    h("h2", {}, "Daily reminder"),
     reminderSection(),
   );
 }
 
 function reminderSection() {
-  const section = h("section", {}, h("h3", {}, "Daily reminder"));
+  const section = h("section", { class: "group" });
   if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
     section.append(
-      h("p", { class: "muted" }, "Not available here. On iPhone, add the app to the Home Screen first, then open it from there."),
+      h("p", { class: "muted small" }, "Not available here. On iPhone, add the app to the Home Screen first, then open it from there."),
     );
     return section;
   }
   const hour = h("select", {});
   for (let i = 0; i < 24; i++) hour.append(h("option", { value: String(i) }, `${String(i).padStart(2, "0")}:00`));
   hour.value = localStorage.getItem("deutsch.reminderHour") ?? "19";
-  const out = h("p");
+  const out = h("p", { class: "small" });
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
   const enable = async () => {
@@ -258,9 +286,9 @@ function reminderSection() {
     render(out, h("span", { class: "muted" }, "Reminder off."));
   };
   section.append(
-    h("label", {}, "Remind me at", hour),
+    h("label", { class: "field" }, "Remind me at", hour),
     h("button", { class: "primary", onclick: enable }, "Turn on / update"),
-    h("button", { onclick: disable }, "Turn off"),
+    h("button", { class: "secondary", onclick: disable }, "Turn off"),
     out,
   );
   return section;
@@ -286,7 +314,7 @@ const routes: Record<string, () => void> = {
 function route() {
   const hash = config.apiKey ? location.hash || "#/review" : "#/settings";
   if (location.hash !== hash) history.replaceState(null, "", hash);
-  document.querySelectorAll("nav a").forEach((a) => a.classList.toggle("active", a.getAttribute("href") === hash));
+  document.querySelectorAll(".tabs a").forEach((a) => a.classList.toggle("active", a.getAttribute("href") === hash));
   (routes[hash] ?? reviewView)();
 }
 

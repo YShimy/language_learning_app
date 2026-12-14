@@ -10,8 +10,8 @@ export default defineConfig({
         name: "Deutsch",
         short_name: "Deutsch",
         description: "Review German words and mistakes with spaced repetition",
-        theme_color: "#1f2937",
-        background_color: "#111827",
+        theme_color: "#f2f2f7",
+        background_color: "#f2f2f7",
         display: "standalone",
         start_url: "/",
         icons: [
