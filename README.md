@@ -114,10 +114,10 @@ curl localhost:8000/api/reviews/due -H "authorization: Bearer $API_KEY"
 ```bash
 cd web
 npm ci
-npm run dev                      # http://localhost:5173, then open Settings: URL http://localhost:8000 and your API_KEY
+VITE_API_URL=http://localhost:8000 npm run dev   # http://localhost:5173, then paste your API_KEY
 ```
 
-`VITE_API_URL` sets the default API URL at build time; Settings can override it on the device.
+`VITE_API_URL` sets the default API URL at build time (without it, the live API). Settings can override it on the device under "Server address".
 
 ### Tests
 

@@ -264,31 +264,38 @@ async function wordsView() {
 // --- Settings ----------------------------------------------------------------
 
 function settingsView() {
-  const url = h("input", { type: "url", value: config.apiUrl });
-  const key = h("input", { type: "password", value: config.apiKey, autocomplete: "off" });
+  const firstRun = !config.apiKey;
+  const url = h("input", { type: "url", value: config.apiUrl, autocomplete: "off" });
+  const key = h("input", { type: "password", value: config.apiKey, autocomplete: "off", placeholder: "Paste your API key" });
   const out = h("p", { class: "small" });
   const save = async () => {
-    config.save(url.value.trim(), key.value.trim());
+    if (!key.value.trim()) return render(out, h("span", { class: "error" }, "Paste the API key first."));
+    config.save(url.value.trim() || config.apiUrl, key.value.trim());
     try {
       const s = await api.stats();
       render(out, h("span", { class: "ok" }, `Connected. ${s.words} words, ${s.mistakes} mistakes, ${s.due_now} due now.`));
+      // First run: go straight to reviewing once the key works.
+      if (firstRun) setTimeout(() => (location.hash = "#/review"), 800);
     } catch (err) {
       render(out, h("span", { class: "error" }, err instanceof ApiError ? err.message : String(err)));
     }
   };
+  // The server address is preset, so it sits behind a disclosure; only the key is needed.
+  const server = h("details", { class: "server" }, h("summary", {}, "Server address"), h("label", { class: "field" }, "API URL", url));
   render(
     view,
-    h("h1", {}, "Settings"),
+    h("h1", {}, firstRun ? "Willkommen!" : "Settings"),
+    firstRun ? h("p", { class: "muted" }, "Paste your API key once. This device remembers it.") : null,
     h(
       "section",
       { class: "group" },
-      h("label", { class: "field" }, "API URL", url),
       h("label", { class: "field" }, "API key", key),
-      h("button", { class: "primary", onclick: save }, "Save and test"),
+      server,
+      h("button", { class: "primary", onclick: save }, firstRun ? "Connect" : "Save and test"),
       out,
       h("p", { class: "muted small" }, "The key is stored only on this device."),
     ),
-    reminderSection(),
+    firstRun ? null : reminderSection(),
   );
 }
 
