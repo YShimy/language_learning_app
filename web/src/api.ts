@@ -1,0 +1,97 @@
+// Thin client for the Deutsch API. The key lives in localStorage on this
+// device only; it is never part of the build.
+
+export type Card = { kind: "word" | "mistake"; id: number; front: string; back: string; note: string | null };
+export type Word = {
+  id: number;
+  article: string | null;
+  lemma: string;
+  plural: string | null;
+  translation: string;
+  example: string | null;
+};
+export type Stats = { due_now: number; words: number; mistakes: number };
+export type ImportResult = {
+  words_created: number;
+  words_updated: number;
+  mistakes_created: number;
+  mistakes_seen_again: number;
+  skipped: { line: string; reason: string }[];
+};
+
+const KEY_STORAGE = "deutsch.apiKey";
+const URL_STORAGE = "deutsch.apiUrl";
+const DEFAULT_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
+
+// A free host can take about a minute to wake up; give it longer than that.
+const TIMEOUT_MS = 90_000;
+
+export const config = {
+  get apiUrl(): string {
+    return localStorage.getItem(URL_STORAGE) || DEFAULT_URL;
+  },
+  get apiKey(): string {
+    return localStorage.getItem(KEY_STORAGE) ?? "";
+  },
+  save(apiUrl: string, apiKey: string) {
+    localStorage.setItem(URL_STORAGE, apiUrl.replace(/\/+$/, ""));
+    localStorage.setItem(KEY_STORAGE, apiKey);
+  },
+};
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
+// Called when a request is still pending after a few seconds, so the UI can
+// say "waking the server" instead of looking frozen.
+let onSlow: (slow: boolean) => void = () => {};
+export function setSlowHandler(fn: (slow: boolean) => void) {
+  onSlow = fn;
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const slowTimer = setTimeout(() => onSlow(true), 3000);
+  try {
+    const res = await fetch(config.apiUrl + path, {
+      ...init,
+      headers: { authorization: `Bearer ${config.apiKey}`, ...init.headers },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (res.status === 401) throw new ApiError("Wrong or missing API key. Check Settings.", 401);
+    if (!res.ok) throw new ApiError(`Server error ${res.status}: ${await res.text()}`, res.status);
+    return (await res.json()) as T;
+  } catch (err) {
+    if (err instanceof ApiError) throw err;
+    if (err instanceof DOMException && err.name === "TimeoutError")
+      throw new ApiError("The server didn't answer in 90 seconds.", 0);
+    throw new ApiError("Can't reach the server. Check the API URL in Settings.", 0);
+  } finally {
+    clearTimeout(slowTimer);
+    onSlow(false);
+  }
+}
+
+const json = (body: unknown): RequestInit => ({
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify(body),
+});
+
+export const api = {
+  stats: () => request<Stats>("/api/stats"),
+  due: (limit = 20) => request<Card[]>(`/api/reviews/due?limit=${limit}`),
+  grade: (card: Card, grade: number) => request(`/api/reviews/${card.kind}/${card.id}`, json({ grade })),
+  importText: (text: string) =>
+    request<ImportResult>("/api/import/text", {
+      method: "POST",
+      headers: { "content-type": "text/plain" },
+      body: text,
+    }),
+  words: (q = "") => request<Word[]>(`/api/words?q=${encodeURIComponent(q)}`),
+};
