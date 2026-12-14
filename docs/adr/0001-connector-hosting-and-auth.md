@@ -22,14 +22,17 @@ Spike code: `spike/` (see README).
 <!-- Facts only. Leave blank rather than guess. -->
 
 **Q1. Can Claude reach an MCP server on Render free?**
-- Result:
-- Evidence (what Claude showed, `booted_at` value):
+- Result: **Yes**, after one fix (see Incident 1 in the README).
+- Evidence: after PR #2 was deployed, Render logs show `POST /mcp` → `200 OK` from `160.79.106.168` and `160.79.106.185` (14 Dec). Those are inside Claude's documented egress range `160.79.104.0/21`, so the calls really came from Claude.
+- First attempt (13 Dec) failed with "Couldn't reach … MCP": `POST /mcp` got a `307` redirect (to an `http://` URL) that Claude doesn't follow. Fixed by serving `/mcp` without a redirect and trusting Render's proxy headers.
+- Still to record: what Claude showed for `ping` (`booted_at`, `uptime_seconds`).
 
 **Q2. Can I keep strangers out without a full OAuth server?**
-- Did the API key / request headers option appear in my Claude account? yes / no
-- Unauthenticated `curl` → status:
-- Wrong key → status:
-- Right key → status:
+- Did the API key / request headers option appear in my Claude account? **Yes.** Chose `Authorization: Bearer` and pasted the bare key; Claude adds the `Bearer ` prefix.
+- No key → **401** (checked against the live service, 13 Dec)
+- Wrong key → **401** (same)
+- Right key → **200** (Claude's calls in the logs above)
+- OAuth discovery (`/.well-known/oauth-authorization-server`) → `404` after PR #2 (was `401`), so Claude isn't pushed into an OAuth flow.
 
 **Q3. What happens on a cold start?**
 - My prediction before testing (a / b / c) and why:
@@ -44,6 +47,8 @@ Spike code: `spike/` (see README).
 - Was my prediction right? What did I learn?
 
 **Render account:** card required at sign-up / for the free instance? yes / no
+
+**Side finding:** before PR #2, logs showed Render-internal IPs (`10.x`) as the client. With `--proxy-headers`, uvicorn now logs the real client IP, which is what made the Claude-range check above possible. That also makes an IP allowlist on `160.79.104.0/21` a realistic second layer if ever needed.
 
 ## Options considered
 
