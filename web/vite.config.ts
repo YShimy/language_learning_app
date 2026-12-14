@@ -24,7 +24,10 @@ export default defineConfig({
         // Cache the app shell only. API responses are never cached: a stale
         // "due" list would make you review the wrong cards.
         globPatterns: ["**/*.{js,css,html,svg,png}"],
+        globIgnores: ["push-sw.js"],
         navigateFallback: "/index.html",
+        // Push and notification-click handlers live in public/push-sw.js.
+        importScripts: ["push-sw.js"],
       },
     }),
   ],

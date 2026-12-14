@@ -65,6 +65,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     });
     if (res.status === 401) throw new ApiError("Wrong or missing API key. Check Settings.", 401);
     if (!res.ok) throw new ApiError(`Server error ${res.status}: ${await res.text()}`, res.status);
+    if (res.status === 204) return undefined as T;
     return (await res.json()) as T;
   } catch (err) {
     if (err instanceof ApiError) throw err;
@@ -93,5 +94,9 @@ export const api = {
       headers: { "content-type": "text/plain" },
       body: text,
     }),
+  pushPublicKey: () => request<{ public_key: string }>("/api/push/public-key"),
+  pushSubscribe: (sub: PushSubscriptionJSON, timezone: string, reminderHour: number) =>
+    request<void>("/api/push/subscribe", json({ ...sub, timezone, reminder_hour: reminderHour })),
+  pushUnsubscribe: (endpoint: string) => request<void>("/api/push/unsubscribe", json({ endpoint })),
   words: (q = "") => request<Word[]>(`/api/words?q=${encodeURIComponent(q)}`),
 };

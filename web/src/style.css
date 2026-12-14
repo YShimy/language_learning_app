@@ -34,3 +34,7 @@ label { display: block; margin: 12px 0; color: var(--muted); }
 .words li { padding: 10px 0; border-bottom: 1px solid #374151; }
 .art { font-weight: 700; }
 .art.der { color: #60a5fa; } .art.die { color: #f472b6; } .art.das { color: #4ade80; }
+button.small { width: auto; padding: 8px 14px; display: block; margin: 8px auto; }
+.heard { text-align: center; min-height: 1.4em; }
+select { font: inherit; width: 100%; padding: 12px; margin-top: 6px; border-radius: 10px; background: var(--panel); color: var(--text); border: 1px solid #374151; }
+section { margin-top: 32px; border-top: 1px solid #374151; }

@@ -1,0 +1,31 @@
+name: reminder
+
+# Hourly trigger for the daily study reminder. The API decides who gets a
+# push (once per local day, after the chosen hour, only if not studied), so
+# late or repeated runs are harmless. Lives here rather than in a host's cron
+# so it works whichever host runs the API.
+on:
+  schedule:
+    - cron: "5 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call send-reminders
+        env:
+          API_URL: ${{ secrets.API_URL }}
+          API_KEY: ${{ secrets.API_KEY }}
+        run: |
+          if [ -z "$API_URL" ] || [ -z "$API_KEY" ]; then
+            echo "API_URL / API_KEY secrets not set yet; skipping."
+            exit 0
+          fi
+          # --max-time 120: a sleeping free-tier service needs up to a minute to wake.
+          curl --fail-with-body --silent --show-error --max-time 120 \
+            -X POST "$API_URL/api/push/send-reminders" \
+            -H "authorization: Bearer $API_KEY"

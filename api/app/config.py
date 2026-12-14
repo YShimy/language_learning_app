@@ -30,6 +30,11 @@ class Settings(BaseSettings):
     # Falls back to Render's RENDER_EXTERNAL_HOSTNAME, then localhost.
     public_host: str | None = None
     render_external_hostname: str | None = None
+    # Web Push (VAPID). Reminders are off unless all three are set.
+    # Generate a key pair with: python -m app.push --generate-keys
+    vapid_public_key: str | None = None
+    vapid_private_key: str | None = None
+    vapid_subject: str | None = None  # "mailto:you@example.com" or an https URL
     # Browser origins allowed to call the API, comma-separated.
     cors_origins: str = "http://localhost:5173"
 
@@ -41,6 +46,10 @@ class Settings(BaseSettings):
     @property
     def host(self) -> str:
         return self.public_host or self.render_external_hostname or "localhost"
+
+    @property
+    def push_enabled(self) -> bool:
+        return bool(self.vapid_public_key and self.vapid_private_key and self.vapid_subject)
 
     @property
     def cors_origin_list(self) -> list[str]:

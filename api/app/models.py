@@ -1,7 +1,8 @@
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import (
     CheckConstraint,
+    Date,
     DateTime,
     Float,
     Integer,
@@ -79,3 +80,21 @@ class ReviewLog(Base):
     reviewed_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+
+
+class PushSubscription(Base):
+    """A browser's Web Push endpoint, with when its owner wants the reminder."""
+
+    __tablename__ = "push_subscriptions"
+    __table_args__ = (CheckConstraint("reminder_hour BETWEEN 0 AND 23", name="hour_range"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    endpoint: Mapped[str] = mapped_column(Text, unique=True)
+    p256dh: Mapped[str] = mapped_column(String(200))
+    auth: Mapped[str] = mapped_column(String(100))
+    # IANA name from the browser (e.g. "Africa/Cairo"), so "today" and the
+    # reminder hour mean the user's local day, not UTC.
+    timezone: Mapped[str] = mapped_column(String(64))
+    reminder_hour: Mapped[int] = mapped_column(Integer)
+    last_sent_on: Mapped[date | None] = mapped_column(Date)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

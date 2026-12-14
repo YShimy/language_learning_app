@@ -4,17 +4,21 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app import service, srs
+from app import push, service, srs
+from app.config import Settings, get_settings
 from app.db import get_session
 from app.importer import apply_import, parse_text
-from app.models import Mistake, ReviewLog, Word
+from app.models import Mistake, PushSubscription, ReviewLog, Word
 from app.schemas import (
+    EndpointIn,
     GradeIn,
     GradeOut,
     ImportIn,
     ImportResult,
     ItemKind,
     MistakeOut,
+    PushSubscriptionIn,
+    ReminderRun,
     ReviewCard,
     Stats,
     WordOut,
@@ -94,3 +98,44 @@ def list_mistakes(db: DbSession, limit: int = Query(200, ge=1, le=1000)):
 @router.get("/stats", response_model=Stats)
 def stats(db: DbSession):
     return service.stats(db)
+
+
+# --- Push reminders -----------------------------------------------------------
+
+
+def _push_settings() -> Settings:
+    settings = get_settings()
+    if not settings.push_enabled:
+        raise HTTPException(503, "push reminders are not configured (VAPID_* env vars)")
+    return settings
+
+
+@router.get("/push/public-key")
+def push_public_key():
+    return {"public_key": _push_settings().vapid_public_key}
+
+
+@router.post("/push/subscribe", status_code=204)
+def push_subscribe(body: PushSubscriptionIn, db: DbSession):
+    _push_settings()
+    sub = db.scalar(select(PushSubscription).where(PushSubscription.endpoint == body.endpoint))
+    if sub is None:
+        sub = PushSubscription(endpoint=body.endpoint)
+        db.add(sub)
+    sub.p256dh, sub.auth = body.keys.p256dh, body.keys.auth
+    sub.timezone, sub.reminder_hour = body.timezone, body.reminder_hour
+    db.commit()
+
+
+@router.post("/push/unsubscribe", status_code=204)
+def push_unsubscribe(body: EndpointIn, db: DbSession):
+    sub = db.scalar(select(PushSubscription).where(PushSubscription.endpoint == body.endpoint))
+    if sub is not None:
+        db.delete(sub)
+        db.commit()
+
+
+@router.post("/push/send-reminders", response_model=ReminderRun)
+def push_send_reminders(db: DbSession):
+    """Called hourly by a scheduler. Safe to call any number of times."""
+    return push.send_reminders(db, _push_settings(), service.now())

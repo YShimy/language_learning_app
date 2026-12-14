@@ -1,6 +1,7 @@
 import "./style.css";
 import { ApiError, api, config, setSlowHandler, type Card } from "./api";
 import { h, render } from "./dom";
+import { canListen, canSpeak, listen, matches, speak } from "./speech";
 
 const view = document.getElementById("view")!;
 
@@ -45,10 +46,12 @@ async function reviewView() {
       );
       return;
     }
+    const spoken = card.kind === "word" ? card.back.split(",")[0] : card.back;
     const answer = h(
       "div",
       { class: "answer", hidden: "" },
       h("p", { class: "back" }, card.back),
+      canSpeak ? h("button", { class: "small", onclick: () => speak(spoken) }, "🔊 Listen") : null,
       card.note ? h("p", { class: "note" }, card.note) : null,
       h(
         "div",
@@ -58,12 +61,43 @@ async function reviewView() {
         ),
       ),
     );
-    const reveal = h("button", { class: "primary", onclick: () => ((answer.hidden = false), (reveal.hidden = true)) }, "Show answer");
+    const heardLine = h("p", { class: "heard" });
+    const showAnswer = () => {
+      answer.hidden = false;
+      reveal.hidden = true;
+      if (sayIt) sayIt.hidden = true;
+    };
+    const reveal = h("button", { class: "primary", onclick: showAnswer }, "Show answer");
+    const sayIt = canListen
+      ? h(
+          "button",
+          {
+            onclick: async () => {
+              render(heardLine, h("span", { class: "muted" }, "Listening…"));
+              try {
+                const heard = await listen();
+                const ok = matches(heard, card.back, card.kind);
+                render(
+                  heardLine,
+                  h("span", { class: ok ? "ok" : "error" }, ok ? "✓ " : "✗ "),
+                  heard[0] ? `“${heard[0]}”` : "Nothing heard",
+                );
+                showAnswer();
+              } catch (err) {
+                render(heardLine, h("span", { class: "error" }, String((err as Error).message)));
+              }
+            },
+          },
+          "🎤 Say it",
+        )
+      : null;
     render(
       view,
       h("p", { class: "muted" }, `${done + 1} / ${total} · ${card.kind === "word" ? "Say it in German" : "Fix the mistake"}`),
       h("p", { class: "front" }, card.front),
+      heardLine,
       reveal,
+      sayIt,
       answer,
     );
   };
@@ -182,7 +216,62 @@ function settingsView() {
     h("button", { class: "primary", onclick: save }, "Save and test"),
     out,
     h("p", { class: "muted" }, "The key is stored only on this device."),
+    reminderSection(),
   );
+}
+
+function reminderSection() {
+  const section = h("section", {}, h("h3", {}, "Daily reminder"));
+  if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+    section.append(
+      h("p", { class: "muted" }, "Not available here. On iPhone, add the app to the Home Screen first, then open it from there."),
+    );
+    return section;
+  }
+  const hour = h("select", {});
+  for (let i = 0; i < 24; i++) hour.append(h("option", { value: String(i) }, `${String(i).padStart(2, "0")}:00`));
+  hour.value = localStorage.getItem("deutsch.reminderHour") ?? "19";
+  const out = h("p");
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+  const enable = async () => {
+    try {
+      if ((await Notification.requestPermission()) !== "granted") throw new Error("Notifications are blocked for this app.");
+      const { public_key } = await api.pushPublicKey();
+      const reg = await navigator.serviceWorker.ready;
+      const sub =
+        (await reg.pushManager.getSubscription()) ??
+        (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: base64UrlToBytes(public_key) }));
+      await api.pushSubscribe(sub.toJSON(), tz, Number(hour.value));
+      localStorage.setItem("deutsch.reminderHour", hour.value);
+      render(out, h("span", { class: "ok" }, `On: every day from ${hour.selectedOptions[0].text} (${tz}), unless you've already reviewed.`));
+    } catch (err) {
+      render(out, h("span", { class: "error" }, err instanceof Error ? err.message : String(err)));
+    }
+  };
+  const disable = async () => {
+    const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+    if (sub) {
+      await api.pushUnsubscribe(sub.endpoint).catch(() => undefined);
+      await sub.unsubscribe();
+    }
+    render(out, h("span", { class: "muted" }, "Reminder off."));
+  };
+  section.append(
+    h("label", {}, "Remind me at", hour),
+    h("button", { class: "primary", onclick: enable }, "Turn on / update"),
+    h("button", { onclick: disable }, "Turn off"),
+    out,
+  );
+  return section;
+}
+
+function base64UrlToBytes(b64url: string): Uint8Array<ArrayBuffer> {
+  const b64 = b64url.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(b64url.length / 4) * 4, "=");
+  const raw = atob(b64);
+  const bytes = new Uint8Array(new ArrayBuffer(raw.length));
+  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+  return bytes;
 }
 
 // --- Router ------------------------------------------------------------------

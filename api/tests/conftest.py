@@ -14,6 +14,24 @@ os.environ["API_KEY"] = API_KEY
 os.environ["CORS_ORIGINS"] = "https://app.example"
 os.environ["CONNECTOR_API_KEY"] = CONNECTOR_KEY
 os.environ["PUBLIC_HOST"] = "testserver"  # TestClient's Host header
+os.environ["VAPID_SUBJECT"] = "mailto:test@example.com"
+
+
+def _test_vapid_keys() -> None:
+    # Fresh keys per run, so no private key (even a test one) sits in the repo.
+    import base64
+
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+
+    key = ec.generate_private_key(ec.SECP256R1())
+    pub = key.public_key().public_bytes(Encoding.X962, PublicFormat.UncompressedPoint)
+    priv = key.private_numbers().private_value.to_bytes(32, "big")
+    b64 = lambda b: base64.urlsafe_b64encode(b).rstrip(b"=").decode()  # noqa: E731
+    os.environ["VAPID_PUBLIC_KEY"], os.environ["VAPID_PRIVATE_KEY"] = b64(pub), b64(priv)
+
+
+_test_vapid_keys()
 
 from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402
@@ -38,7 +56,9 @@ def migrated_db():
 def clean_tables():
     yield
     with get_engine().begin() as conn:
-        conn.execute(text("TRUNCATE words, mistakes, review_log RESTART IDENTITY"))
+        conn.execute(
+            text("TRUNCATE words, mistakes, review_log, push_subscriptions RESTART IDENTITY")
+        )
 
 
 @pytest.fixture(scope="session")
