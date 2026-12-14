@@ -1,6 +1,6 @@
 import "./style.css";
-import { ApiError, api, config, setSlowHandler, type Card } from "./api";
-import { h, icon, render } from "./dom";
+import { ApiError, api, config, setSlowHandler, type Card, type Stats } from "./api";
+import { h, icon, render, svg } from "./dom";
 import { canListen, canSpeak, listen, matches, speak } from "./speech";
 
 const view = document.getElementById("view")!;
@@ -30,11 +30,44 @@ const GRADES = [
 // Colours the leading der/die/das of a word card's answer.
 function answerLine(card: Card) {
   const m = card.kind === "word" ? /^(der|die|das)\s+(.*)$/s.exec(card.back) : null;
-  if (!m) return h("p", { class: "back" }, card.back);
-  return h("p", { class: "back" }, h("span", { class: `art ${m[1]}` }, m[1]), ` ${m[2]}`);
+  if (!m) return h("p", { class: "back-text" }, card.back);
+  return h("p", { class: "back-text" }, h("span", { class: `art ${m[1]}` }, m[1]), ` ${m[2]}`);
 }
 
+// Today screen: what's due, what's stored, and the way into a review session.
 async function reviewView() {
+  render(view, h("p", { class: "muted center" }, "Loading…"));
+  let stats: Stats;
+  try {
+    stats = await api.stats();
+  } catch (err) {
+    return showError(err);
+  }
+  const today = new Date().toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
+  const due = stats.due_now;
+  const start = h(
+    "button",
+    { class: "tile big", onclick: () => (due ? sessionView() : reviewView()) },
+    h("div", { class: "ring-wrap" }, ring(due ? 0 : 1), h("b", {}, String(due))),
+    h("div", { class: "tile-text" }, h("b", {}, due ? "Due today" : "All done"), h("span", {}, due ? "words and mistakes" : "Nothing due right now")),
+    h("span", { class: "go" }, icon(due ? "play" : "refresh"), due ? "Start" : "Refresh"),
+  );
+  render(
+    view,
+    h("div", { class: "greet" }, h("p", { class: "muted" }, today), h("h1", {}, "Hallo!")),
+    h(
+      "div",
+      { class: "bento" },
+      start,
+      h("a", { class: "tile mint", href: "#/words" }, h("b", { class: "num" }, String(stats.words)), h("span", {}, "words")),
+      h("div", { class: "tile rose" }, h("b", { class: "num" }, String(stats.mistakes)), h("span", {}, "mistakes")),
+      h("a", { class: "tile plain", href: "#/import" }, icon("import"), h("span", {}, "Import a lesson")),
+      h("a", { class: "tile plain", href: "#/words" }, icon("book"), h("span", {}, "Browse words")),
+    ),
+  );
+}
+
+async function sessionView() {
   render(view, h("p", { class: "muted center" }, "Loading…"));
   let cards: Card[];
   try {
@@ -50,33 +83,51 @@ async function reviewView() {
     if (!card) {
       render(
         view,
-        h("h1", {}, "Review"),
         h(
           "div",
-          { class: "card" },
-          h("p", { class: "front" }, total ? "Fertig!" : "Nothing due"),
-          h("p", { class: "muted" }, total ? `${done} cards reviewed.` : "Import a lesson summary to add words."),
+          { class: "stage enter-a" },
+          h(
+            "div",
+            { class: "flip" },
+            h(
+              "div",
+              { class: "face" },
+              h("p", { class: "front-text" }, "Fertig!"),
+              h("p", { class: "muted" }, `${done} ${done === 1 ? "card" : "cards"} reviewed.`),
+            ),
+          ),
         ),
-        h("button", { class: "secondary", onclick: () => reviewView() }, "Check again"),
+        h("button", { class: "primary", onclick: () => reviewView() }, "Back to today"),
       );
       return;
     }
     const spoken = card.kind === "word" ? card.back.split(",")[0] : card.back;
-    const answer = h(
-      "div",
-      { class: "answer", hidden: "" },
-      answerLine(card),
-      card.note ? h("p", { class: "note" }, card.note) : null,
-      canSpeak ? h("button", { class: "chip", onclick: () => speak(spoken) }, icon("speaker"), "Listen") : null,
+    const flip = h("div", { class: "flip" });
+    const heardLine = h("p", { class: "heard" });
+    flip.append(
+      h(
+        "div",
+        { class: "face" },
+        h("p", { class: "kind" }, card.kind === "word" ? "Say it in German" : "Fix the mistake"),
+        h("p", { class: "front-text" }, card.front),
+        heardLine,
+      ),
+      h(
+        "div",
+        { class: "face back" },
+        h("p", { class: "kind" }, card.front),
+        answerLine(card),
+        card.note ? h("p", { class: "note" }, card.note) : null,
+        canSpeak ? h("button", { class: "chip", onclick: () => speak(spoken) }, icon("speaker"), "Listen") : null,
+      ),
     );
     const grades = h(
       "div",
       { class: "grades", hidden: "" },
       ...GRADES.map(({ label, grade }) => h("button", { class: `g${grade}`, onclick: () => submit(card, grade) }, label)),
     );
-    const heardLine = h("p", { class: "heard" });
     const showAnswer = () => {
-      answer.hidden = false;
+      flip.classList.add("flipped");
       grades.hidden = false;
       actions.hidden = true;
     };
@@ -95,7 +146,7 @@ async function reviewView() {
                   h("span", { class: ok ? "ok" : "error" }, ok ? "✓ " : "✗ "),
                   heard[0] ? `“${heard[0]}”` : "Nothing heard",
                 );
-                showAnswer();
+                setTimeout(showAnswer, 700);
               } catch (err) {
                 render(heardLine, h("span", { class: "error" }, String((err as Error).message)));
               }
@@ -108,16 +159,14 @@ async function reviewView() {
     const actions = h("div", { class: "actions" }, h("button", { class: "primary", onclick: showAnswer }, "Show answer"), sayIt);
     render(
       view,
-      h("div", { class: "head" }, h("h1", {}, "Review"), h("p", { class: "muted" }, `${done + 1} of ${total}`)),
-      h("div", { class: "bar" }, h("i", { style: `width:${Math.round((done / total) * 100)}%` })),
       h(
         "div",
-        { class: "card" },
-        h("p", { class: "kind" }, card.kind === "word" ? "Say it in German" : "Fix the mistake"),
-        h("p", { class: "front" }, card.front),
-        heardLine,
-        answer,
+        { class: "session-head" },
+        h("button", { class: "icon-button", "aria-label": "Back to today", onclick: () => reviewView() }, icon("back")),
+        h("div", { class: "bar" }, h("i", { style: `width:${Math.round((done / total) * 100)}%` })),
+        h("span", { class: "pos" }, `${done + 1} / ${total}`),
       ),
+      h("div", { class: `stage ${done % 2 ? "enter-a" : "enter-b"}` }, flip),
       actions,
       grades,
     );
@@ -136,6 +185,24 @@ async function reviewView() {
   next();
 }
 
+// Progress ring, 0..1 filled. Drawn with SVG so it can animate.
+function ring(fraction: number) {
+  const r = 30;
+  const c = 2 * Math.PI * r;
+  const track = svg("circle", { cx: "38", cy: "38", r: String(r), class: "ring-track" });
+  const fill = svg("circle", {
+    cx: "38",
+    cy: "38",
+    r: String(r),
+    class: "ring-fill",
+    "stroke-dasharray": c.toFixed(1),
+    "stroke-dashoffset": c.toFixed(1),
+    transform: "rotate(-90 38 38)",
+  });
+  requestAnimationFrame(() => requestAnimationFrame(() => fill.setAttribute("stroke-dashoffset", (c * (1 - fraction)).toFixed(1))));
+  return svg("svg", { class: "ring", viewBox: "0 0 76 76", "aria-hidden": "true" }, track, fill);
+}
+
 // --- Import ------------------------------------------------------------------
 
 function importView() {
@@ -152,9 +219,18 @@ function importView() {
       const r = await api.importText(input.value);
       render(
         out,
-        h("p", { class: "ok" }, "Imported"),
-        h("p", {}, `Words: ${r.words_created} new, ${r.words_updated} updated`),
-        h("p", {}, `Mistakes: ${r.mistakes_created} new, ${r.mistakes_seen_again} seen again`),
+        h(
+          "div",
+          { class: "done" },
+          h("span", { class: "done-icon" }, icon("check")),
+          h(
+            "div",
+            {},
+            h("b", {}, "Imported"),
+            h("p", { class: "muted small" }, `Words: ${r.words_created} new, ${r.words_updated} updated`),
+            h("p", { class: "muted small" }, `Mistakes: ${r.mistakes_created} new, ${r.mistakes_seen_again} seen again`),
+          ),
+        ),
         r.skipped.length ? h("p", { class: "error" }, `${r.skipped.length} line(s) skipped:`) : null,
         r.skipped.length ? h("ul", {}, ...r.skipped.map((s) => h("li", {}, `${s.line} (${s.reason})`))) : null,
       );
@@ -169,10 +245,9 @@ function importView() {
     h(
       "p",
       { class: "muted" },
-      "Paste a lesson report. Lines under WORTSCHATZ (“der Vater, die Väter = father | example”) become words, lines under FEHLER (“wrong -> correct -> rule”) become mistakes.",
+      "Paste a lesson report. WORTSCHATZ lines (“der Vater, die Väter = father | example”) become words, FEHLER lines (“wrong -> correct -> rule”) become mistakes.",
     ),
-    h("label", { class: "field", for: "import-text" }, "Lesson report"),
-    input,
+    h("div", { class: "group" }, h("label", { class: "field", for: "import-text" }, "Lesson report"), input),
     h("button", { class: "primary", onclick: run }, "Import"),
     out,
   );
@@ -191,10 +266,10 @@ async function wordsView() {
       const words = await api.words(search.value);
       render(
         list,
-        ...words.map((w) =>
+        ...words.map((w, i) =>
           h(
             "li",
-            {},
+            { style: `animation-delay:${Math.min(i, 12) * 35}ms` },
             h("span", { class: `art ${w.article ? (ARTICLE_CLASS[w.article] ?? "") : "none"}` }, w.article ?? ""),
             h("div", { class: "lemma" }, h("b", {}, w.lemma), w.plural ? h("small", {}, `die ${w.plural}`) : null),
             h("span", { class: "tr" }, w.translation),
@@ -212,7 +287,7 @@ async function wordsView() {
     clearTimeout(timer);
     timer = window.setTimeout(load, 250);
   });
-  render(view, h("h1", {}, "Words ", count), h("label", { class: "search" }, icon("search"), search), list);
+  render(view, h("h1", {}, "Wörter ", count), h("label", { class: "search" }, icon("search"), search), list);
   await load();
 }
 
@@ -243,7 +318,6 @@ function settingsView() {
       out,
       h("p", { class: "muted small" }, "The key is stored only on this device."),
     ),
-    h("h2", {}, "Daily reminder"),
     reminderSection(),
   );
 }
@@ -285,10 +359,34 @@ function reminderSection() {
     }
     render(out, h("span", { class: "muted" }, "Reminder off."));
   };
+  // The switch reflects whether this device has a push subscription.
+  const toggle = h("button", { class: "switch", role: "switch", "aria-checked": "false", "aria-label": "Daily reminder" }, h("i"));
+  const setOn = (on: boolean) => {
+    toggle.classList.toggle("on", on);
+    toggle.setAttribute("aria-checked", String(on));
+    hourField.hidden = !on;
+  };
+  const hourField = h("label", { class: "field", hidden: "" }, "Remind me at", hour);
+  toggle.addEventListener("click", async () => {
+    const turningOn = !toggle.classList.contains("on");
+    setOn(turningOn);
+    if (turningOn) await enable();
+    else await disable();
+    setOn((await (await navigator.serviceWorker.ready).pushManager.getSubscription()) !== null);
+  });
+  hour.addEventListener("change", () => enable());
+  navigator.serviceWorker.ready
+    .then((reg) => reg.pushManager.getSubscription())
+    .then((sub) => setOn(sub !== null))
+    .catch(() => undefined);
   section.append(
-    h("label", { class: "field" }, "Remind me at", hour),
-    h("button", { class: "primary", onclick: enable }, "Turn on / update"),
-    h("button", { class: "secondary", onclick: disable }, "Turn off"),
+    h(
+      "div",
+      { class: "row" },
+      h("div", {}, h("b", {}, "Daily reminder"), h("p", { class: "muted small" }, "Skipped on days you've already reviewed")),
+      toggle,
+    ),
+    hourField,
     out,
   );
   return section;
@@ -314,7 +412,9 @@ const routes: Record<string, () => void> = {
 function route() {
   const hash = config.apiKey ? location.hash || "#/review" : "#/settings";
   if (location.hash !== hash) history.replaceState(null, "", hash);
-  document.querySelectorAll(".tabs a").forEach((a) => a.classList.toggle("active", a.getAttribute("href") === hash));
+  const tabs = [...document.querySelectorAll<HTMLAnchorElement>(".tabs a")];
+  tabs.forEach((a) => a.classList.toggle("active", a.getAttribute("href") === hash));
+  document.querySelector<HTMLElement>(".tabs")!.style.setProperty("--tab", String(Math.max(0, tabs.findIndex((a) => a.getAttribute("href") === hash))));
   (routes[hash] ?? reviewView)();
 }
 
