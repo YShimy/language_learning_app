@@ -1,0 +1,152 @@
+"""Turn pasted lesson summaries into words and mistakes, and upsert them.
+
+Text format (sections can come in any order; any other text is ignored, so a
+whole lesson report can be pasted as is):
+
+    WORTSCHATZ
+    der Vater, die Väter = father | Mein Vater ist Lehrer.
+    fahren = to drive
+    FEHLER
+    - "Ich habe [ein] Bruder." -> Ich habe einen Bruder. -> Masculine accusative: ein → einen.
+
+A line in capitals (e.g. ``MY SENTENCES``) ends the current section.
+"""
+
+import re
+from datetime import UTC, datetime
+
+from pydantic import ValidationError
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.models import Mistake, Word
+from app.schemas import ImportIn, ImportResult, MistakeIn, SkippedLine, WordIn
+
+HEADER = re.compile(r"^[A-ZÄÖÜ][A-ZÄÖÜß ]{2,}\b")
+ARTICLES = ("der", "die", "das")
+
+
+def parse_text(text: str) -> tuple[list[WordIn], list[MistakeIn], list[SkippedLine]]:
+    words: list[WordIn] = []
+    mistakes: list[MistakeIn] = []
+    skipped: list[SkippedLine] = []
+    section: str | None = None
+
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        header = HEADER.match(line)
+        if header:
+            name = header.group(0).strip()
+            section = name if name in ("WORTSCHATZ", "FEHLER") else None
+            continue
+        if section is None:
+            continue
+        line = line.removeprefix("- ").removeprefix("• ").strip()
+        try:
+            if section == "WORTSCHATZ":
+                words.append(parse_word(line))
+            else:
+                mistakes.append(parse_mistake(line))
+        except (ValueError, ValidationError) as exc:
+            skipped.append(SkippedLine(line=line, reason=_reason(exc)))
+
+    return words, mistakes, skipped
+
+
+def parse_word(line: str) -> WordIn:
+    german, sep, rest = line.partition("=")
+    if not sep:
+        raise ValueError("expected 'German = English'")
+    translation, _, example = rest.partition("|")
+
+    head, _, plural = german.partition(",")
+    parts = head.split(maxsplit=1)
+    article = None
+    if len(parts) == 2 and parts[0].lower() in ARTICLES:
+        article, lemma = parts[0].lower(), parts[1]
+    else:
+        lemma = head
+
+    plural = plural.strip()
+    if plural.lower().startswith("die "):
+        plural = plural[4:]
+
+    return WordIn(
+        article=article,
+        lemma=lemma.strip(),
+        plural=plural or None,
+        translation=translation.strip(),
+        example=example.strip() or None,
+    )
+
+
+def parse_mistake(line: str) -> MistakeIn:
+    # Split on " -> " only: rules often contain "→" themselves (ein → einen).
+    parts = [p.strip() for p in line.split(" -> ", 2)]
+    if len(parts) < 2:
+        raise ValueError("expected 'wrong -> correct -> rule'")
+    wrong, correct = parts[0].strip('"“”'), parts[1]
+    rule = parts[2] if len(parts) == 3 else None
+    return MistakeIn(wrong=wrong, correct=correct, rule=rule)
+
+
+def _reason(exc: Exception) -> str:
+    if isinstance(exc, ValidationError):
+        err = exc.errors()[0]
+        return f"{'.'.join(map(str, err['loc']))}: {err['msg']}"
+    return str(exc)
+
+
+def apply_import(session: Session, data: ImportIn) -> ImportResult:
+    """Upsert in one transaction. Re-importing the same words is a no-op for
+    their schedule; re-importing a mistake counts it as made again and makes
+    it due now."""
+    result = ImportResult()
+    lang = data.language_code
+    now = datetime.now(UTC)
+
+    for w in _dedupe(data.words, key=lambda w: (w.article, w.lemma)):
+        existing = session.scalar(
+            select(Word).where(
+                Word.language_code == lang,
+                Word.lemma == w.lemma,
+                Word.article.is_(None) if w.article is None else Word.article == w.article,
+            )
+        )
+        if existing is None:
+            session.add(Word(language_code=lang, **w.model_dump()))
+            result.words_created += 1
+        else:
+            # Fill in or correct details, keep the review schedule.
+            for field, value in w.model_dump(exclude_none=True).items():
+                setattr(existing, field, value)
+            result.words_updated += 1
+
+    for m in _dedupe(data.mistakes, key=lambda m: (m.wrong, m.correct)):
+        existing = session.scalar(
+            select(Mistake).where(
+                Mistake.language_code == lang,
+                Mistake.wrong == m.wrong,
+                Mistake.correct == m.correct,
+            )
+        )
+        if existing is None:
+            session.add(Mistake(language_code=lang, **m.model_dump()))
+            result.mistakes_created += 1
+        else:
+            existing.times_seen += 1
+            existing.due_at = now
+            if m.rule:
+                existing.rule = m.rule
+            result.mistakes_seen_again += 1
+
+    session.commit()
+    return result
+
+
+def _dedupe(items, key):
+    """Keep the last occurrence of each key, so a paste with duplicates
+    doesn't hit the unique constraint inside one transaction."""
+    return list({key(i): i for i in items}.values())
