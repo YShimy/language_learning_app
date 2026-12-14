@@ -26,7 +26,9 @@ mcp = MCPServer(
         "Personal German study log. Call get_today_plan at the start of a study session "
         "and quiz the learner on its due items first. At the end, call save_session once "
         "with every new word (article, plural, English translation) and every mistake "
-        "(learner's version, correct version, one-line rule)."
+        "(learner's version, correct version, one-line rule). "
+        "This log stores no course level or lesson position: take those from the "
+        "project's own lesson notes, never infer a level from this log."
     ),
 )
 
