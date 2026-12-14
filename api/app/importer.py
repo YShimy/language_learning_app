@@ -102,7 +102,8 @@ def _reason(exc: Exception) -> str:
 def apply_import(session: Session, data: ImportIn) -> ImportResult:
     """Upsert in one transaction. Re-importing the same words is a no-op for
     their schedule; re-importing a mistake counts it as made again and makes
-    it due now."""
+    it due now, unless the import is a backfill. ``due_at`` on an item sets
+    the first review of a new item only."""
     result = ImportResult()
     lang = data.language_code
     now = datetime.now(UTC)
@@ -116,11 +117,11 @@ def apply_import(session: Session, data: ImportIn) -> ImportResult:
             )
         )
         if existing is None:
-            session.add(Word(language_code=lang, **w.model_dump()))
+            session.add(Word(language_code=lang, **w.model_dump(exclude_none=True)))
             result.words_created += 1
         else:
             # Fill in or correct details, keep the review schedule.
-            for field, value in w.model_dump(exclude_none=True).items():
+            for field, value in w.model_dump(exclude_none=True, exclude={"due_at"}).items():
                 setattr(existing, field, value)
             result.words_updated += 1
 
@@ -133,8 +134,10 @@ def apply_import(session: Session, data: ImportIn) -> ImportResult:
             )
         )
         if existing is None:
-            session.add(Mistake(language_code=lang, **m.model_dump()))
+            session.add(Mistake(language_code=lang, **m.model_dump(exclude_none=True)))
             result.mistakes_created += 1
+        elif data.backfill:
+            result.mistakes_unchanged += 1
         else:
             existing.times_seen += 1
             existing.due_at = now

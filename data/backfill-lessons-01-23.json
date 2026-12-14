@@ -1,0 +1,1134 @@
+{
+ "language_code": "de",
+ "backfill": true,
+ "words": [
+  {
+   "lemma": "Hallo",
+   "translation": "hello",
+   "example": "Hallo! Ich heiße Anna.",
+   "topic": "Lesson 1: Greetings & introductions"
+  },
+  {
+   "lemma": "null",
+   "translation": "zero (0)",
+   "topic": "Lesson 2: Numbers 0-20"
+  },
+  {
+   "lemma": "dreißig",
+   "translation": "thirty (30)",
+   "topic": "Lesson 3: Numbers 21-100"
+  },
+  {
+   "lemma": "sein",
+   "translation": "to be",
+   "example": "ich bin, du bist, er ist, wir sind, ihr seid, sie sind",
+   "topic": "Lesson 4: Pronouns & sein"
+  },
+  {
+   "lemma": "haben",
+   "translation": "to have",
+   "example": "ich habe, du hast, er hat, wir haben, ihr habt – Hast du Zeit?",
+   "topic": "Lesson 5: haben"
+  },
+  {
+   "article": "der",
+   "lemma": "Mann",
+   "plural": "Männer",
+   "translation": "man",
+   "example": "Der Mann ist groß.",
+   "topic": "Lesson 6: der / die / das"
+  },
+  {
+   "lemma": "ein / eine",
+   "translation": "a / an",
+   "example": "ein Hund, ein Buch, eine Katze",
+   "topic": "Lesson 7: ein / eine / kein"
+  },
+  {
+   "lemma": "spielen",
+   "translation": "to play",
+   "example": "Ich spiele Fußball.",
+   "topic": "Lesson 10: Regular verbs"
+  },
+  {
+   "lemma": "fahren",
+   "translation": "to drive / to go (by vehicle)",
+   "example": "du fährst, er fährt – Er fährt nach Berlin.",
+   "topic": "Lesson 11: Stem-changing verbs"
+  },
+  {
+   "lemma": "wer",
+   "translation": "who",
+   "example": "Wer ist das?",
+   "topic": "Lesson 12: W-questions"
+  },
+  {
+   "lemma": "ja",
+   "translation": "yes",
+   "topic": "Lesson 13: Yes/no questions"
+  },
+  {
+   "lemma": "nicht",
+   "translation": "not",
+   "example": "Das ist nicht meine Katze.",
+   "topic": "Lesson 14: nicht vs kein"
+  },
+  {
+   "lemma": "mich",
+   "translation": "me (accusative)",
+   "topic": "Lesson 15: Accusative"
+  },
+  {
+   "lemma": "möchten",
+   "translation": "would like (polite)",
+   "example": "Ich möchte einen Kaffee.",
+   "topic": "Lesson 16: möchten & mögen"
+  },
+  {
+   "article": "der",
+   "lemma": "Vater",
+   "plural": "Väter",
+   "translation": "father",
+   "example": "Das ist mein Vater.",
+   "topic": "Lesson 17: Family & possessives"
+  },
+  {
+   "article": "der",
+   "lemma": "Montag",
+   "plural": "Montage",
+   "translation": "Monday",
+   "example": "am Montag = on Monday",
+   "topic": "Lesson 18: Days, months & dates"
+  },
+  {
+   "lemma": "Wie spät ist es?",
+   "translation": "what time is it?",
+   "topic": "Lesson 19: Telling time"
+  },
+  {
+   "lemma": "groß",
+   "translation": "big",
+   "topic": "Lesson 20: Basic adjectives"
+  },
+  {
+   "lemma": "können",
+   "translation": "can / to be able to",
+   "example": "ich kann, du kannst, ihr könnt – Kannst du mir helfen?",
+   "topic": "Lesson 22: Modal verbs: können & müssen"
+  },
+  {
+   "lemma": "dürfen",
+   "translation": "may / to be allowed to",
+   "example": "darf nicht = must not",
+   "topic": "Lesson 23: Modal verbs: dürfen, wollen & sollen"
+  },
+  {
+   "lemma": "Guten Morgen",
+   "translation": "good morning",
+   "topic": "Lesson 1: Greetings & introductions"
+  },
+  {
+   "lemma": "eins",
+   "translation": "one (1)",
+   "topic": "Lesson 2: Numbers 0-20"
+  },
+  {
+   "lemma": "vierzig",
+   "translation": "forty (40)",
+   "topic": "Lesson 3: Numbers 21-100"
+  },
+  {
+   "lemma": "ich",
+   "translation": "I",
+   "topic": "Lesson 4: Pronouns & sein"
+  },
+  {
+   "article": "der",
+   "lemma": "Hund",
+   "plural": "Hunde",
+   "translation": "dog",
+   "example": "Der Hund ist groß.",
+   "topic": "Lesson 6: der / die / das"
+  },
+  {
+   "lemma": "kein / keine",
+   "translation": "no / not a",
+   "example": "Das ist keine Katze.",
+   "topic": "Lesson 7: ein / eine / kein"
+  },
+  {
+   "lemma": "machen",
+   "translation": "to do / to make",
+   "topic": "Lesson 10: Regular verbs"
+  },
+  {
+   "lemma": "schlafen",
+   "translation": "to sleep",
+   "example": "du schläfst, er schläft",
+   "topic": "Lesson 11: Stem-changing verbs"
+  },
+  {
+   "lemma": "was",
+   "translation": "what",
+   "example": "Was machst du?",
+   "topic": "Lesson 12: W-questions"
+  },
+  {
+   "lemma": "nein",
+   "translation": "no",
+   "topic": "Lesson 13: Yes/no questions"
+  },
+  {
+   "article": "die",
+   "lemma": "Zeit",
+   "plural": "Zeiten",
+   "translation": "time",
+   "example": "Ich habe keine Zeit.",
+   "topic": "Lesson 14: nicht vs kein"
+  },
+  {
+   "lemma": "dich",
+   "translation": "you (accusative, informal)",
+   "example": "Ich liebe dich.",
+   "topic": "Lesson 15: Accusative"
+  },
+  {
+   "lemma": "mögen",
+   "translation": "to like",
+   "example": "ich mag, du magst – Ich mag Hunde.",
+   "topic": "Lesson 16: möchten & mögen"
+  },
+  {
+   "article": "die",
+   "lemma": "Mutter",
+   "plural": "Mütter",
+   "translation": "mother",
+   "topic": "Lesson 17: Family & possessives"
+  },
+  {
+   "article": "der",
+   "lemma": "Dienstag",
+   "plural": "Dienstage",
+   "translation": "Tuesday",
+   "example": "am Dienstag = on Tuesday",
+   "topic": "Lesson 18: Days, months & dates"
+  },
+  {
+   "lemma": "Es ist … Uhr.",
+   "translation": "it's … o'clock",
+   "example": "Es ist drei Uhr.",
+   "topic": "Lesson 19: Telling time"
+  },
+  {
+   "lemma": "klein",
+   "translation": "small",
+   "topic": "Lesson 20: Basic adjectives"
+  },
+  {
+   "lemma": "müssen",
+   "translation": "must / to have to",
+   "example": "muss nicht = don't have to",
+   "topic": "Lesson 22: Modal verbs: können & müssen"
+  },
+  {
+   "lemma": "wollen",
+   "translation": "to want (to)",
+   "example": "ich will = I want (not 'I will')",
+   "topic": "Lesson 23: Modal verbs: dürfen, wollen & sollen"
+  },
+  {
+   "lemma": "Guten Tag",
+   "translation": "good day / hello",
+   "example": "Guten Tag, wie geht's?",
+   "topic": "Lesson 1: Greetings & introductions"
+  },
+  {
+   "lemma": "zwei",
+   "translation": "two (2)",
+   "topic": "Lesson 2: Numbers 0-20"
+  },
+  {
+   "lemma": "fünfzig",
+   "translation": "fifty (50)",
+   "topic": "Lesson 3: Numbers 21-100"
+  },
+  {
+   "lemma": "du",
+   "translation": "you (informal, one person)",
+   "topic": "Lesson 4: Pronouns & sein"
+  },
+  {
+   "article": "der",
+   "lemma": "Tisch",
+   "plural": "Tische",
+   "translation": "table",
+   "topic": "Lesson 6: der / die / das"
+  },
+  {
+   "lemma": "lernen",
+   "translation": "to learn",
+   "example": "Wir lernen Deutsch.",
+   "topic": "Lesson 10: Regular verbs"
+  },
+  {
+   "lemma": "essen",
+   "translation": "to eat",
+   "example": "du isst, er isst",
+   "topic": "Lesson 11: Stem-changing verbs"
+  },
+  {
+   "lemma": "wo",
+   "translation": "where",
+   "example": "Wo wohnst du?",
+   "topic": "Lesson 12: W-questions"
+  },
+  {
+   "lemma": "doch",
+   "translation": "yes (contradicting a negative question)",
+   "example": "Bist du nicht müde? – Doch!",
+   "topic": "Lesson 13: Yes/no questions"
+  },
+  {
+   "lemma": "hier",
+   "translation": "here",
+   "topic": "Lesson 14: nicht vs kein"
+  },
+  {
+   "lemma": "ihn",
+   "translation": "him (accusative)",
+   "topic": "Lesson 15: Accusative"
+  },
+  {
+   "article": "der",
+   "lemma": "Kaffee",
+   "plural": "Kaffees",
+   "translation": "coffee",
+   "topic": "Lesson 16: möchten & mögen"
+  },
+  {
+   "article": "der",
+   "lemma": "Bruder",
+   "plural": "Brüder",
+   "translation": "brother",
+   "topic": "Lesson 17: Family & possessives"
+  },
+  {
+   "article": "der",
+   "lemma": "Mittwoch",
+   "plural": "Mittwoche",
+   "translation": "Wednesday",
+   "example": "am Mittwoch = on Wednesday",
+   "topic": "Lesson 18: Days, months & dates"
+  },
+  {
+   "lemma": "Viertel nach",
+   "translation": "quarter past",
+   "topic": "Lesson 19: Telling time"
+  },
+  {
+   "lemma": "gut",
+   "translation": "good",
+   "topic": "Lesson 20: Basic adjectives"
+  },
+  {
+   "lemma": "schwimmen",
+   "translation": "to swim",
+   "topic": "Lesson 22: Modal verbs: können & müssen"
+  },
+  {
+   "lemma": "sollen",
+   "translation": "should / to be supposed to",
+   "example": "Soll ich dir helfen?",
+   "topic": "Lesson 23: Modal verbs: dürfen, wollen & sollen"
+  },
+  {
+   "lemma": "Guten Abend",
+   "translation": "good evening",
+   "topic": "Lesson 1: Greetings & introductions"
+  },
+  {
+   "lemma": "drei",
+   "translation": "three (3)",
+   "topic": "Lesson 2: Numbers 0-20"
+  },
+  {
+   "lemma": "sechzig",
+   "translation": "sixty (60)",
+   "topic": "Lesson 3: Numbers 21-100"
+  },
+  {
+   "lemma": "er",
+   "translation": "he",
+   "topic": "Lesson 4: Pronouns & sein"
+  },
+  {
+   "article": "die",
+   "lemma": "Frau",
+   "plural": "Frauen",
+   "translation": "woman",
+   "topic": "Lesson 6: der / die / das"
+  },
+  {
+   "lemma": "wohnen",
+   "translation": "to live (reside)",
+   "example": "Wo wohnst du?",
+   "topic": "Lesson 10: Regular verbs"
+  },
+  {
+   "lemma": "sprechen",
+   "translation": "to speak",
+   "example": "du sprichst, er spricht – Du sprichst gut Deutsch.",
+   "topic": "Lesson 11: Stem-changing verbs"
+  },
+  {
+   "lemma": "woher",
+   "translation": "where from",
+   "example": "Woher kommst du?",
+   "topic": "Lesson 12: W-questions"
+  },
+  {
+   "lemma": "vielleicht",
+   "translation": "maybe",
+   "topic": "Lesson 13: Yes/no questions"
+  },
+  {
+   "lemma": "uns",
+   "translation": "us (accusative)",
+   "topic": "Lesson 15: Accusative"
+  },
+  {
+   "article": "die",
+   "lemma": "Schwester",
+   "plural": "Schwestern",
+   "translation": "sister",
+   "topic": "Lesson 17: Family & possessives"
+  },
+  {
+   "article": "der",
+   "lemma": "Donnerstag",
+   "plural": "Donnerstage",
+   "translation": "Thursday",
+   "example": "am Donnerstag = on Thursday",
+   "topic": "Lesson 18: Days, months & dates"
+  },
+  {
+   "lemma": "Viertel vor",
+   "translation": "quarter to",
+   "topic": "Lesson 19: Telling time"
+  },
+  {
+   "lemma": "schlecht",
+   "translation": "bad",
+   "topic": "Lesson 20: Basic adjectives"
+  },
+  {
+   "lemma": "kochen",
+   "translation": "to cook",
+   "topic": "Lesson 22: Modal verbs: können & müssen"
+  },
+  {
+   "lemma": "man",
+   "translation": "one / people / you (in general)",
+   "example": "Hier darf man nicht parken.",
+   "topic": "Lesson 23: Modal verbs: dürfen, wollen & sollen"
+  },
+  {
+   "lemma": "Wie heißt du?",
+   "translation": "what's your name? (informal)",
+   "topic": "Lesson 1: Greetings & introductions"
+  },
+  {
+   "lemma": "vier",
+   "translation": "four (4)",
+   "topic": "Lesson 2: Numbers 0-20"
+  },
+  {
+   "lemma": "siebzig",
+   "translation": "seventy (70)",
+   "topic": "Lesson 3: Numbers 21-100"
+  },
+  {
+   "lemma": "sie",
+   "translation": "she; they",
+   "example": "sie ist = she is; sie sind = they are",
+   "topic": "Lesson 4: Pronouns & sein"
+  },
+  {
+   "article": "die",
+   "lemma": "Katze",
+   "plural": "Katzen",
+   "translation": "cat",
+   "example": "Die Katze ist klein.",
+   "topic": "Lesson 6: der / die / das"
+  },
+  {
+   "lemma": "sagen",
+   "translation": "to say",
+   "topic": "Lesson 10: Regular verbs"
+  },
+  {
+   "lemma": "sehen",
+   "translation": "to see",
+   "example": "du siehst, er sieht",
+   "topic": "Lesson 11: Stem-changing verbs"
+  },
+  {
+   "lemma": "wann",
+   "translation": "when",
+   "example": "Wann kommst du?",
+   "topic": "Lesson 12: W-questions"
+  },
+  {
+   "lemma": "genau",
+   "translation": "exactly",
+   "topic": "Lesson 13: Yes/no questions"
+  },
+  {
+   "lemma": "euch",
+   "translation": "you all (accusative)",
+   "topic": "Lesson 15: Accusative"
+  },
+  {
+   "article": "die",
+   "lemma": "Eltern",
+   "translation": "parents (plural only)",
+   "topic": "Lesson 17: Family & possessives"
+  },
+  {
+   "article": "der",
+   "lemma": "Freitag",
+   "plural": "Freitage",
+   "translation": "Friday",
+   "example": "am Freitag = on Friday",
+   "topic": "Lesson 18: Days, months & dates"
+  },
+  {
+   "lemma": "halb",
+   "translation": "half (to the next hour)",
+   "example": "halb vier = 3:30",
+   "topic": "Lesson 19: Telling time"
+  },
+  {
+   "lemma": "schön",
+   "translation": "beautiful",
+   "topic": "Lesson 20: Basic adjectives"
+  },
+  {
+   "lemma": "arbeiten",
+   "translation": "to work",
+   "topic": "Lesson 22: Modal verbs: können & müssen"
+  },
+  {
+   "lemma": "rauchen",
+   "translation": "to smoke",
+   "topic": "Lesson 23: Modal verbs: dürfen, wollen & sollen"
+  },
+  {
+   "lemma": "Ich heiße …",
+   "translation": "my name is …",
+   "topic": "Lesson 1: Greetings & introductions"
+  },
+  {
+   "lemma": "fünf",
+   "translation": "five (5)",
+   "topic": "Lesson 2: Numbers 0-20"
+  },
+  {
+   "lemma": "achtzig",
+   "translation": "eighty (80)",
+   "topic": "Lesson 3: Numbers 21-100"
+  },
+  {
+   "lemma": "es",
+   "translation": "it",
+   "topic": "Lesson 4: Pronouns & sein"
+  },
+  {
+   "article": "die",
+   "lemma": "Tür",
+   "plural": "Türen",
+   "translation": "door",
+   "topic": "Lesson 6: der / die / das"
+  },
+  {
+   "lemma": "kaufen",
+   "translation": "to buy",
+   "topic": "Lesson 10: Regular verbs"
+  },
+  {
+   "lemma": "lesen",
+   "translation": "to read",
+   "example": "du liest, er liest",
+   "topic": "Lesson 11: Stem-changing verbs"
+  },
+  {
+   "lemma": "warum",
+   "translation": "why",
+   "example": "Warum lernst du Deutsch?",
+   "topic": "Lesson 12: W-questions"
+  },
+  {
+   "lemma": "klar",
+   "translation": "sure / of course",
+   "topic": "Lesson 13: Yes/no questions"
+  },
+  {
+   "lemma": "lieben",
+   "translation": "to love",
+   "topic": "Lesson 15: Accusative"
+  },
+  {
+   "article": "die",
+   "lemma": "Geschwister",
+   "translation": "siblings (plural only)",
+   "example": "Ich habe zwei Geschwister.",
+   "topic": "Lesson 17: Family & possessives"
+  },
+  {
+   "article": "der",
+   "lemma": "Samstag",
+   "plural": "Samstage",
+   "translation": "Saturday",
+   "example": "am Samstag = on Saturday",
+   "topic": "Lesson 18: Days, months & dates"
+  },
+  {
+   "lemma": "um",
+   "translation": "at (a time)",
+   "example": "um sieben Uhr",
+   "topic": "Lesson 19: Telling time"
+  },
+  {
+   "lemma": "hässlich",
+   "translation": "ugly",
+   "topic": "Lesson 20: Basic adjectives"
+  },
+  {
+   "lemma": "gehen",
+   "translation": "to go (on foot)",
+   "topic": "Lesson 22: Modal verbs: können & müssen"
+  },
+  {
+   "lemma": "parken",
+   "translation": "to park",
+   "topic": "Lesson 23: Modal verbs: dürfen, wollen & sollen"
+  },
+  {
+   "lemma": "Wie geht's?",
+   "translation": "how's it going?",
+   "topic": "Lesson 1: Greetings & introductions"
+  },
+  {
+   "lemma": "sechs",
+   "translation": "six (6)",
+   "topic": "Lesson 2: Numbers 0-20"
+  },
+  {
+   "lemma": "neunzig",
+   "translation": "ninety (90)",
+   "topic": "Lesson 3: Numbers 21-100"
+  },
+  {
+   "lemma": "wir",
+   "translation": "we",
+   "topic": "Lesson 4: Pronouns & sein"
+  },
+  {
+   "article": "das",
+   "lemma": "Kind",
+   "plural": "Kinder",
+   "translation": "child",
+   "topic": "Lesson 6: der / die / das"
+  },
+  {
+   "article": "der",
+   "lemma": "Fußball",
+   "plural": "Fußbälle",
+   "translation": "football / soccer",
+   "topic": "Lesson 10: Regular verbs"
+  },
+  {
+   "lemma": "wie",
+   "translation": "how",
+   "example": "Wie geht's?",
+   "topic": "Lesson 12: W-questions"
+  },
+  {
+   "article": "der",
+   "lemma": "Sohn",
+   "plural": "Söhne",
+   "translation": "son",
+   "topic": "Lesson 17: Family & possessives"
+  },
+  {
+   "article": "der",
+   "lemma": "Sonntag",
+   "plural": "Sonntage",
+   "translation": "Sunday",
+   "example": "am Sonntag = on Sunday",
+   "topic": "Lesson 18: Days, months & dates"
+  },
+  {
+   "lemma": "alt",
+   "translation": "old",
+   "topic": "Lesson 20: Basic adjectives"
+  },
+  {
+   "lemma": "warten",
+   "translation": "to wait",
+   "example": "Wir müssen warten.",
+   "topic": "Lesson 22: Modal verbs: können & müssen"
+  },
+  {
+   "lemma": "sitzen",
+   "translation": "to sit",
+   "example": "Darf ich hier sitzen?",
+   "topic": "Lesson 23: Modal verbs: dürfen, wollen & sollen"
+  },
+  {
+   "lemma": "Auf Wiedersehen",
+   "translation": "goodbye (formal)",
+   "topic": "Lesson 1: Greetings & introductions"
+  },
+  {
+   "lemma": "sieben",
+   "translation": "seven (7)",
+   "topic": "Lesson 2: Numbers 0-20"
+  },
+  {
+   "lemma": "hundert",
+   "translation": "one hundred (100)",
+   "topic": "Lesson 3: Numbers 21-100"
+  },
+  {
+   "lemma": "ihr",
+   "translation": "you all (informal)",
+   "topic": "Lesson 4: Pronouns & sein"
+  },
+  {
+   "article": "das",
+   "lemma": "Buch",
+   "plural": "Bücher",
+   "translation": "book",
+   "example": "Ich habe zwei Bücher.",
+   "topic": "Lesson 6: der / die / das"
+  },
+  {
+   "lemma": "kommen",
+   "translation": "to come",
+   "example": "Woher kommst du?",
+   "topic": "Lesson 12: W-questions"
+  },
+  {
+   "article": "die",
+   "lemma": "Tochter",
+   "plural": "Töchter",
+   "translation": "daughter",
+   "topic": "Lesson 17: Family & possessives"
+  },
+  {
+   "article": "der",
+   "lemma": "Januar",
+   "translation": "January",
+   "example": "im Januar = in January",
+   "topic": "Lesson 18: Days, months & dates"
+  },
+  {
+   "lemma": "neu",
+   "translation": "new",
+   "topic": "Lesson 20: Basic adjectives"
+  },
+  {
+   "lemma": "helfen",
+   "translation": "to help (+ dative)",
+   "topic": "Lesson 22: Modal verbs: können & müssen"
+  },
+  {
+   "lemma": "fotografieren",
+   "translation": "to take photos",
+   "topic": "Lesson 23: Modal verbs: dürfen, wollen & sollen"
+  },
+  {
+   "lemma": "Tschüss",
+   "translation": "bye (informal)",
+   "topic": "Lesson 1: Greetings & introductions"
+  },
+  {
+   "lemma": "acht",
+   "translation": "eight (8)",
+   "topic": "Lesson 2: Numbers 0-20"
+  },
+  {
+   "lemma": "einundzwanzig",
+   "translation": "twenty-one (21)",
+   "example": "ones + und + tens, one word",
+   "topic": "Lesson 3: Numbers 21-100"
+  },
+  {
+   "lemma": "Sie",
+   "translation": "you (formal)",
+   "example": "always capitalised",
+   "topic": "Lesson 4: Pronouns & sein"
+  },
+  {
+   "article": "das",
+   "lemma": "Auto",
+   "plural": "Autos",
+   "translation": "car",
+   "topic": "Lesson 6: der / die / das"
+  },
+  {
+   "article": "die",
+   "lemma": "Familie",
+   "plural": "Familien",
+   "translation": "family",
+   "topic": "Lesson 17: Family & possessives"
+  },
+  {
+   "article": "der",
+   "lemma": "Februar",
+   "translation": "February",
+   "example": "im Februar = in February",
+   "topic": "Lesson 18: Days, months & dates"
+  },
+  {
+   "lemma": "schnell",
+   "translation": "fast",
+   "topic": "Lesson 20: Basic adjectives"
+  },
+  {
+   "lemma": "Gitarre spielen",
+   "translation": "to play guitar",
+   "topic": "Lesson 22: Modal verbs: können & müssen"
+  },
+  {
+   "lemma": "studieren",
+   "translation": "to study (at university)",
+   "topic": "Lesson 23: Modal verbs: dürfen, wollen & sollen"
+  },
+  {
+   "lemma": "neun",
+   "translation": "nine (9)",
+   "topic": "Lesson 2: Numbers 0-20"
+  },
+  {
+   "lemma": "fünfundvierzig",
+   "translation": "forty-five (45)",
+   "topic": "Lesson 3: Numbers 21-100"
+  },
+  {
+   "lemma": "müde",
+   "translation": "tired",
+   "example": "Ich bin müde.",
+   "topic": "Lesson 4: Pronouns & sein"
+  },
+  {
+   "article": "das",
+   "lemma": "Mädchen",
+   "plural": "Mädchen",
+   "translation": "girl",
+   "example": "neuter, not feminine",
+   "topic": "Lesson 6: der / die / das"
+  },
+  {
+   "lemma": "mein / meine",
+   "translation": "my",
+   "example": "masc. accusative: meinen",
+   "topic": "Lesson 17: Family & possessives"
+  },
+  {
+   "article": "der",
+   "lemma": "März",
+   "translation": "March",
+   "example": "im März = in March",
+   "topic": "Lesson 18: Days, months & dates"
+  },
+  {
+   "lemma": "langsam",
+   "translation": "slow",
+   "topic": "Lesson 20: Basic adjectives"
+  },
+  {
+   "lemma": "jetzt",
+   "translation": "now",
+   "topic": "Lesson 22: Modal verbs: können & müssen"
+  },
+  {
+   "lemma": "nach Hause",
+   "translation": "(to) home",
+   "example": "Ich muss nach Hause gehen.",
+   "topic": "Lesson 23: Modal verbs: dürfen, wollen & sollen"
+  },
+  {
+   "lemma": "zehn",
+   "translation": "ten (10)",
+   "topic": "Lesson 2: Numbers 0-20"
+  },
+  {
+   "article": "der",
+   "lemma": "Freund",
+   "plural": "Freunde",
+   "translation": "friend",
+   "example": "Wir sind Freunde.",
+   "topic": "Lesson 4: Pronouns & sein"
+  },
+  {
+   "lemma": "dein / deine",
+   "translation": "your (informal)",
+   "topic": "Lesson 17: Family & possessives"
+  },
+  {
+   "article": "der",
+   "lemma": "April",
+   "translation": "April",
+   "example": "im April = in April",
+   "topic": "Lesson 18: Days, months & dates"
+  },
+  {
+   "lemma": "glücklich",
+   "translation": "happy",
+   "topic": "Lesson 20: Basic adjectives"
+  },
+  {
+   "lemma": "morgen",
+   "translation": "tomorrow",
+   "topic": "Lesson 22: Modal verbs: können & müssen"
+  },
+  {
+   "article": "der",
+   "lemma": "Arzt",
+   "plural": "Ärzte",
+   "translation": "doctor (male)",
+   "topic": "Lesson 23: Modal verbs: dürfen, wollen & sollen"
+  },
+  {
+   "lemma": "elf",
+   "translation": "eleven (11)",
+   "topic": "Lesson 2: Numbers 0-20"
+  },
+  {
+   "lemma": "sein / seine",
+   "translation": "his",
+   "topic": "Lesson 17: Family & possessives"
+  },
+  {
+   "article": "der",
+   "lemma": "Mai",
+   "translation": "May",
+   "example": "im Mai = in May",
+   "topic": "Lesson 18: Days, months & dates"
+  },
+  {
+   "lemma": "traurig",
+   "translation": "sad",
+   "topic": "Lesson 20: Basic adjectives"
+  },
+  {
+   "lemma": "leider",
+   "translation": "unfortunately",
+   "example": "Ich kann heute leider nicht kommen.",
+   "topic": "Lesson 22: Modal verbs: können & müssen"
+  },
+  {
+   "article": "die",
+   "lemma": "Ärztin",
+   "plural": "Ärztinnen",
+   "translation": "doctor (female)",
+   "topic": "Lesson 23: Modal verbs: dürfen, wollen & sollen"
+  },
+  {
+   "lemma": "zwölf",
+   "translation": "twelve (12)",
+   "topic": "Lesson 2: Numbers 0-20"
+  },
+  {
+   "lemma": "ihr / ihre",
+   "translation": "her; their",
+   "topic": "Lesson 17: Family & possessives"
+  },
+  {
+   "article": "der",
+   "lemma": "Juni",
+   "translation": "June",
+   "example": "im Juni = in June",
+   "topic": "Lesson 18: Days, months & dates"
+  },
+  {
+   "article": "der",
+   "lemma": "Chef",
+   "plural": "Chefs",
+   "translation": "boss (male)",
+   "topic": "Lesson 23: Modal verbs: dürfen, wollen & sollen"
+  },
+  {
+   "lemma": "dreizehn",
+   "translation": "thirteen (13)",
+   "topic": "Lesson 2: Numbers 0-20"
+  },
+  {
+   "lemma": "unser / unsere",
+   "translation": "our",
+   "topic": "Lesson 17: Family & possessives"
+  },
+  {
+   "article": "der",
+   "lemma": "Juli",
+   "translation": "July",
+   "example": "im Juli = in July",
+   "topic": "Lesson 18: Days, months & dates"
+  },
+  {
+   "article": "die",
+   "lemma": "Chefin",
+   "plural": "Chefinnen",
+   "translation": "boss (female)",
+   "topic": "Lesson 23: Modal verbs: dürfen, wollen & sollen"
+  },
+  {
+   "lemma": "vierzehn",
+   "translation": "fourteen (14)",
+   "topic": "Lesson 2: Numbers 0-20"
+  },
+  {
+   "lemma": "euer / eure",
+   "translation": "your (you all)",
+   "topic": "Lesson 17: Family & possessives"
+  },
+  {
+   "article": "der",
+   "lemma": "August",
+   "translation": "August",
+   "example": "im August = in August",
+   "topic": "Lesson 18: Days, months & dates"
+  },
+  {
+   "lemma": "Wie sagt man das auf Deutsch?",
+   "translation": "how do you say that in German?",
+   "topic": "Lesson 23: Modal verbs: dürfen, wollen & sollen"
+  },
+  {
+   "lemma": "fünfzehn",
+   "translation": "fifteen (15)",
+   "topic": "Lesson 2: Numbers 0-20"
+  },
+  {
+   "article": "der",
+   "lemma": "September",
+   "translation": "September",
+   "example": "im September = in September",
+   "topic": "Lesson 18: Days, months & dates"
+  },
+  {
+   "lemma": "sechzehn",
+   "translation": "sixteen (16)",
+   "topic": "Lesson 2: Numbers 0-20"
+  },
+  {
+   "article": "der",
+   "lemma": "Oktober",
+   "translation": "October",
+   "example": "im Oktober = in October",
+   "topic": "Lesson 18: Days, months & dates"
+  },
+  {
+   "lemma": "siebzehn",
+   "translation": "seventeen (17)",
+   "topic": "Lesson 2: Numbers 0-20"
+  },
+  {
+   "article": "der",
+   "lemma": "November",
+   "translation": "November",
+   "example": "im November = in November",
+   "topic": "Lesson 18: Days, months & dates"
+  },
+  {
+   "lemma": "achtzehn",
+   "translation": "eighteen (18)",
+   "topic": "Lesson 2: Numbers 0-20"
+  },
+  {
+   "article": "der",
+   "lemma": "Dezember",
+   "translation": "December",
+   "example": "im Dezember = in December",
+   "topic": "Lesson 18: Days, months & dates"
+  },
+  {
+   "lemma": "neunzehn",
+   "translation": "nineteen (19)",
+   "topic": "Lesson 2: Numbers 0-20"
+  },
+  {
+   "lemma": "heute",
+   "translation": "today",
+   "example": "Heute ist Montag.",
+   "topic": "Lesson 18: Days, months & dates"
+  },
+  {
+   "lemma": "zwanzig",
+   "translation": "twenty (20)",
+   "topic": "Lesson 2: Numbers 0-20"
+  },
+  {
+   "article": "der",
+   "lemma": "Geburtstag",
+   "plural": "Geburtstage",
+   "translation": "birthday",
+   "example": "Mein Geburtstag ist im März.",
+   "topic": "Lesson 18: Days, months & dates"
+  }
+ ],
+ "mistakes": [
+  {
+   "wrong": "Ihr kannst jetzt gehen.",
+   "correct": "Ihr müsst jetzt gehen.",
+   "rule": "ihr-forms of modals end in -t: könnt, müsst, dürft, wollt."
+  },
+  {
+   "wrong": "Schwimmen ich kann sehr gut.",
+   "correct": "Schwimmen kann ich sehr gut.",
+   "rule": "The conjugated verb stays in position 2, even when something else comes first."
+  },
+  {
+   "wrong": "Was musst du machen morgen?",
+   "correct": "Was musst du morgen machen?",
+   "rule": "The infinitive closes the bracket at the very end."
+  },
+  {
+   "wrong": "Ich muss nicht am Samstag arbeiten.",
+   "correct": "Ich muss am Samstag nicht arbeiten.",
+   "rule": "nicht goes after time words, right before the infinitive."
+  },
+  {
+   "wrong": "Ich kann nicht heute gehen, leider.",
+   "correct": "Ich kann heute leider nicht kommen.",
+   "rule": "come = kommen; nicht after heute; leider goes inside the sentence."
+  },
+  {
+   "wrong": "Ich kann gut Schwimmen.",
+   "correct": "Ich kann gut schwimmen.",
+   "rule": "Verbs are lowercase; only nouns are capitalised."
+  },
+  {
+   "wrong": "Ich mochte einen Tee.",
+   "correct": "Ich möchte einen Tee.",
+   "rule": "möchte = would like; mochte (no umlaut) = liked."
+  },
+  {
+   "wrong": "Wir wollen im Sommer um Deutschland fahren.",
+   "correct": "Wir wollen im Sommer nach Deutschland reisen.",
+   "rule": "To a country without an article = nach; um = around."
+  },
+  {
+   "wrong": "Wie kann ich in Deutsch das sagen?",
+   "correct": "Wie sagt man das auf Deutsch?",
+   "rule": "A language is 'auf Deutsch'; short pronouns like das come early."
+  },
+  {
+   "wrong": "Ich darf mein Bett machen.",
+   "correct": "Ich muss mein Bett machen.",
+   "rule": "dürfen = allowed to; a chore is an obligation, so müssen."
+  }
+ ]
+}

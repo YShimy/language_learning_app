@@ -102,3 +102,25 @@ def test_grade_errors(client):
     assert client.post("/api/reviews/word/999", json={"grade": 4}).status_code == 404
     assert client.post("/api/reviews/word/1", json={"grade": 9}).status_code == 422
     assert client.post("/api/reviews/lesson/1", json={"grade": 4}).status_code == 422
+
+
+def test_backfill_spreads_due_dates_and_can_be_rerun(client):
+    later = (datetime.now(UTC) + timedelta(days=3)).isoformat()
+    body = {
+        "backfill": True,
+        "words": [
+            {"article": "der", "lemma": "Hund", "translation": "dog"},
+            {"article": "die", "lemma": "Katze", "translation": "cat", "due_at": later},
+        ],
+        "mistakes": [{"wrong": "Er kannt", "correct": "Er kann", "due_at": later}],
+    }
+    first = client.post("/api/import", json=body).json()
+    assert (first["words_created"], first["mistakes_created"]) == (2, 1)
+    assert client.get("/api/stats").json()["due_now"] == 1  # only der Hund
+
+    # Re-running changes nothing: no schedule reset, no mistake counted twice.
+    body["words"][1]["due_at"] = datetime.now(UTC).isoformat()
+    again = client.post("/api/import", json=body).json()
+    assert (again["words_created"], again["mistakes_unchanged"]) == (0, 1)
+    assert client.get("/api/stats").json()["due_now"] == 1
+    assert client.get("/api/mistakes").json()[0]["times_seen"] == 1
