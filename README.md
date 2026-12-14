@@ -84,7 +84,7 @@ Add it in Claude under Settings → Connectors → Add custom connector, URL `ht
 | Container | `python:3.12-slim`, non-root, pinned dependencies, Docker `HEALTHCHECK` |
 | Web | Vite 8, TypeScript, vite-plugin-pwa (Workbox service worker) |
 | CI | GitHub Actions. API: ruff, migration drift check (`alembic check`), pytest against a real Postgres, image build. Web: type-check and build |
-| Hosting | Not chosen yet. Waiting on the Spike 01 cold-start result. Config comes only from env vars, so any container host works |
+| Hosting | Planned: Render free (API, Docker) + Render static site (web) + Neon (Postgres), set up by hand from [docs/deploy.md](docs/deploy.md) and [`render.yaml`](render.yaml). Config comes only from env vars, so any container host works |
 
 ## Running it
 

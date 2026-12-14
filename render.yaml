@@ -1,20 +1,60 @@
-# Render Blueprint for Spike 01. Optional: you can also create the service
-# by hand in the dashboard with the same settings (see README).
+# Render Blueprint: the app (API + web). The Spike 01 service is retired (ADR 0001).
+# The database is on Neon (Render's free Postgres expires after 30 days).
 # Spec: https://render.com/docs/blueprint-spec
+# Every value marked sync: false is entered in the dashboard and never stored here.
 services:
   - type: web
-    name: deutsch-connector-spike
+    name: deutsch-api
     runtime: docker
-    plan: free            # if omitted, Render picks a paid instance type
-    rootDir: spike        # dockerfilePath and dockerContext are relative to this
+    plan: free              # omitted = Render picks a paid instance type
+    region: oregon          # same AWS region as the Neon database (us-west-2)
+    rootDir: api
     dockerfilePath: ./Dockerfile
     dockerContext: .
-    healthCheckPath: /healthz
+    healthCheckPath: /healthz   # liveness only; /readyz would fail while Neon wakes
     autoDeploy: true
+    buildFilter:
+      paths: ["api/**"]
     envVars:
-      # sync: false = Render asks you for the value when you create the
-      # Blueprint; it is never stored in this file or the repo.
-      - key: CONNECTOR_API_KEY
+      - key: DATABASE_URL       # Neon connection string (pooled), sslmode=require
         sync: false
-      - key: PUBLIC_HOST
+      - key: API_KEY            # phone/web app key, 32+ chars
         sync: false
+      - key: CONNECTOR_API_KEY  # Claude connector key, 32+ chars
+        sync: false
+      - key: CORS_ORIGINS       # https://deutsch-web.onrender.com (the static site below)
+        sync: false
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        sync: false
+
+  - type: web
+    name: deutsch-web
+    runtime: static             # CDN-served, no instance, doesn't sleep
+    rootDir: web
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    buildFilter:
+      paths: ["web/**"]
+    envVars:
+      - key: VITE_API_URL       # https://deutsch-api.onrender.com, baked in at build time
+        sync: false
+    headers:
+      # The service worker must never be cached by the CDN or browser, or
+      # app updates would never reach the phone.
+      - path: /sw.js
+        name: Cache-Control
+        value: no-cache
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: no-referrer
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
