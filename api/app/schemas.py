@@ -102,3 +102,40 @@ class Stats(BaseModel):
     due_now: int
     words: int
     mistakes: int
+
+
+class PushKeys(BaseModel):
+    p256dh: str = Field(min_length=1, max_length=200)
+    auth: str = Field(min_length=1, max_length=100)
+
+
+class PushSubscriptionIn(BaseModel):
+    """The browser's PushSubscription.toJSON(), plus the reminder settings."""
+
+    endpoint: str = Field(pattern=r"^https://", max_length=2000)
+    keys: PushKeys
+    timezone: str = Field(min_length=1, max_length=64)
+    reminder_hour: int = Field(ge=0, le=23)
+
+    @field_validator("timezone")
+    @classmethod
+    def known_timezone(cls, tz: str) -> str:
+        from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+        try:
+            ZoneInfo(tz)
+        except (ZoneInfoNotFoundError, ValueError) as exc:
+            raise ValueError(f"unknown time zone {tz!r}") from exc
+        return tz
+
+
+class EndpointIn(BaseModel):
+    endpoint: str
+
+
+class ReminderRun(BaseModel):
+    sent: int = 0
+    skipped_studied: int = 0
+    not_yet: int = 0
+    removed_expired: int = 0
+    failed: int = 0

@@ -4,7 +4,7 @@ A personal, single-user German-learning app: it stores the vocabulary and mistak
 
 The app itself is small on purpose. The engineering focus is on how it is built, tested, deployed and operated, under one constraint: **zero hosting cost, no credit card anywhere**.
 
-**Current stage: Phase 2.** Words, mistakes, SM-2 review, import, and the Claude connector (MCP) at `/mcp`. The connector's hosting and auth were tested first in [Spike 01](spike/README.md).
+**Current stage: Phase 3.** Words, mistakes, SM-2 review, import, the Claude connector (MCP) at `/mcp`, listening and speaking practice, and a daily push reminder. The connector's hosting and auth were tested first in [Spike 01](spike/README.md).
 
 ## What it does now
 
@@ -12,6 +12,8 @@ The app itself is small on purpose. The engineering focus is on how it is built,
 - Schedules every word and mistake with SM-2 and serves the cards due now.
 - Records each grade in a review log, so the algorithm can be replaced (FSRS) and progress measured later.
 - Lets Claude read due reviews and save each session's words and mistakes through an MCP connector, so nothing is copy-pasted.
+- Reads the German aloud and checks a spoken answer, using the browser's own speech APIs (no paid service).
+- Sends one push reminder a day at a chosen local time, skipped if you've already reviewed that day.
 - Keeps everything behind an API key: deny by default, with only the health probes open.
 
 ## Architecture
@@ -35,6 +37,7 @@ A request passes CORS (outermost, so browser preflights get answered without the
 | `GET /api/reviews/due?limit=20` | Cards due now, words and mistakes mixed, oldest first |
 | `POST /api/reviews/{word\|mistake}/{id}` | Body `{"grade": 0-5}`. Applies SM-2 and logs the review |
 | `POST /api/import` | JSON: `{"words": [...], "mistakes": [...]}` |
+| `POST /api/push/subscribe`, `/unsubscribe`, `/send-reminders` | Web Push reminder (see below) |
 | `POST /api/import/text` | `text/plain` lesson summary (format below). Unparseable lines come back in `skipped` |
 | `GET /api/words?q=`, `GET /api/mistakes`, `GET /api/stats` | Browse and count |
 
@@ -51,6 +54,10 @@ FEHLER
 ### Web app (`web/`)
 
 A Vite PWA in plain TypeScript (no framework), saved to the iPhone home screen. Four screens: **Review** (English or wrong sentence on the front, tap to reveal, grade Again / Hard / Good / Easy = SM-2 grades 1 / 3 / 4 / 5), **Import** (paste a lesson report), **Words** (searchable, der/die/das coloured), **Settings** (API URL and key, stored only on the device).
+
+On a review card, **🎤 Say it** records your answer in German (Web Speech API, `de-DE`) and marks it ✓ or ✗ against the expected answer before revealing it, and **🔊 Listen** reads the German aloud (speech synthesis). Both buttons only appear where the browser supports them. Recognition guesses the words you meant, so it can hide pronunciation slips: it checks recall, not accent.
+
+**Daily reminder:** Settings → Daily reminder subscribes the device to Web Push (VAPID) with its time zone and chosen hour. The hourly [`reminder` workflow](.github/workflows/reminder.yml) calls `POST /api/push/send-reminders`, which sends at most one push per local day, after the chosen hour, and only if nothing was reviewed that day. Expired subscriptions (404/410 from the push service) are deleted. On iPhone, push only works once the app is added to the Home Screen (iOS 16.4+).
 
 The service worker caches the app shell only, never API responses, so the due list is always fresh. If a request takes more than 3 seconds the app shows "Waking the server" instead of looking frozen, because a free host can sleep.
 
@@ -131,6 +138,8 @@ ruff check . && ruff format --check .
 | `API_KEY` | yes | At least 32 characters. The app **refuses to start** without it |
 | `CONNECTOR_API_KEY` | no | Separate key for the Claude connector, so the phone's key and Claude's key can be rotated independently. Either key is accepted |
 | `PUBLIC_HOST` | in production | Public hostname, for the MCP `Host` check. Falls back to `RENDER_EXTERNAL_HOSTNAME`, then `localhost` |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | for reminders | Generate with `python -m app.push --generate-keys` (in `api/`). Reminders are off until all three VAPID vars are set |
+| `VAPID_SUBJECT` | for reminders | `mailto:` address or `https://` URL push services can contact |
 | `CORS_ORIGINS` | no | Comma-separated browser origins allowed to call the API. Default `http://localhost:5173` |
 | `PORT` | no | Default `8000`. Most hosts set it |
 
