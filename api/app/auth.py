@@ -1,5 +1,8 @@
 """Bearer API-key check as a pure ASGI middleware.
 
+Accepts any of several keys, so the phone and the Claude connector can hold
+different keys and each can be rotated alone.
+
 Why pure ASGI and not ``@app.middleware("http")``: Starlette's
 BaseHTTPMiddleware wraps the response body, which can interfere with
 streamed (SSE) responses that the MCP transport may send. A pure ASGI
@@ -21,14 +24,14 @@ class BearerKeyMiddleware:
     def __init__(
         self,
         app: ASGIApp,
-        api_key: str,
+        api_keys: Iterable[str],
         open_paths: Iterable[str] = (),
         open_prefixes: Iterable[str] = (),
     ) -> None:
         self.app = app
         self.open_paths = frozenset(open_paths)
         self.open_prefixes = tuple(open_prefixes)
-        self.expected = f"Bearer {api_key}".encode()
+        self.expected = [f"Bearer {k}".encode() for k in api_keys if k]
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         # Lifespan (and anything that isn't an HTTP request) passes straight through.
@@ -56,7 +59,10 @@ class BearerKeyMiddleware:
                 break
         # Constant-time comparison: the time taken doesn't reveal how many
         # leading characters of a guess were right.
-        return secrets.compare_digest(presented, self.expected)
+        # Check every key, without stopping early, so the time taken doesn't
+        # reveal which key (if any) was close.
+        matches = [secrets.compare_digest(presented, k) for k in self.expected]
+        return any(matches)
 
     @staticmethod
     async def _reject(send: Send) -> None:

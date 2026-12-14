@@ -4,14 +4,15 @@ A personal, single-user German-learning app: it stores the vocabulary and mistak
 
 The app itself is small on purpose. The engineering focus is on how it is built, tested, deployed and operated, under one constraint: **zero hosting cost, no credit card anywhere**.
 
-**Current stage: Phase 1, thin slice.** Words, mistakes, SM-2 review and import. The connector question was settled first in [Spike 01](spike/README.md).
+**Current stage: Phase 2.** Words, mistakes, SM-2 review, import, and the Claude connector (MCP) at `/mcp`. The connector's hosting and auth were tested first in [Spike 01](spike/README.md).
 
 ## What it does now
 
 - Imports words and mistakes from a pasted lesson summary (or JSON), without creating duplicates on re-import.
 - Schedules every word and mistake with SM-2 and serves the cards due now.
 - Records each grade in a review log, so the algorithm can be replaced (FSRS) and progress measured later.
-- Keeps everything behind one API key: deny by default, with only the health probes open.
+- Lets Claude read due reviews and save each session's words and mistakes through an MCP connector, so nothing is copy-pasted.
+- Keeps everything behind an API key: deny by default, with only the health probes open.
 
 ## Architecture
 
@@ -21,7 +22,8 @@ The app itself is small on purpose. The engineering focus is on how it is built,
                                                  │                       compose locally)
                                                  ├─ /healthz  liveness, no DB
                                                  ├─ /readyz   readiness, SELECT 1
-                                                 └─ /api/*    key required
+                                                 ├─ /api/*    key required (web app)
+ Claude (Deutsch project) ──HTTPS + Bearer key──▶└─ /mcp       key required (MCP, stateless)
 ```
 
 A request passes CORS (outermost, so browser preflights get answered without the key), then the Bearer-key check, then routing. Migrations (Alembic) run when the container starts, then uvicorn takes over as PID 1.
@@ -51,6 +53,20 @@ FEHLER
 A Vite PWA in plain TypeScript (no framework), saved to the iPhone home screen. Four screens: **Review** (English or wrong sentence on the front, tap to reveal, grade Again / Hard / Good / Easy = SM-2 grades 1 / 3 / 4 / 5), **Import** (paste a lesson report), **Words** (searchable, der/die/das coloured), **Settings** (API URL and key, stored only on the device).
 
 The service worker caches the app shell only, never API responses, so the due list is always fresh. If a request takes more than 3 seconds the app shows "Waking the server" instead of looking frozen, because a free host can sleep.
+
+### Claude connector (`/mcp`)
+
+Same service, same database, mounted at `/mcp` in stateless mode (a free host restarts the process when idle, so no session can live in memory). Tools:
+
+| Tool | Use |
+|---|---|
+| `get_today_plan` | Start of a session: due count, up to 10 due items, most frequent mistakes, reviews done today |
+| `get_due_reviews` | Due cards, oldest first |
+| `save_session` | End of a session: new words and mistakes in one call (same upsert rules as import) |
+| `search_words` | Check whether a word is already known |
+| `get_progress` | Reviews and passes per day |
+
+Add it in Claude under Settings → Connectors → Add custom connector, URL `https://<host>/mcp`, API key auth with header `Authorization` and the value of `CONNECTOR_API_KEY` (or `API_KEY`). `/.well-known/*` returns 404 so Claude doesn't attempt OAuth, and a wrong `Host` header gets 421 (DNS-rebinding protection).
 
 ## Stack
 
@@ -113,6 +129,8 @@ ruff check . && ruff format --check .
 |---|---|---|
 | `DATABASE_URL` | yes | `postgres://…` or `postgresql://…` (normalised to the psycopg 3 driver) |
 | `API_KEY` | yes | At least 32 characters. The app **refuses to start** without it |
+| `CONNECTOR_API_KEY` | no | Separate key for the Claude connector, so the phone's key and Claude's key can be rotated independently. Either key is accepted |
+| `PUBLIC_HOST` | in production | Public hostname, for the MCP `Host` check. Falls back to `RENDER_EXTERNAL_HOSTNAME`, then `localhost` |
 | `CORS_ORIGINS` | no | Comma-separated browser origins allowed to call the API. Default `http://localhost:5173` |
 | `PORT` | no | Default `8000`. Most hosts set it |
 
@@ -132,7 +150,7 @@ docker compose down -v           # -v also deletes the local database volume
 
 ## Known limitations
 
-- One shared static key and one user. Fine for a personal app; not a multi-user design.
+- Static keys (at most two) and one user. Fine for a personal app; not a multi-user design.
 - No rate limiting.
 - The image is built in CI but not pushed or deployed yet (Phase 4).
 - Times are UTC. A card due "tomorrow" is due 24 hours after the review, not at local midnight.
