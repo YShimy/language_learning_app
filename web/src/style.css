@@ -47,8 +47,47 @@
   color: var(--text);
   -webkit-text-size-adjust: 100%;
 }
+/* Light palette. Applies when the app is set to Light, or set to System and
+   the phone is in light mode. Dark is the default in :root above. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #eef2f7;
+  --glow-1: #5eead4;
+  --glow-2: #ffb27a;
+  --glow-3: #a5b4fc;
+  --glow-opacity: 0.6;
+  --glass: rgb(255 255 255 / 0.6);
+  --glass-line: rgb(255 255 255 / 0.9);
+  --card: #ffffff;
+  --field: rgb(255 255 255 / 0.85);
+  --line: rgb(15 23 42 / 0.08);
+  --text: #0f172a;
+  --muted: #4b5567;
+  --brand-edge: #12a58b;
+  --brand-soft: rgb(13 148 136 / 0.12);
+  --brand-text: #0b7a6b;
+  --nav: rgb(255 255 255 / 0.88);
+  --track: rgb(15 23 42 / 0.1);
+  --again: #c2341f;
+  --hard: #9a5b00;
+  --good: #0b7a5f;
+  --easy: #2457c5;
+  --der: #2457c5;
+  --die: #c2266f;
+  --das: #0b7a5f;
+  --nom: #6a43d1;
+  --akk: #c25a00;
+  --dat: #8a6d00;
+  --gen: #475569;
+  --ok: #0b7a5f;
+  --error: #c2341f;
+  --shadow: 0 16px 40px rgb(15 23 42 / 0.1);
+  --warn-bg: #fff1d6;
+  --warn-text: #6b4a00;
+}
+:root[data-theme="dark"] { color-scheme: dark; }
 @media (prefers-color-scheme: light) {
-  :root {
+  :root:not([data-theme]) {
     --bg: #eef2f7;
     --glow-1: #5eead4;
     --glow-2: #ffb27a;

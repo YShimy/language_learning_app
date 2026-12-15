@@ -56,7 +56,7 @@ FEHLER
 
 ### Web app (`web/`)
 
-A Vite PWA in plain TypeScript (no framework), saved to the iPhone home screen. Five screens: **Üben** (practice session), **Kurs** (the course plan), **Wörter** (the vocab book), **Grammatik** (the grammar book), **Settings** (also links to Import, to paste a lesson report) (API URL and key, stored only on the device).
+A Vite PWA in plain TypeScript (no framework), saved to the iPhone home screen. Five screens: **Üben** (practice session), **Kurs** (the course plan), **Wörter** (the vocab book), **Grammatik** (the grammar book), **Settings** (Appearance: System / Light / Dark, remembered on the device; also links to Import, to paste a lesson report) (API URL and key, stored only on the device).
 
 **Practice session:** the API builds a mixed set of exercises from what is due (`GET /api/session`): multiple choice both ways, listen-and-choose, listen-and-type, der/die/das, fill the gap (choose or type), type the German, put the sentence in order, match pairs, and for your mistakes "which sentence is correct" and "fix it". New words get recognition exercises; as an item is answered correctly the exercises move to typing and sentence building. The app checks your answer: small typos and missing umlauts pass but the difference is shown; a wrong or missing article always fails; "I was right" overrides. The first attempt at each item becomes its SM-2 grade (wrong 1, typo 3, recognised 4, produced from memory 5) through `POST /api/session/results`; a wrong answer is asked again once at the end of the session without being graded twice. "Keep going" serves your shakiest items when nothing is due. 🔊 reads German aloud (speech synthesis); there is no speaking practice.
 

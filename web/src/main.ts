@@ -2,6 +2,7 @@ import "./style.css";
 import { ApiError, api, config, setSlowHandler } from "./api";
 import { h, icon, render } from "./dom";
 import { homeView } from "./home";
+import { applyTheme, savedTheme, setTheme, watchSystemTheme, type Theme } from "./theme";
 import { courseView } from "./course";
 import { grammarView } from "./grammar";
 import { vocabView } from "./vocab";
@@ -117,7 +118,34 @@ function settingsView() {
       h("p", { class: "muted small" }, "The key is stored only on this device."),
       firstRun ? null : h("a", { class: "button secondary", href: "#/import" }, "Import a lesson report"),
     ),
+    appearanceSection(),
     firstRun ? null : reminderSection(),
+  );
+}
+
+function appearanceSection() {
+  const options: { id: Theme; label: string }[] = [
+    { id: "system", label: "System" },
+    { id: "light", label: "Light" },
+    { id: "dark", label: "Dark" },
+  ];
+  const buttons = options.map((o) =>
+    h("button", { type: "button", "aria-pressed": String(savedTheme() === o.id), class: savedTheme() === o.id ? "active" : "", onclick: () => pick(o.id) }, o.label),
+  );
+  const pick = (theme: Theme) => {
+    setTheme(theme);
+    buttons.forEach((b, i) => {
+      const on = options[i].id === theme;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", String(on));
+    });
+  };
+  return h(
+    "section",
+    { class: "group" },
+    h("b", {}, "Appearance"),
+    h("div", { class: "segmented", role: "group", "aria-label": "Appearance" }, ...buttons),
+    h("p", { class: "muted small" }, "System follows your phone's setting."),
   );
 }
 
@@ -237,5 +265,7 @@ function route() {
   (routes[tabHash] ?? reviewView)();
 }
 
+applyTheme();
+watchSystemTheme();
 window.addEventListener("hashchange", route);
 route();
