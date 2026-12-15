@@ -79,5 +79,5 @@ def test_connector_save_unit_and_today_plan(mcp_client):  # noqa: F811
     saved = call(mcp_client, "save_unit", unit=unit())
     assert saved["position"] == 24
     plan = call(mcp_client, "get_today_plan")
-    assert [u["position"] for u in plan["units_waiting"]] == [24]
-    assert plan["units_learned_in_app"] == []
+    assert [u["position"] for u in plan["lessons_ready_to_learn"]] == [24]
+    assert plan["lessons_learned_in_app"] == []

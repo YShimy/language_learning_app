@@ -70,7 +70,27 @@ export type Chapter = {
   blocks: Block[];
   mistakes: { id: number; wrong: string; correct: string; rule: string | null; times_seen: number }[];
 };
-export type UnitSummary = { id: number; position: number; title: string; words: number; chapter: string | null; learned: boolean; learned_via: string | null };
+export type LessonStatus = "planned" | "ready" | "learned" | "review";
+export type UnitSummary = {
+  id: number;
+  position: number;
+  title: string;
+  words: number;
+  chapter: string | null;
+  learned: boolean;
+  learned_via: string | null;
+  status: LessonStatus;
+  level: string | null;
+  unit_number: number | null;
+  unit_title: string | null;
+  grammar: string | null;
+  goals: string | null;
+  kind: "lesson" | "checkpoint" | "assessment";
+  review_from: number | null;
+  review_to: number | null;
+};
+// What a practice session covers: a vocab-book topic, a grammar chapter's mistakes, or a course lesson.
+export type SessionScope = { topic?: string; chapter?: string; lesson?: number };
 export type UnitWord = { article: string | null; lemma: string; plural: string | null; translation: string; example: string | null; example_translation: string | null };
 export type Unit = UnitSummary & { topic: string; preview: UnitWord[] };
 export type Stats = { due_now: number; words: number; mistakes: number };
@@ -152,10 +172,13 @@ const json = (body: unknown): RequestInit => ({
 export const api = {
   stats: () => request<Stats>("/api/stats"),
   due: (limit = 20) => request<Card[]>(`/api/reviews/due?limit=${limit}`),
-  session: (extra = false, limit = 20, topic?: string, chapter?: string) =>
-    request<SessionData>(
-      `/api/session?limit=${limit}&extra=${extra}${topic ? `&topic=${encodeURIComponent(topic)}` : ""}${chapter ? `&chapter=${encodeURIComponent(chapter)}` : ""}`,
-    ),
+  session: (extra = false, limit = 20, scope: SessionScope = {}) => {
+    const q = new URLSearchParams({ limit: String(limit), extra: String(extra) });
+    if (scope.topic) q.set("topic", scope.topic);
+    if (scope.chapter) q.set("chapter", scope.chapter);
+    if (scope.lesson) q.set("lesson", String(scope.lesson));
+    return request<SessionData>(`/api/session?${q}`);
+  },
   units: () => request<UnitSummary[]>("/api/units"),
   unit: (id: number) => request<Unit>(`/api/units/${id}`),
   learnUnit: (id: number) => request<{ topic: string; words_added: number; words_already_known: number }>(`/api/units/${id}/learn`, { method: "POST" }),

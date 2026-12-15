@@ -89,7 +89,7 @@ export async function vocabView(view: HTMLElement, onError: (e: unknown) => void
         if (q || filter !== "all") sect.setAttribute("open", "");
         if (by === "lesson" && s.topic) {
           const topic = s.topic;
-          body.before(h("button", { class: "chip practise", type: "button", onclick: () => sessionView(view, onError, true, () => void vocabView(view, onError), topic) }, "Practise this lesson"));
+          body.before(h("button", { class: "chip practise", type: "button", onclick: () => sessionView(view, onError, true, () => void vocabView(view, onError), { topic }) }, "Practise this lesson"));
         }
         return sect;
       }),

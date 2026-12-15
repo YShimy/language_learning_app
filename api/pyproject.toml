@@ -18,3 +18,5 @@ select = ["F", "E", "W", "I", "B", "UP", "SIM"]
 [tool.ruff.lint.per-file-ignores]
 # Fixture tables read better on one line each.
 "tests/test_exercises.py" = ["E501"]
+# The seeded course outline: one lesson per entry.
+"migrations/versions/0008_course_syllabus.py" = ["E501"]

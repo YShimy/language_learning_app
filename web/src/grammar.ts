@@ -138,7 +138,7 @@ function chapterPage(view: HTMLElement, onError: (e: unknown) => void, c: Chapte
   const practise = c.mistakes.length
     ? h(
         "button",
-        { class: "primary", type: "button", onclick: () => sessionView(view, onError, true, () => (location.hash = `#/grammar/${c.slug}`), undefined, c.slug) },
+        { class: "primary", type: "button", onclick: () => sessionView(view, onError, true, () => (location.hash = `#/grammar/${c.slug}`), { chapter: c.slug }) },
         `Practise your ${c.mistakes.length} mistakes`,
       )
     : null;

@@ -2,6 +2,7 @@ import "./style.css";
 import { ApiError, api, config, setSlowHandler } from "./api";
 import { h, icon, render } from "./dom";
 import { homeView } from "./home";
+import { courseView } from "./course";
 import { grammarView } from "./grammar";
 import { vocabView } from "./vocab";
 
@@ -114,6 +115,7 @@ function settingsView() {
       h("button", { class: "primary", onclick: save }, firstRun ? "Connect" : "Save and test"),
       out,
       h("p", { class: "muted small" }, "The key is stored only on this device."),
+      firstRun ? null : h("a", { class: "button secondary", href: "#/import" }, "Import a lesson report"),
     ),
     firstRun ? null : reminderSection(),
   );
@@ -217,6 +219,7 @@ function base64UrlToBytes(b64url: string): Uint8Array<ArrayBuffer> {
 
 const routes: Record<string, () => void> = {
   "#/review": reviewView,
+  "#/course": () => courseView(view, showError),
   "#/import": importView,
   "#/words": wordsView,
   "#/grammar": () => grammarView(view, showError),

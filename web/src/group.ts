@@ -1,6 +1,6 @@
-// Grouping for the vocab book. Pure, so it can be unit-tested.
+// Grouping for the vocab book and the course. Pure, so it can be unit-tested.
 
-import type { Word } from "./api";
+import type { UnitSummary, Word } from "./api";
 
 export type Group = "lesson" | "type" | "article" | "strength";
 
@@ -40,3 +40,17 @@ export function group(words: Word[], by: Group): Section[] {
   return [...buckets.values()].sort((a, b) => rank(a) - rank(b));
 }
 
+// Group consecutive lessons by level, then by unit, keeping course order.
+export function groupCourse(lessons: UnitSummary[]) {
+  const levels: { level: string; units: { title: string; lessons: UnitSummary[] }[] }[] = [];
+  for (const l of lessons) {
+    const level = l.level ?? "Extra";
+    const unit = l.unit_title ?? "Extra lessons";
+    let lv = levels.at(-1);
+    if (!lv || lv.level !== level) levels.push((lv = { level, units: [] }));
+    let un = lv.units.at(-1);
+    if (!un || un.title !== unit) lv.units.push((un = { title: unit, lessons: [] }));
+    un.lessons.push(l);
+  }
+  return levels;
+}
