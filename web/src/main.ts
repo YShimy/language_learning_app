@@ -2,6 +2,7 @@ import "./style.css";
 import { ApiError, api, config, setSlowHandler } from "./api";
 import { h, icon, render } from "./dom";
 import { homeView } from "./home";
+import { vocabView } from "./vocab";
 
 const view = document.getElementById("view")!;
 
@@ -75,40 +76,8 @@ function importView() {
 
 // --- Words -------------------------------------------------------------------
 
-const ARTICLE_CLASS: Record<string, string> = { der: "der", die: "die", das: "das" };
-
-async function wordsView() {
-  const list = h("ul", { class: "words" });
-  const count = h("span", { class: "count" });
-  const search = h("input", { type: "search", placeholder: "Search German or English", "aria-label": "Search words" });
-  const load = async () => {
-    try {
-      const words = await api.words(search.value);
-      render(
-        list,
-        ...words.map((w, i) =>
-          h(
-            "li",
-            { style: `animation-delay:${Math.min(i, 12) * 35}ms` },
-            h("span", { class: `art ${w.article ? (ARTICLE_CLASS[w.article] ?? "") : "none"}` }, w.article ?? ""),
-            h("div", { class: "lemma" }, h("b", {}, w.lemma), w.plural ? h("small", {}, `die ${w.plural}`) : null),
-            h("span", { class: "tr" }, w.translation),
-          ),
-        ),
-      );
-      count.textContent = words.length ? String(words.length) : "";
-      if (!words.length) render(list, h("li", { class: "muted" }, search.value ? "No matches." : "No words yet."));
-    } catch (err) {
-      showError(err);
-    }
-  };
-  let timer: number | undefined;
-  search.addEventListener("input", () => {
-    clearTimeout(timer);
-    timer = window.setTimeout(load, 250);
-  });
-  render(view, h("h1", {}, "Wörter ", count), h("label", { class: "search" }, icon("search"), search), list);
-  await load();
+function wordsView() {
+  void vocabView(view, showError);
 }
 
 // --- Settings ----------------------------------------------------------------

@@ -27,8 +27,9 @@ from app.schemas import (
     ReviewCard,
     SessionOut,
     SettingsIn,
+    StarIn,
     Stats,
-    WordOut,
+    VocabOut,
 )
 
 router = APIRouter(prefix="/api")
@@ -63,13 +64,14 @@ def session(
     db: DbSession,
     limit: int = Query(20, ge=1, le=50),
     extra: bool = False,
+    topic: str | None = Query(None, max_length=100),
 ):
     """A varied exercise session. ``extra=true`` serves the shakiest items even
-    when nothing is due ("keep going")."""
+    when nothing is due ("keep going"); ``topic`` practises one lesson's words."""
     t = service.now()
     due_total = service.stats(db).due_now
-    if extra:
-        words, mistakes = service.practice_items(db, limit)
+    if extra or topic:
+        words, mistakes = service.practice_items(db, limit, topic)
     else:
         words = list(
             db.scalars(select(Word).where(Word.due_at <= t).order_by(Word.due_at).limit(limit))
@@ -147,9 +149,18 @@ def import_text(
     return result
 
 
-@router.get("/words", response_model=list[WordOut])
-def list_words(db: DbSession, q: str | None = None, limit: int = Query(200, ge=1, le=1000)):
-    return service.search_words(db, q, limit)
+@router.get("/words", response_model=list[VocabOut])
+def list_words(db: DbSession, q: str | None = None, limit: int = Query(500, ge=1, le=1000)):
+    return service.vocab(db, q, limit)
+
+
+@router.put("/words/{word_id}/star", status_code=204)
+def star_word(word_id: int, body: StarIn, db: DbSession):
+    word = db.get(Word, word_id)
+    if word is None:
+        raise HTTPException(404, f"word {word_id} not found")
+    word.starred = body.starred
+    db.commit()
 
 
 @router.get("/mistakes", response_model=list[MistakeOut])

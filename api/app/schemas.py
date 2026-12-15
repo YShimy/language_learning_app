@@ -99,6 +99,19 @@ class WordOut(BaseModel):
     topic: str | None
 
 
+class VocabOut(WordOut):
+    """A word as the vocab book shows it: with how well it is known."""
+
+    starred: bool
+    strength: Literal["new", "learning", "strong"]
+    lapses: int  # failed answers in the last 60 days
+    difficult: bool
+
+
+class StarIn(BaseModel):
+    starred: bool
+
+
 class MistakeOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

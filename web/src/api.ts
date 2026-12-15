@@ -9,6 +9,14 @@ export type Word = {
   plural: string | null;
   translation: string;
   example: string | null;
+  example_translation: string | null;
+  cloze: string | null;
+  pos: string | null;
+  topic: string | null;
+  starred: boolean;
+  strength: "new" | "learning" | "strong";
+  lapses: number;
+  difficult: boolean;
 };
 export type ItemRef = { kind: "word" | "mistake"; id: number };
 export type ExerciseType =
@@ -123,7 +131,8 @@ const json = (body: unknown): RequestInit => ({
 export const api = {
   stats: () => request<Stats>("/api/stats"),
   due: (limit = 20) => request<Card[]>(`/api/reviews/due?limit=${limit}`),
-  session: (extra = false, limit = 20) => request<SessionData>(`/api/session?limit=${limit}&extra=${extra}`),
+  session: (extra = false, limit = 20, topic?: string) =>
+    request<SessionData>(`/api/session?limit=${limit}&extra=${extra}${topic ? `&topic=${encodeURIComponent(topic)}` : ""}`),
   results: (results: ExerciseResult[]) =>
     request<{ graded: number; missing: number; progress: Progress }>("/api/session/results", json({ results })),
   progress: () => request<Progress>("/api/progress"),
@@ -140,5 +149,6 @@ export const api = {
   pushSubscribe: (sub: PushSubscriptionJSON, timezone: string, reminderHour: number) =>
     request<void>("/api/push/subscribe", json({ ...sub, timezone, reminder_hour: reminderHour })),
   pushUnsubscribe: (endpoint: string) => request<void>("/api/push/unsubscribe", json({ endpoint })),
-  words: (q = "") => request<Word[]>(`/api/words?q=${encodeURIComponent(q)}`),
+  words: () => request<Word[]>("/api/words?limit=1000"),
+  starWord: (id: number, starred: boolean) => request<void>(`/api/words/${id}/star`, { ...json({ starred }), method: "PUT" }),
 };

@@ -46,6 +46,22 @@ def test_cors_preflight_works_without_key(anon):
     assert r.headers["access-control-allow-origin"] == "https://app.example"
 
 
+def test_cors_preflight_allows_put_for_settings_and_stars(anon):
+    # The web app changes the goal and stars words with PUT; a browser blocks it
+    # unless the preflight allows the method.
+    for path in ("/api/settings", "/api/words/1/star"):
+        r = anon.options(
+            path,
+            headers={
+                "origin": "https://app.example",
+                "access-control-request-method": "PUT",
+                "access-control-request-headers": "authorization,content-type",
+            },
+        )
+        assert r.status_code == 200, path
+        assert "PUT" in r.headers["access-control-allow-methods"], path
+
+
 def test_cors_rejects_other_origins(anon):
     r = anon.options(
         "/api/stats",
@@ -283,3 +299,44 @@ def test_settings_validation(client):
         ]
         == 20
     )
+
+
+def test_vocab_strength_difficulty_and_stars(client):
+    words = _seed_words(client, 4)
+    fresh, learning, strong, hard = (w["id"] for w in words)
+    assert {w["strength"] for w in client.get("/api/words").json()} == {"new"}
+
+    client.post(f"/api/reviews/word/{learning}", json={"grade": 4})
+    with get_engine().begin() as conn:
+        conn.execute(text("UPDATE words SET interval_days = 30 WHERE id = :i"), {"i": strong})
+    for _ in range(2):
+        client.post(f"/api/reviews/word/{hard}", json={"grade": 1})
+
+    by_id = {w["id"]: w for w in client.get("/api/words").json()}
+    assert by_id[fresh]["strength"] == "new" and not by_id[fresh]["difficult"]
+    assert by_id[learning]["strength"] == "learning" and not by_id[learning]["difficult"]
+    assert by_id[strong]["strength"] == "strong"
+    assert by_id[hard]["lapses"] == 2 and by_id[hard]["difficult"]
+
+    assert client.put(f"/api/words/{fresh}/star", json={"starred": True}).status_code == 204
+    assert {w["id"] for w in client.get("/api/words").json() if w["starred"]} == {fresh}
+    assert client.put("/api/words/9999/star", json={"starred": True}).status_code == 404
+
+
+def test_session_can_practise_one_lesson(client):
+    body = {
+        "words": [
+            {"lemma": "a", "translation": "A", "topic": "Lesson 1: Greetings"},
+            {"lemma": "b", "translation": "B", "topic": "Lesson 1: Greetings"},
+            {"lemma": "c", "translation": "C", "topic": "Lesson 2: Numbers"},
+            {"lemma": "d", "translation": "D", "topic": "Lesson 2: Numbers"},
+        ]
+    }
+    client.post("/api/import", json=body)
+    # Nothing is due yet for these (just imported means due now); push them out first.
+    with get_engine().begin() as conn:
+        conn.execute(text("UPDATE words SET due_at = now() + interval '30 days'"))
+    session = client.get("/api/session", params={"topic": "Lesson 2: Numbers"}).json()
+    ids = {i["id"] for e in session["exercises"] for i in e["items"]}
+    topics = {w["id"]: w["topic"] for w in client.get("/api/words").json()}
+    assert ids and all(topics[i] == "Lesson 2: Numbers" for i in ids)
