@@ -74,13 +74,17 @@ def session(
     extra: bool = False,
     topic: str | None = Query(None, max_length=100),
     chapter: str | None = Query(None, max_length=80),
+    lesson: int | None = Query(None, ge=1, le=200),
 ):
     """A varied exercise session. ``extra=true`` serves the shakiest items even
     when nothing is due ("keep going"); ``topic`` practises one lesson's words;
-    ``chapter`` practises the mistakes linked to one grammar chapter."""
+    ``chapter`` practises the mistakes linked to one grammar chapter; ``lesson``
+    revises one lesson of the course (a checkpoint revises its whole range)."""
     t = service.now()
     due_total = service.stats(db).due_now
-    if chapter:
+    if lesson is not None:
+        words, mistakes = units.lesson_items(db, lesson, limit)
+    elif chapter:
         words, mistakes = [], grammar.chapter_mistakes(db, chapter, limit)
     elif extra or topic:
         words, mistakes = service.practice_items(db, limit, topic)
@@ -270,13 +274,16 @@ def get_unit(unit_id: int, db: DbSession):
 def put_unit(body: UnitIn, db: DbSession):
     try:
         return units.save_unit(db, body)
-    except units.UnitLearnedError as err:
+    except units.UnitError as err:
         raise HTTPException(409, str(err)) from err
 
 
 @router.post("/units/{unit_id}/learn", response_model=UnitLearned)
 def learn_unit(unit_id: int, db: DbSession):
-    done = units.learn_unit(db, unit_id)
+    try:
+        done = units.learn_unit(db, unit_id)
+    except units.UnitError as err:
+        raise HTTPException(409, str(err)) from err
     if done is None:
         raise HTTPException(404, "No such unit")
     return done

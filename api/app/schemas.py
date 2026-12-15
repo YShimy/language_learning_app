@@ -422,20 +422,36 @@ class ChapterSaved(BaseModel):
 
 
 class UnitIn(BaseModel):
-    position: int = Field(ge=1, le=200)
-    title: str = Field(min_length=1, max_length=200)
+    position: int = Field(ge=1, le=200)  # the lesson number
+    # Only needed for a lesson that is not in the course plan; a planned lesson keeps its title.
+    title: str | None = Field(default=None, min_length=1, max_length=200)
     chapter: str | None = Field(default=None, max_length=80)  # slug of the unit's grammar chapter
     words: list[WordIn] = Field(min_length=1, max_length=60)
+
+
+LessonStatus = Literal["planned", "ready", "learned", "review"]
 
 
 class UnitSummary(BaseModel):
     id: int
     position: int
     title: str
+    # Staged words for a lesson not yet learned; words in the review pool once learned.
     words: int
     chapter: str | None
     learned: bool
     learned_via: str | None
+    # planned: not written yet; ready: words staged, can be learned; learned;
+    # review: a checkpoint or assessment, practised over its lesson range.
+    status: LessonStatus
+    level: str | None
+    unit_number: int | None
+    unit_title: str | None
+    grammar: str | None
+    goals: str | None
+    kind: str
+    review_from: int | None
+    review_to: int | None
 
 
 class UnitOut(UnitSummary):

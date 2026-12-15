@@ -17,8 +17,8 @@ export async function learnView(view: HTMLElement, onError: (e: unknown) => void
   }
   const start = async () => {
     try {
-      const done = await api.learnUnit(unit.id);
-      await sessionView(view, onError, true, onHome, done.topic);
+      await api.learnUnit(unit.id);
+      await sessionView(view, onError, true, onHome, { lesson: unit.position });
     } catch (err) {
       onError(err);
     }

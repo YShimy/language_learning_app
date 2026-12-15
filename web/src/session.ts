@@ -1,7 +1,7 @@
 // The practice session: a queue of exercises served by the API, answered here,
 // and graded back to the API one exercise at a time (first attempt only).
 
-import { api, type Exercise, type ExerciseResult, type ExerciseType, type ItemRef, type Progress } from "./api";
+import { api, type SessionScope, type Exercise, type ExerciseResult, type ExerciseType, type ItemRef, type Progress } from "./api";
 import { checkSentence, checkTyped, type Outcome } from "./check";
 import { h, icon, render, svg } from "./dom";
 import { canSpeak, speak } from "./speech";
@@ -308,13 +308,13 @@ export async function sessionView(
   onError: (e: unknown) => void,
   extra = false,
   onHome?: () => void,
-  topic?: string,
-  chapter?: string,
+  scope: SessionScope = {},
 ) {
   render(view, h("p", { class: "muted center" }, "Loading…"));
   let data;
   try {
-    data = await api.session(extra || !!topic || !!chapter, 20, topic, chapter);
+    const scoped = !!(scope.topic || scope.chapter || scope.lesson);
+    data = await api.session(extra || scoped, 20, scope);
   } catch (err) {
     return onError(err);
   }
@@ -366,7 +366,7 @@ export async function sessionView(
         h("p", {}, none ? "You're all caught up. You can still practise your shakiest words." : "Gut gemacht! Failed items come back tomorrow."),
         goalLine ? h("p", { class: latest?.today.met ? "ok" : "muted" }, goalLine) : null,
       ),
-      h("button", { class: "primary", onclick: () => sessionView(view, onError, true, onHome, topic, chapter) }, "Keep going"),
+      h("button", { class: "primary", onclick: () => sessionView(view, onError, true, onHome, scope) }, "Keep going"),
       onHome ? h("button", { class: "secondary", onclick: onHome }, "Home") : h("button", { class: "secondary", onclick: () => sessionView(view, onError, false) }, icon("refresh"), "Check again"),
     );
   };

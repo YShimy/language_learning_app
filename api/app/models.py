@@ -168,7 +168,8 @@ class GrammarChapter(Base):
 
 
 class Unit(Base):
-    """A lesson's worth of new words, staged until the learner learns it."""
+    """One lesson of the course plan (position = lesson number), with its new
+    words staged in unit_words until the learner learns it."""
 
     __tablename__ = "units"
     __table_args__ = (
@@ -181,6 +182,15 @@ class Unit(Base):
     chapter_slug: Mapped[str | None] = mapped_column(String(80))
     learned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     learned_via: Mapped[str | None] = mapped_column(String(16))
+    level: Mapped[str | None] = mapped_column(String(16))  # e.g. "A1.1"; null = not in the syllabus
+    unit_number: Mapped[int | None] = mapped_column(Integer)
+    unit_title: Mapped[str | None] = mapped_column(String(200))
+    grammar: Mapped[str | None] = mapped_column(Text)
+    goals: Mapped[str | None] = mapped_column(Text)
+    kind: Mapped[str] = mapped_column(String(16), default="lesson", server_default="lesson")
+    # Checkpoints and the assessment revise a range of lessons instead of teaching words.
+    review_from: Mapped[int | None] = mapped_column(Integer)
+    review_to: Mapped[int | None] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

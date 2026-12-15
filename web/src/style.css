@@ -471,3 +471,21 @@ textarea { font-size: 14px; line-height: 1.5; resize: vertical; }
 .empty-state { padding: 16px; border-radius: 16px; border: 1px dashed var(--glass-line); }
 
 .new-lesson { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+/* Course */
+.level > summary { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 1.1rem; }
+.unit h3 { margin: 14px 0 8px; font-size: 0.95rem; opacity: 0.8; }
+.lessons { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.lesson { display: flex; gap: 12px; padding: 12px; border-radius: 14px; border: 1px solid var(--glass-line); }
+.lesson.current { border-color: var(--brand-edge); background: var(--brand-soft); }
+.lesson.planned { opacity: 0.7; }
+.lesson-num { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 0.85rem; background: var(--track); }
+.lesson.learned .lesson-num { background: var(--brand); color: var(--on-brand); }
+.lesson-body { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.lesson-body small { opacity: 0.75; }
+.lesson-meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.lesson-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.chip-s.learned { color: var(--ok); } .chip-s.ready { color: var(--brand-text); font-weight: 800; } .chip-s.review { color: var(--hard); }
+.lesson-actions .chip { display: inline-flex; align-items: center; padding: 0 16px; text-decoration: none; font-weight: 700; }
+.lesson-actions .chip { width: auto; flex: none; min-height: 34px; font-size: 0.85rem; padding: 0 14px; }
+.unit h3 { padding-left: 4px; }

@@ -33,7 +33,7 @@ export async function homeView(view: HTMLElement, onError: (e: unknown) => void)
   }
 
   // A failed lookup must not block practice: units are optional.
-  const waiting = await api.units().then((us) => us.find((u) => !u.learned), () => undefined);
+  const waiting = await api.units().then((us) => us.find((u) => u.status === "ready"), () => undefined);
 
   const change = async (delta: number) => {
     const next = Math.min(100, Math.max(5, p.today.goal + delta));

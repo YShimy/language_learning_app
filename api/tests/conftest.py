@@ -51,6 +51,11 @@ def migrated_db():
     cfg = Config(os.path.join(HERE, "..", "alembic.ini"))
     command.downgrade(cfg, "base")
     command.upgrade(cfg, "head")
+    # The migration seeds the course plan. Start every test from empty tables
+    # (the clean_tables fixture truncates after each one); tests that need the
+    # plan ask for the `course` fixture.
+    with get_engine().begin() as conn:
+        conn.execute(text("TRUNCATE units, unit_words RESTART IDENTITY"))
     yield
 
 
@@ -85,3 +90,41 @@ def client(_test_client):
 @pytest.fixture
 def anon(_test_client):
     return _test_client
+
+
+def load_course_migration():
+    """The 0008 migration module, whose LESSONS list is the seeded course plan."""
+    import importlib.util
+
+    path = os.path.join(HERE, "..", "migrations", "versions", "0008_course_syllabus.py")
+    spec = importlib.util.spec_from_file_location("course_syllabus", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.fixture
+def course():
+    """The real course plan, as the migration seeds it: lessons 1-23 learned."""
+    from datetime import UTC, datetime
+
+    from sqlalchemy.orm import Session
+
+    from app.models import Unit
+
+    m = load_course_migration()
+    with Session(get_engine()) as db:
+        for n, unit, title, grammar, goals, kind, rf, rt in m.LESSONS:
+            level, unit_title = m.UNITS[unit]
+            learned = n <= m.LEARNED_UP_TO
+            db.add(
+                Unit(
+                    position=n, title=title, level=level, unit_number=unit,
+                    unit_title=unit_title, grammar=grammar, goals=goals, kind=kind,
+                    review_from=rf, review_to=rt,
+                    learned_at=datetime.now(UTC) if learned else None,
+                    learned_via="claude" if learned else None,
+                )
+            )  # fmt: skip
+        db.commit()
+    return m

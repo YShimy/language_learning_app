@@ -34,18 +34,16 @@ from app.schemas import (
 mcp = MCPServer(
     "deutsch",
     instructions=(
-        "Personal German study log. Call get_today_plan at the start of a study session "
-        "and quiz the learner on its due items first. At the end, call save_session once "
-        "with every new word (article, plural, English translation) and every mistake "
-        "(learner's version, correct version, one-line rule). "
-        "To prepare a lesson's NEW words for the learner to study in the app instead of "
-        "teaching them in chat, call save_unit (position = lesson number); get_today_plan "
-        "reports which units the learner has since learned in the app. "
-        "To write a grammar chapter for the learner's grammar book, call "
-        "list_grammar_chapters first, then save_grammar_chapter; give a mistake's "
-        "`chapter` slug in save_session to link it to its chapter. "
-        "This log stores no course level or lesson position: take those from the "
-        "project's own lesson notes, never infer a level from this log."
+        "Personal German study log and course. The app holds the learner's course plan "
+        "(levels, units, lessons 1-35, Pre-A1 to A1.2) and which lessons are learned; "
+        "get_course lists it. Call get_today_plan at the start of a study session and quiz "
+        "the learner on its due items first. At the end, call save_session once with every "
+        "new word (article, plural, English translation) and every mistake (learner's "
+        "version, correct version, one-line rule, and the `chapter` slug that explains it). "
+        "New lessons are learned in the app: get_today_plan's `next_to_prepare` names the "
+        "next lesson to write. Prepare it with save_grammar_chapter (lesson = its number) "
+        "if it has grammar, then save_unit (position = its number) with its new words. "
+        "Write only grammar the course has taught up to that lesson."
     ),
 )
 
@@ -71,8 +69,13 @@ def get_today_plan() -> dict:
             "logged_mistakes": stats.mistakes,
             "reviews_done_today": sum(d["reviews"] for d in today),
             "due_items": [c.model_dump() for c in due],
-            "units_waiting": [u.model_dump() for u in units.list_units(db) if not u.learned],
-            "units_learned_in_app": [
+            "next_to_prepare": _lesson_brief(units.next_to_prepare(db)),
+            "lessons_ready_to_learn": [
+                {"position": u.position, "title": u.title, "words": u.words}
+                for u in units.list_units(db)
+                if u.status == "ready"
+            ],
+            "lessons_learned_in_app": [
                 {"position": u.position, "title": u.title, "learned_at": u.learned_at.isoformat()}
                 for u in units.learned_in_app(db)
             ],
@@ -120,16 +123,43 @@ def save_grammar_chapter(chapter: ChapterIn) -> ChapterSaved:
         return grammar.save_chapter(db, chapter)
 
 
+def _lesson_brief(unit) -> dict | None:
+    if unit is None:
+        return None
+    return {
+        "position": unit.position,
+        "title": unit.title,
+        "level": unit.level,
+        "unit": unit.unit_title,
+        "grammar": unit.grammar,
+        "goals": unit.goals,
+    }
+
+
+@mcp.tool()
+def get_course() -> list[UnitSummary]:
+    """The whole course plan in order: each lesson's level, unit, title, grammar
+    focus, goals, status (planned = not written yet, ready = words staged,
+    learned, review = checkpoint), word count and grammar chapter slug (null if
+    it has none yet). Use it to see which lessons still need a chapter."""
+    with _db() as db:
+        return units.list_units(db)
+
+
 @mcp.tool()
 def save_unit(unit: UnitIn) -> UnitSummary:
-    """Stage a lesson's new words so the learner can study them in the app.
-    The words are NOT added to the review pool until the learner learns the
-    unit there, so do not also list them in save_session. Saving the same
-    position again replaces its words, unless the unit was already learned."""
+    """Stage a lesson's new words (about 12-20, none the learner already knows:
+    check with search_words) so the learner studies them in the app. Give each
+    word an example sentence with its translation, and `cloze` = the exact word
+    form used in the example. position = the lesson number from the course plan;
+    title is only needed for a lesson outside the plan. The words are NOT added
+    to the review pool until the learner learns the lesson in the app, so do not
+    also list them in save_session. Saving again replaces the staged words,
+    unless the lesson was already learned."""
     with _db() as db:
         try:
             return units.save_unit(db, unit)
-        except units.UnitLearnedError as err:
+        except units.UnitError as err:
             raise ValueError(str(err)) from err
 
 
