@@ -9,10 +9,10 @@ which is the order the material is actually learned in.
 
 import random
 import re
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 
 from app.models import Mistake, Word
-from app.schemas import Exercise, ItemRef, Outcome, Pair
+from app.schemas import ChapterRef, Exercise, ItemRef, Outcome, Pair
 
 OPTION_COUNT = 4
 MATCH_SIZE = 5
@@ -199,18 +199,23 @@ def word_exercise(w: Word, pool: Sequence[Word], rng: random.Random) -> Exercise
     return type_german()  # always possible
 
 
-def mistake_exercise(m: Mistake, pool: Sequence[Mistake], rng: random.Random) -> Exercise:
+def mistake_exercise(
+    m: Mistake,
+    pool: Sequence[Mistake],
+    rng: random.Random,
+    chapter: ChapterRef | None = None,
+) -> Exercise:
     ref = [ItemRef(kind="mistake", id=m.id)]
     if m.repetitions == 0 or m.wrong == m.correct:
         options = [m.wrong, m.correct]
         rng.shuffle(options)
         return Exercise(
             type="fix_choose", items=ref, production=False, prompt="Which sentence is correct?",
-            options=options, answer=m.correct, explanation=m.rule,
+            options=options, answer=m.correct, explanation=m.rule, chapter=chapter,
         )  # fmt: skip
     return Exercise(
         type="fix_type", items=ref, production=True, prompt=m.wrong, answer=m.correct,
-        hint="Fix the mistake", explanation=m.rule,
+        hint="Fix the mistake", explanation=m.rule, chapter=chapter,
     )  # fmt: skip
 
 
@@ -227,6 +232,7 @@ def build_session(
     mistakes: Sequence[Mistake],
     word_pool: Sequence[Word],
     rng: random.Random,
+    chapters: Mapping[int, tuple[str, str]] | None = None,
 ) -> list[Exercise]:
     """Exercises for ``words`` and ``mistakes``, mixed. Five new-ish words become
     one matching round; every other item gets its own exercise."""
@@ -240,7 +246,13 @@ def build_session(
         exercises.append(match_exercise(group))
 
     exercises += [word_exercise(w, word_pool, rng) for w in words]
-    exercises += [mistake_exercise(m, mistakes, rng) for m in mistakes]
+    chapters = chapters or {}
+
+    def ref(m: Mistake) -> ChapterRef | None:
+        found = chapters.get(m.chapter_id) if m.chapter_id else None
+        return ChapterRef(slug=found[0], title=found[1]) if found else None
+
+    exercises += [mistake_exercise(m, mistakes, rng, ref(m)) for m in mistakes]
     rng.shuffle(exercises)
     return exercises
 

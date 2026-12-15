@@ -15,10 +15,19 @@ from pydantic import Field
 from sqlalchemy.orm import Session, sessionmaker
 from starlette.applications import Starlette
 
-from app import service
+from app import grammar, service
 from app.db import get_engine
 from app.importer import apply_import
-from app.schemas import ImportIn, ImportResult, MistakeIn, ReviewCard, WordIn
+from app.schemas import (
+    ChapterIn,
+    ChapterSaved,
+    ChapterSummary,
+    ImportIn,
+    ImportResult,
+    MistakeIn,
+    ReviewCard,
+    WordIn,
+)
 
 mcp = MCPServer(
     "deutsch",
@@ -27,6 +36,9 @@ mcp = MCPServer(
         "and quiz the learner on its due items first. At the end, call save_session once "
         "with every new word (article, plural, English translation) and every mistake "
         "(learner's version, correct version, one-line rule). "
+        "To write a grammar chapter for the learner's grammar book, call "
+        "list_grammar_chapters first, then save_grammar_chapter; give a mistake's "
+        "`chapter` slug in save_session to link it to its chapter. "
         "This log stores no course level or lesson position: take those from the "
         "project's own lesson notes, never infer a level from this log."
     ),
@@ -83,6 +95,27 @@ def save_session(
     data = ImportIn(words=words or [], mistakes=mistakes or [])
     with _db() as db:
         return apply_import(db, data)
+
+
+@mcp.tool()
+def save_grammar_chapter(chapter: ChapterIn) -> ChapterSaved:
+    """Create or replace one chapter of the learner's grammar book (matched by
+    slug, so saving the same slug again updates it). Content is a list of typed
+    blocks: decision (a question flow answering WHEN to use a case), rule, table,
+    cue (mnemonic/warning/tip) and example (German sentence, English, and the
+    highlighted words). `when_to_use` is required and must say how to decide
+    between cases. Include at least one example block. Cover only grammar the
+    learner's course has already taught."""
+    with _db() as db:
+        return grammar.save_chapter(db, chapter)
+
+
+@mcp.tool()
+def list_grammar_chapters() -> list[ChapterSummary]:
+    """The grammar chapters already in the book (slug, lesson, title), so you
+    update an existing chapter instead of duplicating it."""
+    with _db() as db:
+        return grammar.list_chapters(db)
 
 
 @mcp.tool()

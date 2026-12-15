@@ -31,6 +31,10 @@
   --der: #7fb2ff;
   --die: #ff8fc4;
   --das: #5df0c4;
+  --nom: #b79bff;
+  --akk: #ffa45c;
+  --dat: #f2d04a;
+  --gen: #9db0c8;
   --ok: #5df0c4;
   --error: #ff8a7a;
   --shadow: 0 20px 50px rgb(0 0 0 / 0.5);
@@ -69,6 +73,10 @@
     --der: #2457c5;
     --die: #c2266f;
     --das: #0b7a5f;
+    --nom: #6a43d1;
+    --akk: #c25a00;
+    --dat: #8a6d00;
+    --gen: #475569;
     --ok: #0b7a5f;
     --error: #c2341f;
     --shadow: 0 16px 40px rgb(15 23 42 / 0.1);
@@ -126,7 +134,7 @@ main > *:not(.stage) { animation: rise 0.38s var(--out) backwards; }
   margin: 0 auto;
   z-index: 5;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   padding: 6px;
   background: var(--nav);
   border: 1px solid var(--glass-line);
@@ -139,7 +147,7 @@ main > *:not(.stage) { animation: rise 0.38s var(--out) backwards; }
   top: 6px;
   bottom: 6px;
   left: 6px;
-  width: calc((100% - 12px) / 4);
+  width: calc((100% - 12px) / 5);
   border-radius: 22px;
   background: var(--brand);
   box-shadow: 0 6px 20px rgb(46 230 197 / 0.35);
@@ -429,3 +437,35 @@ textarea { font-size: 14px; line-height: 1.5; resize: vertical; }
 .chip-s.learning { color: var(--hard); background: rgb(255 196 107 / 0.16); }
 .chip-s.strong { color: var(--ok); background: rgb(93 240 196 / 0.14); }
 .chip-s.hard { color: var(--error); background: rgb(255 138 122 / 0.14); }
+
+/* Grammar book. Case colours differ from the gender colours (der/die/das) and
+   are always paired with a text label, never colour alone. */
+.chapters { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.chapter-card { display: block; padding: 14px 16px; border-radius: 16px; background: var(--card, rgb(255 255 255 / 0.06)); color: inherit; text-decoration: none; border: 1px solid var(--glass-line); }
+.chapter-card b { display: block; }
+.chapter-card small { color: var(--muted, inherit); opacity: 0.8; }
+.gblock { margin: 16px 0; }
+.gblock h3 { margin: 0 0 8px; font-size: 1rem; }
+.case-chip { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; border: 1.5px solid currentColor; }
+.case-nom { color: var(--nom); } .case-akk { color: var(--akk); } .case-dat { color: var(--dat); } .case-gen { color: var(--gen); }
+.when { padding: 14px 16px; border-radius: 16px; border: 2px solid var(--brand-edge); background: var(--brand-soft); }
+.when h2 { margin: 0 0 6px; font-size: 1rem; }
+.steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; counter-reset: step; }
+.steps li { counter-increment: step; padding: 10px 12px 10px 40px; position: relative; border-radius: 12px; background: rgb(255 255 255 / 0.05); }
+.steps li::before { content: counter(step); position: absolute; left: 12px; top: 10px; font-weight: 800; color: var(--brand-text); }
+.steps .ans { display: block; margin-top: 4px; font-weight: 700; }
+.steps .ex { display: block; opacity: 0.8; font-style: italic; }
+.gtable-wrap { overflow-x: auto; }
+.gtable { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+.gtable th, .gtable td { padding: 8px 6px; text-align: left; border-bottom: 1px solid var(--glass-line); }
+.gtable th { border-bottom-width: 2px; }
+.cue { padding: 10px 12px; border-radius: 12px; border-left: 4px solid var(--brand-edge); background: rgb(255 255 255 / 0.05); }
+.cue.warning { border-left-color: var(--error); }
+.cue .cue-kind { font-weight: 800; margin-right: 6px; }
+.gexample { padding: 10px 0; border-bottom: 1px solid var(--glass-line); display: flex; gap: 10px; align-items: flex-start; }
+.gexample .de { font-weight: 600; }
+.gexample .en { opacity: 0.75; font-size: 0.9rem; }
+.gexample mark { background: none; color: var(--akk); font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+.gexample > div { flex: 1; }
+.chapter-link { display: inline-block; margin: 6px 0; font-weight: 700; color: var(--brand-text); }
+.empty-state { padding: 16px; border-radius: 16px; border: 1px dashed var(--glass-line); }

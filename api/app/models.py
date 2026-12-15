@@ -6,12 +6,14 @@ from sqlalchemy import (
     Date,
     DateTime,
     Float,
+    ForeignKey,
     Integer,
     String,
     Text,
     UniqueConstraint,
     func,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -68,6 +70,10 @@ class Mistake(SrsMixin, Base):
     rule: Mapped[str | None] = mapped_column(Text)
     # How often this exact mistake was imported. Feeds "weak spots" later.
     times_seen: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    # The grammar chapter that explains this mistake, if one is linked.
+    chapter_id: Mapped[int | None] = mapped_column(
+        ForeignKey("grammar_chapters.id", ondelete="SET NULL")
+    )
 
 
 class ReviewLog(Base):
@@ -141,3 +147,21 @@ class DailyActivity(Base):
     exercises_done: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     goal: Mapped[int] = mapped_column(Integer)
     goal_met: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+
+
+class GrammarChapter(Base):
+    """One grammar lesson. Written by the Claude project through the connector,
+    stored as typed blocks so the app can render it without parsing markup."""
+
+    __tablename__ = "grammar_chapters"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    slug: Mapped[str] = mapped_column(String(80), unique=True)
+    lesson: Mapped[int | None] = mapped_column(Integer, index=True)
+    title: Mapped[str] = mapped_column(String(200))
+    summary: Mapped[str] = mapped_column(Text)
+    when_to_use: Mapped[str] = mapped_column(Text)
+    blocks: Mapped[list] = mapped_column(JSONB)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )

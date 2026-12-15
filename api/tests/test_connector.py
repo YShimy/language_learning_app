@@ -41,6 +41,8 @@ def test_lists_tools(mcp_client):
         "get_today_plan",
         "get_due_reviews",
         "save_session",
+        "save_grammar_chapter",
+        "list_grammar_chapters",
         "search_words",
         "get_progress",
     }
