@@ -137,3 +137,44 @@ def test_unsubscribe(client, db):
         client.post("/api/push/unsubscribe", json={"endpoint": SUB["endpoint"]}).status_code == 204
     )
     assert db.scalar(select(PushSubscription)) is None
+
+
+def _subscriber_keys() -> dict:
+    """A real browser-style key pair, so pywebpush can encrypt for it."""
+    import base64
+
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+
+    pub = (
+        ec.generate_private_key(ec.SECP256R1())
+        .public_key()
+        .public_bytes(Encoding.X962, PublicFormat.UncompressedPoint)
+    )
+    b64 = lambda b: base64.urlsafe_b64encode(b).rstrip(b"=").decode()  # noqa: E731
+    return {"p256dh": b64(pub), "auth": b64(b"0123456789abcdef")}
+
+
+@pytest.mark.parametrize(
+    "subject",
+    ["mailto:me@example.com", "me@example.com", "https://github.com/YShimy/language_learning_app"],
+)
+def test_real_vapid_signing_accepts_configured_subject(monkeypatch, db, subject):
+    """Regression: the fake sender skipped VAPID signing, so a VAPID_SUBJECT that
+    py_vapid rejects (an https URL with a path) only failed in production (HTTP 500)."""
+    from pywebpush import webpush
+
+    monkeypatch.setenv("VAPID_SUBJECT", subject)
+    get_settings.cache_clear()
+    try:
+        settings = get_settings()
+        sub = db.scalars(select(PushSubscription)).one()
+        keys = _subscriber_keys()
+        sub.p256dh, sub.auth = keys["p256dh"], keys["auth"]
+        curls = []
+        # curl=True signs and encrypts for real, then returns the request instead of sending it.
+        send = lambda **kw: curls.append(webpush(curl=True, **kw))  # noqa: E731
+        assert send_reminders(db, settings, AFTER, send).sent == 1
+        assert "authorization: vapid t=" in curls[0].lower()
+    finally:
+        get_settings.cache_clear()
