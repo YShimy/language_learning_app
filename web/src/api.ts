@@ -35,6 +35,7 @@ export type Exercise = {
   tiles: string[];
   hint: string | null;
   explanation: string | null;
+  chapter: { slug: string; title: string } | null;
 };
 export type SessionData = { exercises: Exercise[]; due_total: number };
 export type ExerciseResult = ItemRef & {
@@ -51,6 +52,23 @@ export type Progress = {
   timezone: string;
   streak_reminder_hour: number;
   due_now: number;
+};
+export type Case = "nom" | "akk" | "dat" | "gen";
+export type Block =
+  | { type: "decision"; title?: string | null; steps: { ask: string; answer: string; case?: Case | null; example?: string | null }[] }
+  | { type: "rule"; title?: string | null; text: string }
+  | { type: "table"; title?: string | null; columns: string[]; column_cases?: (Case | null)[] | null; rows: string[][]; note?: string | null }
+  | { type: "cue"; kind: "mnemonic" | "warning" | "tip"; text: string }
+  | { type: "example"; de: string; en: string; highlight?: string | null };
+export type ChapterSummary = { slug: string; lesson: number | null; title: string; summary: string; examples: number; mistakes: number };
+export type Chapter = {
+  slug: string;
+  lesson: number | null;
+  title: string;
+  summary: string;
+  when_to_use: string;
+  blocks: Block[];
+  mistakes: { id: number; wrong: string; correct: string; rule: string | null; times_seen: number }[];
 };
 export type Stats = { due_now: number; words: number; mistakes: number };
 export type ImportResult = {
@@ -131,8 +149,12 @@ const json = (body: unknown): RequestInit => ({
 export const api = {
   stats: () => request<Stats>("/api/stats"),
   due: (limit = 20) => request<Card[]>(`/api/reviews/due?limit=${limit}`),
-  session: (extra = false, limit = 20, topic?: string) =>
-    request<SessionData>(`/api/session?limit=${limit}&extra=${extra}${topic ? `&topic=${encodeURIComponent(topic)}` : ""}`),
+  session: (extra = false, limit = 20, topic?: string, chapter?: string) =>
+    request<SessionData>(
+      `/api/session?limit=${limit}&extra=${extra}${topic ? `&topic=${encodeURIComponent(topic)}` : ""}${chapter ? `&chapter=${encodeURIComponent(chapter)}` : ""}`,
+    ),
+  grammar: () => request<ChapterSummary[]>("/api/grammar"),
+  chapter: (slug: string) => request<Chapter>(`/api/grammar/${encodeURIComponent(slug)}`),
   results: (results: ExerciseResult[]) =>
     request<{ graded: number; missing: number; progress: Progress }>("/api/session/results", json({ results })),
   progress: () => request<Progress>("/api/progress"),

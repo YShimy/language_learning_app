@@ -1,0 +1,48 @@
+{
+  "slug": "akkusativ-direct-object",
+  "lesson": 15,
+  "title": "Akkusativ: the direct object",
+  "summary": "The accusative marks the thing that receives the action. Only masculine words visibly change.",
+  "when_to_use": "Use the Akkusativ for the direct object: the person or thing the verb acts on. Ask 'who or what?' after the verb (Wen oder was?).",
+  "blocks": [
+    {
+      "type": "decision",
+      "title": "Is it Akkusativ?",
+      "steps": [
+        {"ask": "Find the verb. Who or what receives its action?", "answer": "That noun is the direct object: Akkusativ.", "case": "akk", "example": "Ich sehe den Mann."},
+        {"ask": "Is the noun masculine?", "answer": "Then der becomes den, ein becomes einen.", "case": "akk", "example": "Ich kaufe einen Apfel."},
+        {"ask": "Is it feminine, neuter or plural?", "answer": "Nothing changes: die stays die, das stays das.", "case": "nom", "example": "Ich kaufe die Tasche."},
+        {"ask": "Does the verb link two things instead (sein, werden, bleiben)?", "answer": "Then both are Nominativ, not Akkusativ.", "case": "nom", "example": "Er ist ein Lehrer."}
+      ]
+    },
+    {"type": "rule", "title": "The rule", "text": "The subject is Nominativ. The direct object is Akkusativ.\n\nOnly the masculine singular changes its article: der becomes den."},
+    {
+      "type": "table",
+      "title": "Articles",
+      "columns": ["", "masc.", "fem.", "neut.", "plural"],
+      "column_cases": [null, "akk", "akk", "akk", "akk"],
+      "rows": [
+        ["definite", "den", "die", "das", "die"],
+        ["indefinite", "einen", "eine", "ein", "-"],
+        ["negative", "keinen", "keine", "kein", "keine"],
+        ["possessive (mein)", "meinen", "meine", "mein", "meine"]
+      ],
+      "note": "Compare Nominativ: der / ein / kein / mein for masculine."
+    },
+    {
+      "type": "table",
+      "title": "Pronouns",
+      "columns": ["Nominativ", "Akkusativ"],
+      "column_cases": ["nom", "akk"],
+      "rows": [["ich", "mich"], ["du", "dich"], ["er", "ihn"], ["sie", "sie"], ["es", "es"], ["wir", "uns"], ["ihr", "euch"], ["sie / Sie", "sie / Sie"]]
+    },
+    {"type": "cue", "kind": "mnemonic", "text": "Masculine is the only one that moves: der -> den, ein -> einen. Think 'the -n marks the victim'."},
+    {"type": "cue", "kind": "warning", "text": "Don't use the Akkusativ after sein. 'Das ist ein Hund', not 'einen Hund'."},
+    {"type": "example", "de": "Ich sehe den Mann.", "en": "I see the man.", "highlight": "den"},
+    {"type": "example", "de": "Er kauft einen Apfel.", "en": "He buys an apple.", "highlight": "einen"},
+    {"type": "example", "de": "Sie hat keinen Bruder.", "en": "She has no brother.", "highlight": "keinen"},
+    {"type": "example", "de": "Ich liebe meinen Vater.", "en": "I love my father.", "highlight": "meinen"},
+    {"type": "example", "de": "Wir kennen ihn gut.", "en": "We know him well.", "highlight": "ihn"},
+    {"type": "example", "de": "Er ruft mich an.", "en": "He calls me.", "highlight": "mich"}
+  ]
+}

@@ -5,13 +5,17 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app import exercises, push, service
+from app import exercises, grammar, push, service
 from app import progress as goal
 from app.config import Settings, get_settings
 from app.db import get_session
 from app.importer import apply_import, parse_text
 from app.models import Mistake, PushSubscription, Word
 from app.schemas import (
+    ChapterIn,
+    ChapterOut,
+    ChapterSaved,
+    ChapterSummary,
     EndpointIn,
     GradeIn,
     GradeOut,
@@ -65,12 +69,16 @@ def session(
     limit: int = Query(20, ge=1, le=50),
     extra: bool = False,
     topic: str | None = Query(None, max_length=100),
+    chapter: str | None = Query(None, max_length=80),
 ):
     """A varied exercise session. ``extra=true`` serves the shakiest items even
-    when nothing is due ("keep going"); ``topic`` practises one lesson's words."""
+    when nothing is due ("keep going"); ``topic`` practises one lesson's words;
+    ``chapter`` practises the mistakes linked to one grammar chapter."""
     t = service.now()
     due_total = service.stats(db).due_now
-    if extra or topic:
+    if chapter:
+        words, mistakes = [], grammar.chapter_mistakes(db, chapter, limit)
+    elif extra or topic:
         words, mistakes = service.practice_items(db, limit, topic)
     else:
         words = list(
@@ -86,7 +94,8 @@ def session(
         words = [i for i in keep if isinstance(i, Word)]
         mistakes = [i for i in keep if isinstance(i, Mistake)]
     pool = list(db.scalars(select(Word)))
-    built = exercises.build_session(words, mistakes, pool, random.Random())
+    refs = grammar.chapter_refs(db, mistakes)
+    built = exercises.build_session(words, mistakes, pool, random.Random(), refs)
     return SessionOut(exercises=built, due_total=due_total)
 
 
@@ -213,3 +222,23 @@ def push_unsubscribe(body: EndpointIn, db: DbSession):
 def push_send_reminders(db: DbSession):
     """Called hourly by a scheduler. Safe to call any number of times."""
     return push.send_reminders(db, _push_settings(), service.now())
+
+
+@router.get("/grammar", response_model=list[ChapterSummary])
+def list_grammar(db: DbSession):
+    return grammar.list_chapters(db)
+
+
+@router.get("/grammar/{slug}", response_model=ChapterOut)
+def get_grammar(slug: str, db: DbSession):
+    chapter = grammar.get_chapter(db, slug)
+    if chapter is None:
+        raise HTTPException(404, "No such chapter")
+    return chapter
+
+
+@router.put("/grammar/{slug}", response_model=ChapterSaved)
+def put_grammar(slug: str, body: ChapterIn, db: DbSession):
+    if body.slug != slug:
+        raise HTTPException(422, "Slug in the URL and in the body must match")
+    return grammar.save_chapter(db, body)

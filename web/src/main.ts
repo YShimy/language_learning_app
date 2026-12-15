@@ -2,6 +2,7 @@ import "./style.css";
 import { ApiError, api, config, setSlowHandler } from "./api";
 import { h, icon, render } from "./dom";
 import { homeView } from "./home";
+import { grammarView } from "./grammar";
 import { vocabView } from "./vocab";
 
 const view = document.getElementById("view")!;
@@ -218,16 +219,19 @@ const routes: Record<string, () => void> = {
   "#/review": reviewView,
   "#/import": importView,
   "#/words": wordsView,
+  "#/grammar": () => grammarView(view, showError),
   "#/settings": settingsView,
 };
 
 function route() {
   const hash = config.apiKey ? location.hash || "#/review" : "#/settings";
   if (location.hash !== hash) history.replaceState(null, "", hash);
+  // A chapter page (#/grammar/<slug>) belongs to the Grammatik tab.
+  const tabHash = hash.startsWith("#/grammar") ? "#/grammar" : hash;
   const tabs = [...document.querySelectorAll<HTMLAnchorElement>(".tabs a")];
-  tabs.forEach((a) => a.classList.toggle("active", a.getAttribute("href") === hash));
-  document.querySelector<HTMLElement>(".tabs")!.style.setProperty("--tab", String(Math.max(0, tabs.findIndex((a) => a.getAttribute("href") === hash))));
-  (routes[hash] ?? reviewView)();
+  tabs.forEach((a) => a.classList.toggle("active", a.getAttribute("href") === tabHash));
+  document.querySelector<HTMLElement>(".tabs")!.style.setProperty("--tab", String(Math.max(0, tabs.findIndex((a) => a.getAttribute("href") === tabHash))));
+  (routes[tabHash] ?? reviewView)();
 }
 
 window.addEventListener("hashchange", route);

@@ -1,6 +1,6 @@
 import re
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -56,9 +56,12 @@ class MistakeIn(BaseModel):
     wrong: str = Field(min_length=1)
     correct: str = Field(min_length=1)
     rule: str | None = None
+    # Slug of the grammar chapter that explains this mistake. An unknown slug
+    # is reported as a warning; it never fails the save.
+    chapter: str | None = Field(default=None, max_length=80)
     due_at: datetime | None = None  # as for WordIn: new mistakes only
 
-    _strip = field_validator("rule", mode="before")(_blank_to_none)
+    _strip = field_validator("rule", "chapter", mode="before")(_blank_to_none)
 
 
 class ImportIn(BaseModel):
@@ -82,6 +85,7 @@ class ImportResult(BaseModel):
     mistakes_seen_again: int = 0
     mistakes_unchanged: int = 0
     skipped: list[SkippedLine] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
 
 
 class WordOut(BaseModel):
@@ -120,6 +124,7 @@ class MistakeOut(BaseModel):
     correct: str
     rule: str | None
     times_seen: int
+    chapter_id: int | None = None
 
 
 class ReviewCard(BaseModel):
@@ -218,6 +223,11 @@ class Pair(BaseModel):
     right: str  # English
 
 
+class ChapterRef(BaseModel):
+    slug: str
+    title: str
+
+
 class Exercise(BaseModel):
     type: ExerciseType
     items: list[ItemRef]  # everything this exercise grades (several for match_pairs)
@@ -231,6 +241,7 @@ class Exercise(BaseModel):
     tiles: list[str] = Field(default_factory=list)
     hint: str | None = None
     explanation: str | None = None
+    chapter: ChapterRef | None = None  # the grammar chapter behind a mistake
 
 
 class SessionOut(BaseModel):
@@ -289,3 +300,122 @@ class ResultsOut(BaseModel):
     graded: int
     missing: int
     progress: ProgressOut
+
+
+# --- Grammar chapters -----------------------------------------------------------
+#
+# A chapter is a list of typed blocks, never markup: the app draws each block
+# with its own code, and text only ever reaches the page as text. Strict
+# validation so the Claude project that writes chapters gets errors it can fix.
+
+Case = Literal["nom", "akk", "dat", "gen"]
+
+
+class DecisionStep(BaseModel):
+    ask: str = Field(min_length=1, max_length=300)  # the question to ask about the sentence
+    answer: str = Field(min_length=1, max_length=300)  # what to conclude
+    case: Case | None = None  # colours the answer
+    example: str | None = Field(default=None, max_length=300)
+
+
+class DecisionBlock(BaseModel):
+    """ "How do I know when to use it": questions to ask, in order."""
+
+    type: Literal["decision"]
+    title: str | None = Field(default=None, max_length=200)
+    steps: list[DecisionStep] = Field(min_length=1, max_length=12)
+
+
+class RuleBlock(BaseModel):
+    type: Literal["rule"]
+    title: str | None = Field(default=None, max_length=200)
+    text: str = Field(min_length=1, max_length=2000)  # plain text; a blank line starts a paragraph
+
+
+class TableBlock(BaseModel):
+    type: Literal["table"]
+    title: str | None = Field(default=None, max_length=200)
+    columns: list[str] = Field(min_length=2, max_length=6)
+    # Optional case per column, to colour its header. Same length as columns.
+    column_cases: list[Case | None] | None = None
+    rows: list[list[str]] = Field(min_length=1, max_length=20)
+    note: str | None = Field(default=None, max_length=500)
+
+    @model_validator(mode="after")
+    def rectangular(self):
+        for i, row in enumerate(self.rows, start=1):
+            if len(row) != len(self.columns):
+                raise ValueError(
+                    f"table row {i} has {len(row)} cells but there are {len(self.columns)} columns"
+                )
+        if self.column_cases is not None and len(self.column_cases) != len(self.columns):
+            raise ValueError("column_cases must have one entry per column")
+        return self
+
+
+class CueBlock(BaseModel):
+    type: Literal["cue"]
+    kind: Literal["mnemonic", "warning", "tip"]
+    text: str = Field(min_length=1, max_length=500)
+
+
+class ExampleBlock(BaseModel):
+    type: Literal["example"]
+    de: str = Field(min_length=1, max_length=300)
+    en: str = Field(min_length=1, max_length=300)
+    # The part of `de` to colour (an ending, an article, a whole word).
+    highlight: str | None = Field(default=None, max_length=60)
+
+    @model_validator(mode="after")
+    def highlight_is_in_sentence(self):
+        if self.highlight and self.highlight not in self.de:
+            raise ValueError(f"highlight {self.highlight!r} does not appear in {self.de!r}")
+        return self
+
+
+Block = Annotated[
+    DecisionBlock | RuleBlock | TableBlock | CueBlock | ExampleBlock, Field(discriminator="type")
+]
+
+
+class ChapterIn(BaseModel):
+    slug: str = Field(pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$", min_length=3, max_length=80)
+    # Course lesson number: ties the chapter to the "Lesson N: ..." words.
+    lesson: int | None = Field(default=None, ge=1, le=200)
+    title: str = Field(min_length=1, max_length=200)
+    summary: str = Field(min_length=1, max_length=400)  # one line for the table of contents
+    # One short paragraph answering "when do I use this?". Required: it is the point.
+    when_to_use: str = Field(min_length=20, max_length=1000)
+    blocks: list[Block] = Field(min_length=1, max_length=60)
+
+    @model_validator(mode="after")
+    def has_examples(self):
+        if not any(b.type == "example" for b in self.blocks):
+            raise ValueError("a chapter needs at least one example block")
+        return self
+
+
+class ChapterSummary(BaseModel):
+    slug: str
+    lesson: int | None
+    title: str
+    summary: str
+    examples: int
+    mistakes: int
+
+
+class ChapterOut(BaseModel):
+    slug: str
+    lesson: int | None
+    title: str
+    summary: str
+    when_to_use: str
+    blocks: list[dict]
+    mistakes: list[MistakeOut]
+
+
+class ChapterSaved(BaseModel):
+    slug: str
+    created: bool
+    blocks: int
+    linked_mistakes: int

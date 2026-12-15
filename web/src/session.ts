@@ -68,9 +68,14 @@ type FeedbackArgs = {
   typed?: string;
   note?: string | null;
   explanation?: string | null;
+  chapter?: { slug: string; title: string } | null;
   override?: () => void;
   onContinue: () => void;
 };
+
+// Opened from a chapter's own practice, the hash already names that chapter, so
+// following the link would fire no hashchange. Fire it by hand.
+const reopen = () => setTimeout(() => window.dispatchEvent(new HashChangeEvent("hashchange")), 0);
 
 function feedback(a: FeedbackArgs) {
   const title = { correct: "Richtig!", near: "Fast richtig!", wrong: "Nicht ganz" }[a.outcome];
@@ -83,6 +88,9 @@ function feedback(a: FeedbackArgs) {
     a.correct && a.outcome !== "correct" ? h("p", { class: "answer" }, "Correct: ", a.correct) : null,
     a.note ? h("p", { class: "small" }, a.note) : null,
     a.explanation ? h("p", { class: "small rule" }, a.explanation) : null,
+    a.chapter && a.outcome !== "correct"
+      ? h("a", { class: "chapter-link", href: `#/grammar/${a.chapter.slug}`, onclick: reopen }, `Read: ${a.chapter.title}`)
+      : null,
     a.override && a.outcome === "wrong"
       ? h("button", { class: "linklike", type: "button", onclick: a.override }, "I was right")
       : null,
@@ -111,7 +119,7 @@ function choiceBody(ex: Exercise, finish: Finish) {
       if (b.textContent === ex.answer) b.classList.add("right");
       else if (b.textContent === opt) b.classList.add("bad");
     });
-    render(fb, feedback({ outcome, correct: ex.answer, explanation: ex.explanation, onContinue: () => finish([{ item, outcome }]) }));
+    render(fb, feedback({ outcome, correct: ex.answer, explanation: ex.explanation, chapter: ex.chapter, onContinue: () => finish([{ item, outcome }]) }));
   };
   return h("div", { class: "body" }, h("div", { class: "opts" }, ...buttons), fb);
 }
@@ -157,6 +165,7 @@ function typedBody(ex: Exercise, finish: Finish) {
         correct: marked(v.expected, v.marks),
         note: v.note,
         explanation: ex.explanation,
+        chapter: ex.chapter,
         override: () => finish([{ item, outcome: "correct" }]),
         onContinue: () => finish([{ item, outcome: v.outcome }]),
       }),
@@ -300,11 +309,12 @@ export async function sessionView(
   extra = false,
   onHome?: () => void,
   topic?: string,
+  chapter?: string,
 ) {
   render(view, h("p", { class: "muted center" }, "Loading…"));
   let data;
   try {
-    data = await api.session(extra || !!topic, 20, topic);
+    data = await api.session(extra || !!topic || !!chapter, 20, topic, chapter);
   } catch (err) {
     return onError(err);
   }
@@ -356,7 +366,7 @@ export async function sessionView(
         h("p", {}, none ? "You're all caught up. You can still practise your shakiest words." : "Gut gemacht! Failed items come back tomorrow."),
         goalLine ? h("p", { class: latest?.today.met ? "ok" : "muted" }, goalLine) : null,
       ),
-      h("button", { class: "primary", onclick: () => sessionView(view, onError, true, onHome, topic) }, "Keep going"),
+      h("button", { class: "primary", onclick: () => sessionView(view, onError, true, onHome, topic, chapter) }, "Keep going"),
       onHome ? h("button", { class: "secondary", onclick: onHome }, "Home") : h("button", { class: "secondary", onclick: () => sessionView(view, onError, false) }, icon("refresh"), "Check again"),
     );
   };

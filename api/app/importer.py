@@ -19,7 +19,7 @@ from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Mistake, Word
+from app.models import GrammarChapter, Mistake, Word
 from app.schemas import ImportIn, ImportResult, MistakeIn, SkippedLine, WordIn
 
 HEADER = re.compile(r"^[A-ZÄÖÜ][A-ZÄÖÜß ]{2,}\b")
@@ -125,7 +125,27 @@ def apply_import(session: Session, data: ImportIn) -> ImportResult:
                 setattr(existing, field, value)
             result.words_updated += 1
 
+    chapter_ids: dict[str, int | None] = {}
+
+    def chapter_id(m: MistakeIn) -> int | None:
+        """The linked chapter, or None. An unknown slug is a warning, not a failure:
+        it must never roll back the words and mistakes saved with it."""
+        if not m.chapter:
+            return None
+        if m.chapter not in chapter_ids:
+            chapter_ids[m.chapter] = session.scalar(
+                select(GrammarChapter.id).where(GrammarChapter.slug == m.chapter)
+            )
+        found = chapter_ids[m.chapter]
+        if found is None:
+            result.warnings.append(
+                f"Unknown grammar chapter {m.chapter!r}: saved the mistake without a link "
+                f"({m.correct!r}). Save the chapter first, or check the slug."
+            )
+        return found
+
     for m in _dedupe(data.mistakes, key=lambda m: (m.wrong, m.correct)):
+        linked = chapter_id(m)
         existing = session.scalar(
             select(Mistake).where(
                 Mistake.language_code == lang,
@@ -134,15 +154,20 @@ def apply_import(session: Session, data: ImportIn) -> ImportResult:
             )
         )
         if existing is None:
-            session.add(Mistake(language_code=lang, **m.model_dump(exclude_none=True)))
+            fields = m.model_dump(exclude_none=True, exclude={"chapter"})
+            session.add(Mistake(language_code=lang, chapter_id=linked, **fields))
             result.mistakes_created += 1
         elif data.backfill:
+            if linked:
+                existing.chapter_id = linked
             result.mistakes_unchanged += 1
         else:
             existing.times_seen += 1
             existing.due_at = now
             if m.rule:
                 existing.rule = m.rule
+            if linked:
+                existing.chapter_id = linked
             result.mistakes_seen_again += 1
 
     session.commit()
