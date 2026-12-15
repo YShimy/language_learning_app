@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app import exercises, grammar, push, service, units
 from app import progress as goal
-from app.config import Settings, get_settings
+from app.config import Settings, get_settings, vapid_subject_ok
 from app.db import get_session
 from app.importer import apply_import, parse_text
 from app.models import Mistake, PushSubscription, Word
@@ -194,6 +194,11 @@ def _push_settings() -> Settings:
     settings = get_settings()
     if not settings.push_enabled:
         raise HTTPException(503, "push reminders are not configured (VAPID_* env vars)")
+    if not vapid_subject_ok(settings.vapid_subject):
+        raise HTTPException(
+            503,
+            "VAPID_SUBJECT must be mailto:you@example.com or an https origin like https://example.com",
+        )
     return settings
 
 
