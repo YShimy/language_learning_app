@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app import srs
 from app.models import Mistake, ReviewLog, Word
-from app.schemas import ItemKind, ReviewCard, Stats
+from app.schemas import ItemKind, ReviewCard, Stats, VocabOut, WordOut
 
 
 def now() -> datetime:
@@ -60,11 +60,17 @@ def apply_grade(
     )
 
 
-def practice_items(db: Session, limit: int) -> tuple[list[Word], list[Mistake]]:
+def practice_items(
+    db: Session, limit: int, topic: str | None = None
+) -> tuple[list[Word], list[Mistake]]:
     """Extra practice when nothing is due: the shakiest items first (lowest
     ease, then fewest successful repetitions), soonest-due as the tiebreak."""
     order = (Word.ease.asc(), Word.repetitions.asc(), Word.due_at.asc())
-    words = list(db.scalars(select(Word).order_by(*order).limit(limit)))
+    stmt = select(Word).order_by(*order).limit(limit)
+    if topic is not None:
+        # Practising one lesson: its words only, no mistakes.
+        return list(db.scalars(stmt.where(Word.topic == topic))), []
+    words = list(db.scalars(stmt))
     morder = (Mistake.ease.asc(), Mistake.repetitions.asc(), Mistake.due_at.asc())
     mistakes = list(db.scalars(select(Mistake).order_by(*morder).limit(max(1, limit // 4))))
     return words, mistakes
@@ -109,6 +115,48 @@ def search_words(db: Session, q: str | None, limit: int) -> list[Word]:
         pattern = f"%{q}%"
         stmt = stmt.where(Word.lemma.ilike(pattern) | Word.translation.ilike(pattern))
     return list(db.scalars(stmt))
+
+
+STRONG_INTERVAL_DAYS = 21
+LAPSE_WINDOW_DAYS = 60
+DIFFICULT_LAPSES = 2
+DIFFICULT_EASE = 1.9
+
+
+def vocab(db: Session, q: str | None, limit: int) -> list[VocabOut]:
+    """Words for the vocab book, with strength (new / learning / strong) and a
+    difficult flag (failed twice recently, or the scheduler has made it a hard card)."""
+    words = search_words(db, q, limit)
+    since = now() - timedelta(days=LAPSE_WINDOW_DAYS)
+    rows = db.execute(
+        select(
+            ReviewLog.item_id,
+            func.count().label("reviews"),
+            func.count()
+            .filter((ReviewLog.grade < 3) & (ReviewLog.reviewed_at >= since))
+            .label("lapses"),
+        )
+        .where(ReviewLog.item_kind == "word")
+        .group_by(ReviewLog.item_id)
+    )
+    seen = {r.item_id: (r.reviews, r.lapses) for r in rows}
+    out = []
+    for w in words:
+        reviews, lapses = seen.get(w.id, (0, 0))
+        if w.interval_days >= STRONG_INTERVAL_DAYS:
+            strength = "strong"
+        elif reviews == 0 and w.interval_days == 0:
+            strength = "new"
+        else:
+            strength = "learning"
+        difficult = lapses >= DIFFICULT_LAPSES or (reviews > 0 and w.ease <= DIFFICULT_EASE)
+        base = WordOut.model_validate(w).model_dump()
+        out.append(
+            VocabOut(
+                **base, starred=w.starred, strength=strength, lapses=lapses, difficult=difficult
+            )
+        )
+    return out
 
 
 def progress_snapshot(db: Session) -> dict:

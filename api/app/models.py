@@ -54,6 +54,7 @@ class Word(SrsMixin, Base):
     cloze: Mapped[str | None] = mapped_column(String(200))
     pos: Mapped[str | None] = mapped_column(String(16))
     topic: Mapped[str | None] = mapped_column(String(100))
+    starred: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
 
 
 class Mistake(SrsMixin, Base):

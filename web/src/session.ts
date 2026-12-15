@@ -294,11 +294,17 @@ export function ring(fraction: number) {
 
 type Entry = { ex: Exercise; retry: boolean };
 
-export async function sessionView(view: HTMLElement, onError: (e: unknown) => void, extra = false, onHome?: () => void) {
+export async function sessionView(
+  view: HTMLElement,
+  onError: (e: unknown) => void,
+  extra = false,
+  onHome?: () => void,
+  topic?: string,
+) {
   render(view, h("p", { class: "muted center" }, "Loading…"));
   let data;
   try {
-    data = await api.session(extra);
+    data = await api.session(extra || !!topic, 20, topic);
   } catch (err) {
     return onError(err);
   }
@@ -350,7 +356,7 @@ export async function sessionView(view: HTMLElement, onError: (e: unknown) => vo
         h("p", {}, none ? "You're all caught up. You can still practise your shakiest words." : "Gut gemacht! Failed items come back tomorrow."),
         goalLine ? h("p", { class: latest?.today.met ? "ok" : "muted" }, goalLine) : null,
       ),
-      h("button", { class: "primary", onclick: () => sessionView(view, onError, true, onHome) }, "Keep going"),
+      h("button", { class: "primary", onclick: () => sessionView(view, onError, true, onHome, topic) }, "Keep going"),
       onHome ? h("button", { class: "secondary", onclick: onHome }, "Home") : h("button", { class: "secondary", onclick: () => sessionView(view, onError, false) }, icon("refresh"), "Check again"),
     );
   };

@@ -42,7 +42,7 @@ A request passes CORS (outermost, so browser preflights get answered without the
 | `GET /api/progress`, `PUT /api/settings` | Daily goal, streak, freezes, last 7 days; change the goal, time zone and streak-warning hour |
 | `POST /api/push/subscribe`, `/unsubscribe`, `/send-reminders` | Web Push reminders (see below) |
 | `POST /api/import/text` | `text/plain` lesson summary (format below). Unparseable lines come back in `skipped` |
-| `GET /api/words?q=`, `GET /api/mistakes`, `GET /api/stats` | Browse and count |
+| `GET /api/words?q=`, `PUT /api/words/{id}/star`, `GET /api/mistakes`, `GET /api/stats` | Browse (words come with strength, difficulty and star) and count |
 
 Text import format. Any other text is ignored, so a whole lesson report can be pasted as is:
 
@@ -56,9 +56,11 @@ FEHLER
 
 ### Web app (`web/`)
 
-A Vite PWA in plain TypeScript (no framework), saved to the iPhone home screen. Four screens: **Üben** (practice session), **Import** (paste a lesson report), **Words** (searchable, der/die/das coloured), **Settings** (API URL and key, stored only on the device).
+A Vite PWA in plain TypeScript (no framework), saved to the iPhone home screen. Four screens: **Üben** (practice session), **Import** (paste a lesson report), **Wörter** (the vocab book), **Settings** (API URL and key, stored only on the device).
 
 **Practice session:** the API builds a mixed set of exercises from what is due (`GET /api/session`): multiple choice both ways, listen-and-choose, listen-and-type, der/die/das, fill the gap (choose or type), type the German, put the sentence in order, match pairs, and for your mistakes "which sentence is correct" and "fix it". New words get recognition exercises; as an item is answered correctly the exercises move to typing and sentence building. The app checks your answer: small typos and missing umlauts pass but the difference is shown; a wrong or missing article always fails; "I was right" overrides. The first attempt at each item becomes its SM-2 grade (wrong 1, typo 3, recognised 4, produced from memory 5) through `POST /api/session/results`; a wrong answer is asked again once at the end of the session without being graded twice. "Keep going" serves your shakiest items when nothing is due. 🔊 reads German aloud (speech synthesis); there is no speaking practice.
+
+**Vocab book (Wörter tab):** every word, grouped by lesson, word type, article or strength, with search and Starred / Difficult filters. Each entry shows the coloured article, plural, translation, 🔊, a star, how well you know it (New / Learning / Strong, from the review schedule), a Difficult flag (failed twice in 60 days, or a hard card for the scheduler) and its example sentence with a translation. "Practise this lesson" runs a session on that lesson's words. API: `GET /api/words`, `PUT /api/words/{id}/star`, `GET /api/session?topic=`.
 
 **Goal and streak:** the home screen shows the streak, a goal ring, the last seven days and a stepper for the goal (5 to 100 answers; a matching round counts as five). The goal is judged per day in the phone's time zone and past days keep the goal they had. The streak is computed from the history of days that met the goal (`api/app/progress.py`), so it can't drift.
 
