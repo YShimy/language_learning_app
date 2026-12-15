@@ -26,6 +26,9 @@ class Settings(BaseSettings):
     api_key: str = Field(min_length=MIN_KEY_LENGTH)
     # Optional second key for the Claude connector. If unset, API_KEY works there too.
     connector_api_key: str | None = Field(default=None, min_length=MIN_KEY_LENGTH)
+    # Optional key for an external scheduler (cron-job.org). It is accepted only
+    # on POST /api/push/send-reminders, so a leak there cannot read your data.
+    cron_api_key: str | None = Field(default=None, min_length=MIN_KEY_LENGTH)
     # Hostname clients use to reach the API, for the MCP Host-header check.
     # Falls back to Render's RENDER_EXTERNAL_HOSTNAME, then localhost.
     public_host: str | None = None

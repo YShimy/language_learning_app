@@ -1,7 +1,7 @@
 import "./style.css";
 import { ApiError, api, config, setSlowHandler, type Card } from "./api";
 import { h, icon, render, svg } from "./dom";
-import { canListen, canSpeak, listen, matches, speak } from "./speech";
+import { canSpeak, speak } from "./speech";
 
 const view = document.getElementById("view")!;
 
@@ -79,14 +79,12 @@ async function reviewView() {
     }
     const spoken = card.kind === "word" ? card.back.split(",")[0] : card.back;
     const flip = h("div", { class: "flip" });
-    const heardLine = h("p", { class: "heard" });
     flip.append(
       h(
         "div",
         { class: "face" },
-        h("p", { class: "kind" }, card.kind === "word" ? "Say it in German" : "Fix the mistake"),
+        h("p", { class: "kind" }, card.kind === "word" ? "Translate to German" : "Fix the mistake"),
         h("p", { class: "front-text" }, card.front),
-        heardLine,
       ),
       h(
         "div",
@@ -107,32 +105,7 @@ async function reviewView() {
       grades.hidden = false;
       actions.hidden = true;
     };
-    const sayIt = canListen
-      ? h(
-          "button",
-          {
-            class: "secondary",
-            onclick: async () => {
-              render(heardLine, h("span", { class: "muted" }, "Listening…"));
-              try {
-                const heard = await listen();
-                const ok = matches(heard, card.back, card.kind);
-                render(
-                  heardLine,
-                  h("span", { class: ok ? "ok" : "error" }, ok ? "✓ " : "✗ "),
-                  heard[0] ? `“${heard[0]}”` : "Nothing heard",
-                );
-                setTimeout(showAnswer, 700);
-              } catch (err) {
-                render(heardLine, h("span", { class: "error" }, String((err as Error).message)));
-              }
-            },
-          },
-          icon("mic"),
-          "Say it",
-        )
-      : null;
-    const actions = h("div", { class: "actions" }, h("button", { class: "primary", onclick: showAnswer }, "Show answer"), sayIt);
+    const actions = h("div", { class: "actions" }, h("button", { class: "primary", onclick: showAnswer }, "Show answer"));
     render(
       view,
       head(done ? "Weiter so!" : "Los geht's", `${total - done} of ${total} left today`),

@@ -17,7 +17,7 @@ Six features are live. Each is covered by automated tests, and all were checked 
 | Review | Shows the cards due today, one at a time. Words: English on the front, so you produce the German with its article. Mistakes: the wrong sentence on the front, the correction and rule on the back. Grade Again, Hard, Good or Easy, and SM-2 picks the next date. | App, Review tab |
 | Import | Paste a lesson report. Lines under `WORTSCHATZ` (`der Vater, die Väter = father \| example`) become words; lines under `FEHLER` (`wrong -> correct -> rule`) become mistakes. Re-importing never duplicates a word; a repeated mistake counts as made again and comes back right away. Unreadable lines are listed with the reason. | App, Import tab |
 | Word list | Vocabulary, searchable in German or English, with der, die and das in different colours. | App, Words tab |
-| Listen and speak | 🔊 reads the German aloud. 🎤 records an answer, marks it right or wrong, then shows the card. It uses the device's built-in speech, so it checks words, not accent. | Review cards |
+| Listen | 🔊 reads the German aloud with the device's built-in speech. (Speaking practice was removed: it didn't work on iPhone.) | Review cards |
 | Daily reminder | One push notification a day at a chosen hour, skipped on days already reviewed. On iPhone it works only once the app is on the Home Screen. | App, Settings |
 | Claude connector | Claude can get today's plan (due items and frequent mistakes), list due reviews, save a session's words and mistakes in one call, search vocabulary and check progress. The log stores no course level. | Claude, connector tools |
 
@@ -28,8 +28,8 @@ Everything sits behind the keys: without one, the API answers 401.
 It costs nothing. Every merge to `main` deploys automatically, and CI tests every pull request first.
 
 - **Hosting:** the API (one Docker container: REST API and connector) runs on Render's free plan in Oregon. The web app is a Render static site. The database is Neon's free Postgres, also in Oregon.
-- **Keep-alive:** Render's free plan sleeps after 15 idle minutes, and Claude's first call to a sleeping server fails ([ADR 0001](adr/0001-connector-hosting-and-auth.md)). `keepalive.yml` pings the API every 5 minutes from 04:00 to 22:59 UTC, about 590 of the 750 free Render hours a month.
-- **Reminder:** `reminder.yml` runs hourly and the API decides who gets a push.
+- **Keep-alive:** Render's free plan sleeps after 15 idle minutes, and Claude's first call to a sleeping server fails ([ADR 0001](adr/0001-connector-hosting-and-auth.md)). cron-job.org pings the API every 10 minutes from 04:00 to 22:59 UTC, about 590 of the 750 free Render hours a month.
+- **Reminder:** cron-job.org calls `/api/push/send-reminders` every 15 minutes and the API decides who gets a push. The GitHub schedule was dropped ([post-mortem](postmortems/0001-scheduler-dropped-runs.md)).
 - **CI:** lint, migration check, tests against a real Postgres, Docker image build, and a web type-check and build.
 - **Docs:** [README](../README.md), [deploy.md](deploy.md) (every manual setup step), ADR 0001 (hosting and auth), ADR 0002 (SM-2).
 
@@ -38,7 +38,6 @@ It costs nothing. Every merge to `main` deploys automatically, and CI tests ever
 - Between 23:00 and 04:00 UTC, the first Claude call after a quiet spell can fail once. Retry it.
 - One user and static keys. If a key leaks, rotate it in Render and in the app or connector.
 - Speech recognition hides pronunciation mistakes.
-- GitHub pauses scheduled workflows in a repo with no commits for 60 days, which would stop the keep-alive and reminder.
 
 ## Recommendations for future work
 

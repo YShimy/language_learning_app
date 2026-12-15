@@ -1,12 +1,12 @@
 name: reminder
 
-# Hourly trigger for the daily study reminder. The API decides who gets a
+# Manual fallback for the study-reminder trigger. cron-job.org runs it on a
+# schedule now (GitHub dropped most scheduled runs: see
+# docs/postmortems/0001-scheduler-dropped-runs.md). The API decides who gets a
 # push (once per local day, after the chosen hour, only if not studied), so
 # late or repeated runs are harmless. Lives here rather than in a host's cron
 # so it works whichever host runs the API.
 on:
-  schedule:
-    - cron: "5 * * * *"
   workflow_dispatch:
 
 permissions: {}

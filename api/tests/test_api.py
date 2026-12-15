@@ -24,6 +24,15 @@ def test_api_requires_key(anon):
     assert anon.get("/api/stats", headers={"authorization": "Bearer wrong"}).status_code == 401
 
 
+def test_cron_key_only_works_for_send_reminders(anon):
+    from tests.conftest import CRON_KEY
+
+    cron = {"authorization": f"Bearer {CRON_KEY}"}
+    assert anon.post("/api/push/send-reminders", headers=cron).status_code == 200
+    assert anon.get("/api/stats", headers=cron).status_code == 401
+    assert anon.get("/api/push/send-reminders", headers=cron).status_code == 401
+
+
 def test_cors_preflight_works_without_key(anon):
     r = anon.options(
         "/api/stats",
