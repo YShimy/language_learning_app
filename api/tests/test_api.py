@@ -1,6 +1,6 @@
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import update
+from sqlalchemy import text, update
 
 from app.db import get_engine
 from app.models import Word
@@ -133,3 +133,50 @@ def test_backfill_spreads_due_dates_and_can_be_rerun(client):
     assert (again["words_created"], again["mistakes_unchanged"]) == (0, 1)
     assert client.get("/api/stats").json()["due_now"] == 1
     assert client.get("/api/mistakes").json()[0]["times_seen"] == 1
+
+
+def test_import_stores_exercise_fields_and_new_words_are_due(client):
+    body = {
+        "words": [
+            {
+                "lemma": "fahren",
+                "translation": "to drive",
+                "pos": "verb",
+                "example": "Er fährt nach Berlin.",
+                "example_translation": "He is going to Berlin.",
+                "cloze": "fährt",
+            }
+        ]
+    }
+    client.post("/api/import", json=body)
+    word = client.get("/api/words").json()[0]
+    assert (word["pos"], word["cloze"]) == ("verb", "fährt")
+    # A word imported by any path must show up in review straight away.
+    assert [c["id"] for c in client.get("/api/reviews/due").json()] == [word["id"]]
+
+
+def test_reimporting_the_examples_file_keeps_review_schedules(client):
+    import json
+    from pathlib import Path
+
+    data = Path(__file__).resolve().parents[2] / "data"
+    base = json.loads((data / "backfill-lessons-01-23.json").read_text())
+    extra = json.loads((data / "examples-v2.json").read_text())
+    client.post("/api/import", json=base)
+
+    # Review one word so its schedule differs from the untouched ones.
+    first = client.get("/api/reviews/due").json()[0]
+    client.post(f"/api/reviews/word/{first['id']}", json={"grade": 5})
+
+    def schedule():
+        with get_engine().connect() as conn:
+            rows = conn.execute(
+                text("SELECT id, ease, interval_days, repetitions, due_at FROM words ORDER BY id")
+            ).all()
+        return [tuple(r) for r in rows]
+
+    before = schedule()
+    result = client.post("/api/import", json=extra).json()
+    assert (result["words_created"], result["words_updated"]) == (0, len(extra["words"]))
+    assert schedule() == before
+    assert all(w["example_translation"] for w in client.get("/api/words?limit=1000").json())

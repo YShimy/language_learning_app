@@ -1,9 +1,11 @@
+import re
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 ItemKind = Literal["word", "mistake"]
+Pos = Literal["noun", "verb", "adj", "adv", "pron", "num", "phrase", "other"]
 
 
 def _blank_to_none(value: str | None) -> str | None:
@@ -19,18 +21,35 @@ class WordIn(BaseModel):
     plural: str | None = Field(default=None, max_length=200)
     translation: str = Field(min_length=1, max_length=300)
     example: str | None = None
+    example_translation: str | None = None
+    # Exact form in `example` to blank out for fill-in exercises (fährt, not fahren).
+    cloze: str | None = Field(default=None, max_length=200)
+    pos: Pos | None = None
     topic: str | None = Field(default=None, max_length=100)
     # First review for a new word. Lets a backfill spread old vocabulary over
     # several days instead of making it all due at once. Ignored for a word
     # that already exists, so its schedule is never reset.
     due_at: datetime | None = None
 
-    _strip = field_validator("plural", "example", "topic", mode="before")(_blank_to_none)
+    _strip = field_validator(
+        "plural", "example", "example_translation", "cloze", "topic", mode="before"
+    )(_blank_to_none)
 
     @field_validator("lemma", "translation")
     @classmethod
     def strip(cls, value: str) -> str:
         return value.strip()
+
+    @model_validator(mode="after")
+    def cloze_is_in_example(self):
+        # Checked on import, so a bad sentence fails there instead of showing
+        # up later as an exercise with nothing to blank out.
+        if self.cloze:
+            if not self.example:
+                raise ValueError("cloze needs an example sentence")
+            if not re.search(rf"(?<!\w){re.escape(self.cloze)}(?!\w)", self.example):
+                raise ValueError(f"cloze {self.cloze!r} is not a whole word in the example")
+        return self
 
 
 class MistakeIn(BaseModel):
@@ -74,6 +93,9 @@ class WordOut(BaseModel):
     plural: str | None
     translation: str
     example: str | None
+    example_translation: str | None
+    cloze: str | None
+    pos: str | None
     topic: str | None
 
 
