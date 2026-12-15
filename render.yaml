@@ -22,6 +22,8 @@ services:
         sync: false
       - key: CONNECTOR_API_KEY  # Claude connector key, 32+ chars
         sync: false
+      - key: CRON_API_KEY       # cron-job.org key; only works on POST /api/push/send-reminders
+        sync: false
       - key: CORS_ORIGINS       # the static site's URL, e.g. https://deutsch-web-ekcx.onrender.com
         sync: false
       - key: VAPID_PUBLIC_KEY

@@ -1,13 +1,8 @@
 name: keepalive
 
-# Render's free tier sleeps after 15 idle minutes, and Claude's connector
-# gives up before a cold start finishes (ADR 0001, Q3). Pinging /healthz every
-# 5 minutes during waking hours keeps the API up. 5 minutes, not 10, because
-# GitHub runs schedules late under load. The window keeps usage at ~590 of
-# Render's 750 free hours a month.
+# Manual fallback. The scheduled pings moved to cron-job.org because GitHub
+# dropped most scheduled runs (docs/postmortems/0001-scheduler-dropped-runs.md).
 on:
-  schedule:
-    - cron: "*/5 4-22 * * *"   # 04:00-22:59 UTC = 06:00-00:59 Cairo
   workflow_dispatch:
 
 permissions: {}

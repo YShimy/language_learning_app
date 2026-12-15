@@ -78,6 +78,7 @@ def create_app(settings: Settings) -> FastAPI:
         # OAuth discovery probes get a plain 404 ("no OAuth here") instead of
         # a 401, which would tell Claude to start an OAuth flow.
         open_prefixes=("/.well-known/",),
+        scoped_keys={("POST", "/api/push/send-reminders"): [settings.cron_api_key or ""]},
     )
     # CORS outside auth, so browser preflights (which never carry the key)
     # are answered, and a 401 still has CORS headers the browser can read.

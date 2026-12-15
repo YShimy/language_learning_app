@@ -7,12 +7,14 @@ import pytest
 
 API_KEY = "test-key-" + "x" * 32
 CONNECTOR_KEY = "connector-key-" + "y" * 32
+CRON_KEY = "cron-key-" + "z" * 32
 os.environ["DATABASE_URL"] = os.environ.get(
     "TEST_DATABASE_URL", "postgresql://postgres@localhost:5432/deutsch_test"
 )
 os.environ["API_KEY"] = API_KEY
 os.environ["CORS_ORIGINS"] = "https://app.example"
 os.environ["CONNECTOR_API_KEY"] = CONNECTOR_KEY
+os.environ["CRON_API_KEY"] = CRON_KEY
 os.environ["PUBLIC_HOST"] = "testserver"  # TestClient's Host header
 os.environ["VAPID_SUBJECT"] = "mailto:test@example.com"
 

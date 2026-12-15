@@ -12,7 +12,7 @@ The app itself is small on purpose. The engineering focus is on how it is built,
 - Schedules every word and mistake with SM-2 and serves the cards due now.
 - Records each grade in a review log, so the algorithm can be replaced (FSRS) and progress measured later.
 - Lets Claude read due reviews and save each session's words and mistakes through an MCP connector, so nothing is copy-pasted.
-- Reads the German aloud and checks a spoken answer, using the browser's own speech APIs (no paid service).
+- Reads the German aloud with the browser's own speech synthesis (no paid service). Speaking practice was removed: it does not work reliably on iPhone.
 - Sends one push reminder a day at a chosen local time, skipped if you've already reviewed that day.
 - Keeps everything behind an API key: deny by default, with only the health probes open.
 
@@ -55,9 +55,9 @@ FEHLER
 
 A Vite PWA in plain TypeScript (no framework), saved to the iPhone home screen. Four screens: **Review** (English or wrong sentence on the front, tap to reveal, grade Again / Hard / Good / Easy = SM-2 grades 1 / 3 / 4 / 5), **Import** (paste a lesson report), **Words** (searchable, der/die/das coloured), **Settings** (API URL and key, stored only on the device).
 
-On a review card, **🎤 Say it** records your answer in German (Web Speech API, `de-DE`) and marks it ✓ or ✗ against the expected answer before revealing it, and **🔊 Listen** reads the German aloud (speech synthesis). Both buttons only appear where the browser supports them. Recognition guesses the words you meant, so it can hide pronunciation slips: it checks recall, not accent.
+On a review card, **🔊 Listen** reads the German aloud (speech synthesis) where the browser supports it.
 
-**Daily reminder:** Settings → Daily reminder subscribes the device to Web Push (VAPID) with its time zone and chosen hour. The hourly [`reminder` workflow](.github/workflows/reminder.yml) calls `POST /api/push/send-reminders`, which sends at most one push per local day, after the chosen hour, and only if nothing was reviewed that day. Expired subscriptions (404/410 from the push service) are deleted. On iPhone, push only works once the app is added to the Home Screen (iOS 16.4+).
+**Daily reminder:** Settings → Daily reminder subscribes the device to Web Push (VAPID) with its time zone and chosen hour. A cron-job.org job (every 15 min, with a key that works on this one endpoint only; the GitHub schedule was dropped, see [post-mortem 0001](docs/postmortems/0001-scheduler-dropped-runs.md)) calls `POST /api/push/send-reminders`, which sends at most one push per local day, after the chosen hour, and only if nothing was reviewed that day. Expired subscriptions (404/410 from the push service) are deleted. On iPhone, push only works once the app is added to the Home Screen (iOS 16.4+).
 
 The service worker caches the app shell only, never API responses, so the due list is always fresh. If a request takes more than 3 seconds the app shows "Waking the server" instead of looking frozen, because a free host can sleep.
 

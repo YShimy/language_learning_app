@@ -28,7 +28,6 @@ export function render(root: HTMLElement, ...children: Child[]) {
 
 // Stroke icons, drawn in currentColor. Decorative: the button text says what it does.
 const ICONS = {
-  mic: ["M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0z", "M5 11a7 7 0 0 0 14 0", "M12 18v3"],
   speaker: ["M4 9h4l5-4v14l-5-4H4z", "M16 9a4 4 0 0 1 0 6", "M19 6a8 8 0 0 1 0 12"],
   search: ["M18 11a7 7 0 1 1-14 0 7 7 0 0 1 14 0z", "m20 20-4-4"],
   refresh: ["M3 12a9 9 0 0 1 15-6.7L21 8", "M21 3v5h-5"],
