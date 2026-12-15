@@ -15,7 +15,7 @@ from pydantic import Field
 from sqlalchemy.orm import Session, sessionmaker
 from starlette.applications import Starlette
 
-from app import grammar, service
+from app import grammar, service, units
 from app.db import get_engine
 from app.importer import apply_import
 from app.schemas import (
@@ -26,6 +26,8 @@ from app.schemas import (
     ImportResult,
     MistakeIn,
     ReviewCard,
+    UnitIn,
+    UnitSummary,
     WordIn,
 )
 
@@ -36,6 +38,9 @@ mcp = MCPServer(
         "and quiz the learner on its due items first. At the end, call save_session once "
         "with every new word (article, plural, English translation) and every mistake "
         "(learner's version, correct version, one-line rule). "
+        "To prepare a lesson's NEW words for the learner to study in the app instead of "
+        "teaching them in chat, call save_unit (position = lesson number); get_today_plan "
+        "reports which units the learner has since learned in the app. "
         "To write a grammar chapter for the learner's grammar book, call "
         "list_grammar_chapters first, then save_grammar_chapter; give a mistake's "
         "`chapter` slug in save_session to link it to its chapter. "
@@ -66,6 +71,11 @@ def get_today_plan() -> dict:
             "logged_mistakes": stats.mistakes,
             "reviews_done_today": sum(d["reviews"] for d in today),
             "due_items": [c.model_dump() for c in due],
+            "units_waiting": [u.model_dump() for u in units.list_units(db) if not u.learned],
+            "units_learned_in_app": [
+                {"position": u.position, "title": u.title, "learned_at": u.learned_at.isoformat()}
+                for u in units.learned_in_app(db)
+            ],
             "frequent_mistakes": [
                 {"wrong": m.wrong, "correct": m.correct, "rule": m.rule, "times": m.times_seen}
                 for m in weak
@@ -108,6 +118,19 @@ def save_grammar_chapter(chapter: ChapterIn) -> ChapterSaved:
     learner's course has already taught."""
     with _db() as db:
         return grammar.save_chapter(db, chapter)
+
+
+@mcp.tool()
+def save_unit(unit: UnitIn) -> UnitSummary:
+    """Stage a lesson's new words so the learner can study them in the app.
+    The words are NOT added to the review pool until the learner learns the
+    unit there, so do not also list them in save_session. Saving the same
+    position again replaces its words, unless the unit was already learned."""
+    with _db() as db:
+        try:
+            return units.save_unit(db, unit)
+        except units.UnitLearnedError as err:
+            raise ValueError(str(err)) from err
 
 
 @mcp.tool()

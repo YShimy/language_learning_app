@@ -419,3 +419,31 @@ class ChapterSaved(BaseModel):
     created: bool
     blocks: int
     linked_mistakes: int
+
+
+class UnitIn(BaseModel):
+    position: int = Field(ge=1, le=200)
+    title: str = Field(min_length=1, max_length=200)
+    chapter: str | None = Field(default=None, max_length=80)  # slug of the unit's grammar chapter
+    words: list[WordIn] = Field(min_length=1, max_length=60)
+
+
+class UnitSummary(BaseModel):
+    id: int
+    position: int
+    title: str
+    words: int
+    chapter: str | None
+    learned: bool
+    learned_via: str | None
+
+
+class UnitOut(UnitSummary):
+    topic: str
+    preview: list[WordIn]
+
+
+class UnitLearned(BaseModel):
+    topic: str
+    words_added: int
+    words_already_known: int

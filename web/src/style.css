@@ -469,3 +469,5 @@ textarea { font-size: 14px; line-height: 1.5; resize: vertical; }
 .gexample > div { flex: 1; }
 .chapter-link { display: inline-block; margin: 6px 0; font-weight: 700; color: var(--brand-text); }
 .empty-state { padding: 16px; border-radius: 16px; border: 1px dashed var(--glass-line); }
+
+.new-lesson { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
