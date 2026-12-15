@@ -141,6 +141,16 @@ class PushKeys(BaseModel):
     auth: str = Field(min_length=1, max_length=100)
 
 
+def check_timezone(tz: str) -> str:
+    from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+    try:
+        ZoneInfo(tz)
+    except (ZoneInfoNotFoundError, ValueError) as exc:
+        raise ValueError(f"unknown time zone {tz!r}") from exc
+    return tz
+
+
 class PushSubscriptionIn(BaseModel):
     """The browser's PushSubscription.toJSON(), plus the reminder settings."""
 
@@ -149,16 +159,7 @@ class PushSubscriptionIn(BaseModel):
     timezone: str = Field(min_length=1, max_length=64)
     reminder_hour: int = Field(ge=0, le=23)
 
-    @field_validator("timezone")
-    @classmethod
-    def known_timezone(cls, tz: str) -> str:
-        from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
-
-        try:
-            ZoneInfo(tz)
-        except (ZoneInfoNotFoundError, ValueError) as exc:
-            raise ValueError(f"unknown time zone {tz!r}") from exc
-        return tz
+    _known_timezone = field_validator("timezone")(check_timezone)
 
 
 class EndpointIn(BaseModel):
@@ -167,6 +168,7 @@ class EndpointIn(BaseModel):
 
 class ReminderRun(BaseModel):
     sent: int = 0
+    streak_sent: int = 0
     skipped_studied: int = 0
     not_yet: int = 0
     removed_expired: int = 0
@@ -235,6 +237,42 @@ class ResultsIn(BaseModel):
     results: list[ResultIn] = Field(max_length=200)
 
 
+class TodayOut(BaseModel):
+    done: int
+    goal: int
+    met: bool
+
+
+class WeekDay(BaseModel):
+    day: str
+    done: int
+    met: bool
+    frozen: bool
+
+
+class ProgressOut(BaseModel):
+    today: TodayOut
+    streak: int
+    best_streak: int
+    freezes: int
+    week: list[WeekDay]
+    timezone: str
+    streak_reminder_hour: int
+    due_now: int
+
+
+class SettingsIn(BaseModel):
+    daily_goal: int | None = Field(default=None, ge=1, le=500)
+    timezone: str | None = Field(default=None, max_length=64)
+    streak_reminder_hour: int | None = Field(default=None, ge=0, le=23)
+
+    @field_validator("timezone")
+    @classmethod
+    def known_timezone(cls, tz: str | None) -> str | None:
+        return None if tz is None else check_timezone(tz)
+
+
 class ResultsOut(BaseModel):
     graded: int
     missing: int
+    progress: ProgressOut

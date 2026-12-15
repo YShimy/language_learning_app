@@ -1,7 +1,7 @@
 // The practice session: a queue of exercises served by the API, answered here,
 // and graded back to the API one exercise at a time (first attempt only).
 
-import { api, type Exercise, type ExerciseResult, type ExerciseType, type ItemRef } from "./api";
+import { api, type Exercise, type ExerciseResult, type ExerciseType, type ItemRef, type Progress } from "./api";
 import { checkSentence, checkTyped, type Outcome } from "./check";
 import { h, icon, render, svg } from "./dom";
 import { canSpeak, speak } from "./speech";
@@ -294,7 +294,7 @@ export function ring(fraction: number) {
 
 type Entry = { ex: Exercise; retry: boolean };
 
-export async function sessionView(view: HTMLElement, onError: (e: unknown) => void, extra = false) {
+export async function sessionView(view: HTMLElement, onError: (e: unknown) => void, extra = false, onHome?: () => void) {
   render(view, h("p", { class: "muted center" }, "Loading…"));
   let data;
   try {
@@ -307,6 +307,7 @@ export async function sessionView(view: HTMLElement, onError: (e: unknown) => vo
   let done = 0;
   const tally = { correct: 0, near: 0, wrong: 0 };
   let unsent: ExerciseResult[] = [];
+  let latest: Progress | null = null;
 
   const head = () =>
     h(
@@ -321,7 +322,7 @@ export async function sessionView(view: HTMLElement, onError: (e: unknown) => vo
     const batch = unsent;
     unsent = [];
     try {
-      await api.results(batch);
+      latest = (await api.results(batch)).progress;
     } catch (err) {
       unsent = [...batch, ...unsent]; // keep it for the next try; never lose a grade
       throw err;
@@ -335,12 +336,22 @@ export async function sessionView(view: HTMLElement, onError: (e: unknown) => vo
       return onError(err);
     }
     const none = total === 0;
+    const goalLine = latest
+      ? latest.today.met
+        ? `Daily goal reached (${latest.today.done}/${latest.today.goal}). ${latest.streak}-day streak.`
+        : `${latest.today.goal - latest.today.done} more answers to reach today's goal (${latest.today.done}/${latest.today.goal}).`
+      : null;
     render(
       view,
       h("div", { class: "review-head" }, h("div", { class: "ring-wrap" }, ring(1), h("b", {}, "✓")), h("div", {}, h("h1", {}, none ? "Alles erledigt" : "Fertig!"), h("p", { class: "muted" }, none ? "Nothing due right now" : `${tally.correct + tally.near} right, ${tally.wrong} to practise`))),
-      h("div", { class: "result" }, h("p", {}, none ? "You're all caught up. You can still practise your shakiest words." : "Gut gemacht! Failed items come back tomorrow.")),
-      h("button", { class: "primary", onclick: () => sessionView(view, onError, true) }, "Keep going"),
-      h("button", { class: "secondary", onclick: () => sessionView(view, onError, false) }, icon("refresh"), "Check again"),
+      h(
+        "div",
+        { class: "result" },
+        h("p", {}, none ? "You're all caught up. You can still practise your shakiest words." : "Gut gemacht! Failed items come back tomorrow."),
+        goalLine ? h("p", { class: latest?.today.met ? "ok" : "muted" }, goalLine) : null,
+      ),
+      h("button", { class: "primary", onclick: () => sessionView(view, onError, true, onHome) }, "Keep going"),
+      onHome ? h("button", { class: "secondary", onclick: onHome }, "Home") : h("button", { class: "secondary", onclick: () => sessionView(view, onError, false) }, icon("refresh"), "Check again"),
     );
   };
 

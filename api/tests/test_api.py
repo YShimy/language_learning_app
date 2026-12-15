@@ -218,7 +218,9 @@ def test_session_results_grade_with_first_attempt_and_log_the_outcome(client):
             {"kind": "word", "id": 99999, "exercise_type": "choose_de_en", "outcome": "correct"},
         ]
     }  # fmt: skip
-    assert client.post("/api/session/results", json=batch).json() == {"graded": 1, "missing": 1}
+    out = client.post("/api/session/results", json=batch).json()
+    assert (out["graded"], out["missing"]) == (1, 1)
+    assert out["progress"]["today"]["done"] == 1
     with get_engine().connect() as conn:
         row = conn.execute(
             text("SELECT grade, exercise_type, outcome FROM review_log WHERE item_id = :i"),
@@ -234,3 +236,50 @@ def test_session_results_grade_with_first_attempt_and_log_the_outcome(client):
 def test_session_results_reject_unknown_outcomes(client):
     bad = {"results": [{"kind": "word", "id": 1, "exercise_type": "type_german", "outcome": "ok"}]}
     assert client.post("/api/session/results", json=bad).status_code == 422
+
+
+def _answer_all(client, words, outcome="correct"):
+    results = [
+        {"kind": "word", "id": w["id"], "exercise_type": "choose_de_en", "outcome": outcome}
+        for w in words
+    ]
+    return client.post("/api/session/results", json={"results": results}).json()
+
+
+def test_progress_starts_empty_and_goal_met_starts_a_streak(client):
+    words = _seed_words(client, 6)
+    client.put("/api/settings", json={"daily_goal": 5, "timezone": "Africa/Cairo"})
+    p = client.get("/api/progress").json()
+    assert (p["today"], p["streak"], p["timezone"]) == (
+        {"done": 0, "goal": 5, "met": False},
+        0,
+        "Africa/Cairo",
+    )
+
+    partway = _answer_all(client, words[:3])["progress"]
+    assert (partway["today"]["done"], partway["today"]["met"], partway["streak"]) == (3, False, 0)
+
+    done = _answer_all(client, words[3:])["progress"]
+    assert (done["today"]["done"], done["today"]["met"], done["streak"]) == (6, True, 1)
+    assert done["week"][-1]["met"] is True and len(done["week"]) == 7
+
+
+def test_changing_the_goal_rejudges_today_only(client):
+    words = _seed_words(client, 4)
+    client.put("/api/settings", json={"daily_goal": 10})
+    _answer_all(client, words)
+    assert client.get("/api/progress").json()["today"]["met"] is False
+    assert client.put("/api/settings", json={"daily_goal": 4}).json()["today"]["met"] is True
+    assert client.put("/api/settings", json={"daily_goal": 50}).json()["today"]["met"] is False
+
+
+def test_settings_validation(client):
+    assert client.put("/api/settings", json={"timezone": "Mars/Base"}).status_code == 422
+    assert client.put("/api/settings", json={"daily_goal": 0}).status_code == 422
+    assert client.put("/api/settings", json={"streak_reminder_hour": 24}).status_code == 422
+    assert (
+        client.put("/api/settings", json={"streak_reminder_hour": 20}).json()[
+            "streak_reminder_hour"
+        ]
+        == 20
+    )

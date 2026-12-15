@@ -18,7 +18,8 @@ Six features are live. Each is covered by automated tests, and all were checked 
 | Import | Paste a lesson report. Lines under `WORTSCHATZ` (`der Vater, die Väter = father \| example`) become words; lines under `FEHLER` (`wrong -> correct -> rule`) become mistakes. Re-importing never duplicates a word; a repeated mistake counts as made again and comes back right away. Unreadable lines are listed with the reason. | App, Import tab |
 | Word list | Vocabulary, searchable in German or English, with der, die and das in different colours. | App, Words tab |
 | Listen | 🔊 reads the German aloud with the device's built-in speech. (Speaking practice was removed: it didn't work on iPhone.) | Practice exercises |
-| Daily reminder | One push notification a day at a chosen hour, skipped on days already reviewed. On iPhone it works only once the app is on the Home Screen. | App, Settings |
+| Goal and streak | A daily goal you can change (5 to 100 answers), a streak, one automatic freeze earned every 7 days (max 2), and the last seven days on the home screen. | App, Üben tab |
+| Daily reminder | A push a day at a chosen hour while the goal is unmet, plus a "streak at risk" push at a second chosen hour (default 21:00). Skipped once the goal is met. On iPhone it works only once the app is on the Home Screen. | App, Settings |
 | Claude connector | Claude can get today's plan (due items and frequent mistakes), list due reviews, save a session's words and mistakes in one call, search vocabulary and check progress. The log stores no course level. | Claude, connector tools |
 
 Everything sits behind the keys: without one, the API answers 401.

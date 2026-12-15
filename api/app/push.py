@@ -14,63 +14,106 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from pywebpush import WebPushException, webpush
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app import service
+from app import progress, service
 from app.config import Settings
-from app.models import PushSubscription, ReviewLog
+from app.models import PushSubscription
 from app.schemas import ReminderRun
 
 log = logging.getLogger("api.push")
 
 
-def reviewed_since(db: Session, since: datetime) -> bool:
-    count = db.scalar(select(func.count()).where(ReviewLog.reviewed_at >= since))
-    return bool(count)
+def _deliver(db: Session, sub: PushSubscription, settings: Settings, send, payload: dict) -> str:
+    """Send one push. Returns "sent", "removed" (subscription is dead and deleted) or "failed"."""
+    try:
+        send(
+            subscription_info={
+                "endpoint": sub.endpoint,
+                "keys": {"p256dh": sub.p256dh, "auth": sub.auth},
+            },
+            data=json.dumps(payload),
+            vapid_private_key=settings.vapid_private_key,
+            vapid_claims={"sub": settings.vapid_subject},
+            ttl=int(timedelta(hours=12).total_seconds()),
+            timeout=10,
+        )
+    except WebPushException as exc:
+        status = exc.response.status_code if exc.response is not None else None
+        if status in (404, 410):
+            # The browser dropped this subscription; it will never work again.
+            db.delete(sub)
+            return "removed"
+        log.warning("push failed with status %s", status)
+        return "failed"
+    return "sent"
 
 
 def send_reminders(db: Session, settings: Settings, now: datetime, send=webpush) -> ReminderRun:
+    """Two reminders a day at most, each at most once per local day:
+
+    - the daily one, at the subscription's chosen hour, if today's goal is not met;
+    - "streak at risk", at the app's streak-reminder hour, if there is a streak
+      to lose and the goal is still not met (skipped when the daily one went out
+      in the same run, so one run never sends two).
+    """
     run = ReminderRun()
+    snap = progress.snapshot(db, now)
+    met, done, goal = snap["today"]["met"], snap["today"]["done"], snap["today"]["goal"]
+    streak, streak_hour = snap["streak"], snap["streak_reminder_hour"]
     due = service.stats(db).due_now
+    remaining = max(goal - done, 0)
+
     for sub in db.scalars(select(PushSubscription)).all():
         local = now.astimezone(ZoneInfo(sub.timezone))
         today = local.date()
+        sent_now = False
+
         if sub.last_sent_on == today or local.hour < sub.reminder_hour:
             run.not_yet += 1
-            continue
-        midnight = local.replace(hour=0, minute=0, second=0, microsecond=0)
-        if reviewed_since(db, midnight):
-            sub.last_sent_on = today  # studied: nothing more to send today
+        elif met:
+            sub.last_sent_on = today  # goal reached: nothing more to remind about today
             run.skipped_studied += 1
-            continue
-
-        body = f"{due} cards are due." if due else "Time for today's lesson."
-        payload = json.dumps({"title": "Zeit für Deutsch!", "body": body, "url": "/#/review"})
-        try:
-            send(
-                subscription_info={
-                    "endpoint": sub.endpoint,
-                    "keys": {"p256dh": sub.p256dh, "auth": sub.auth},
-                },
-                data=payload,
-                vapid_private_key=settings.vapid_private_key,
-                vapid_claims={"sub": settings.vapid_subject},
-                ttl=int(timedelta(hours=12).total_seconds()),
-                timeout=10,
+        else:
+            body = f"{due} due. {remaining} more answers to reach today's goal."
+            if not due:
+                body = f"{remaining} more answers to reach today's goal."
+            outcome = _deliver(
+                db,
+                sub,
+                settings,
+                send,
+                {"title": "Zeit für Deutsch!", "body": body, "url": "/#/review"},
             )
-        except WebPushException as exc:
-            status = exc.response.status_code if exc.response is not None else None
-            if status in (404, 410):
-                # The browser dropped this subscription; it will never work again.
-                db.delete(sub)
+            if outcome == "removed":
                 run.removed_expired += 1
-            else:
-                log.warning("push failed with status %s", status)
+                continue
+            if outcome == "failed":
                 run.failed += 1
-            continue
-        sub.last_sent_on = today
-        run.sent += 1
+                continue
+            sub.last_sent_on = today
+            run.sent += 1
+            sent_now = True
+
+        if sub.last_streak_sent_on != today and local.hour >= streak_hour:
+            if met or streak == 0:
+                sub.last_streak_sent_on = today  # nothing to protect, or already safe
+            elif not sent_now:
+                body = (
+                    f"Your {streak}-day streak ends tonight. {remaining} more answers to keep it."
+                )
+                outcome = _deliver(
+                    db, sub, settings, send,
+                    {"title": "Keep your streak!", "body": body, "url": "/#/review"},
+                )  # fmt: skip
+                if outcome == "removed":
+                    run.removed_expired += 1
+                elif outcome == "failed":
+                    run.failed += 1
+                else:
+                    sub.last_streak_sent_on = today
+                    run.streak_sent += 1
     db.commit()
     return run
 

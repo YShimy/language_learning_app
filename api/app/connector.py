@@ -106,7 +106,13 @@ def get_progress(days: Annotated[int, Field(ge=1, le=90)] = 7) -> dict:
     """Reviews per day and how many passed, for a weekly check-in."""
     with _db() as db:
         stats = service.stats(db)
+        goal = service.progress_snapshot(db)
         return {
+            "streak_days": goal["streak"],
+            "best_streak": goal["best_streak"],
+            "today_answers": goal["today"]["done"],
+            "daily_goal": goal["today"]["goal"],
+            "goal_met_today": goal["today"]["met"],
             "known_words": stats.words,
             "logged_mistakes": stats.mistakes,
             "due_now": stats.due_now,

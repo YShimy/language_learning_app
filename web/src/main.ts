@@ -1,7 +1,7 @@
 import "./style.css";
 import { ApiError, api, config, setSlowHandler } from "./api";
 import { h, icon, render } from "./dom";
-import { sessionView } from "./session";
+import { homeView } from "./home";
 
 const view = document.getElementById("view")!;
 
@@ -20,7 +20,7 @@ function showError(err: unknown) {
 // --- Review ------------------------------------------------------------------
 
 function reviewView() {
-  void sessionView(view, showError);
+  void homeView(view, showError);
 }
 
 // --- Import ------------------------------------------------------------------
@@ -193,7 +193,23 @@ function reminderSection() {
     toggle.setAttribute("aria-checked", String(on));
     hourField.hidden = !on;
   };
-  const hourField = h("label", { class: "field", hidden: "" }, "Remind me at", hour);
+  const streakHour = h("select", {});
+  for (let i = 0; i < 24; i++) streakHour.append(h("option", { value: String(i) }, `${String(i).padStart(2, "0")}:00`));
+  streakHour.value = localStorage.getItem("deutsch.streakHour") ?? "21";
+  streakHour.addEventListener("change", async () => {
+    try {
+      await api.setSettings({ streak_reminder_hour: Number(streakHour.value) });
+      localStorage.setItem("deutsch.streakHour", streakHour.value);
+    } catch (err) {
+      render(out, h("span", { class: "error" }, err instanceof Error ? err.message : String(err)));
+    }
+  });
+  const hourField = h(
+    "div",
+    { class: "group-inner", hidden: "" },
+    h("label", { class: "field" }, "Remind me at", hour),
+    h("label", { class: "field" }, "Warn me if my streak is at risk at", streakHour),
+  );
   toggle.addEventListener("click", async () => {
     const turningOn = !toggle.classList.contains("on");
     setOn(turningOn);

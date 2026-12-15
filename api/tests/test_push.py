@@ -1,3 +1,4 @@
+import json
 from datetime import UTC, date, datetime
 
 import pytest
@@ -8,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.db import get_engine
-from app.models import PushSubscription, ReviewLog
+from app.models import AppSettings, DailyActivity, PushSubscription
 from app.push import send_reminders
 
 SUB = {
@@ -61,22 +62,62 @@ def test_sends_once_per_local_day_after_the_hour(db):
     assert send.calls[0]["subscription_info"]["endpoint"] == SUB["endpoint"]
 
 
-def test_skips_when_already_studied_today(db):
-    db.add(
-        ReviewLog(
-            item_kind="word",
-            item_id=1,
-            grade=4,
-            interval_before=0,
-            interval_after=1,
-            reviewed_at=datetime(2026, 12, 14, 8, 0, tzinfo=UTC),
-        )
-    )
+def test_skips_when_todays_goal_is_met(db):
+    db.add(DailyActivity(day=date(2026, 12, 14), exercises_done=20, goal=20, goal_met=True))
     db.commit()
     send = FakeSend()
     run = send_reminders(db, get_settings(), AFTER, send)
     assert (run.sent, run.skipped_studied, len(send.calls)) == (0, 1, 0)
     assert db.scalar(select(PushSubscription)).last_sent_on == date(2026, 12, 14)
+
+
+def test_some_practice_below_the_goal_still_gets_the_reminder(db):
+    db.add(DailyActivity(day=date(2026, 12, 14), exercises_done=5, goal=20, goal_met=False))
+    db.commit()
+    send = FakeSend()
+    assert send_reminders(db, get_settings(), AFTER, send).sent == 1
+    assert "15 more" in json.loads(send.calls[0]["data"])["body"]
+
+
+def _streak_of_three(db):
+    for d in (11, 12, 13):
+        db.add(DailyActivity(day=date(2026, 12, d), exercises_done=20, goal=20, goal_met=True))
+    db.commit()
+
+
+LATE = datetime(2026, 12, 14, 19, 30, tzinfo=UTC)  # 21:30 in Cairo, past the 21:00 streak hour
+
+
+def test_streak_at_risk_goes_out_once_after_the_daily_reminder(db):
+    _streak_of_three(db)
+    db.add(AppSettings(id=1, daily_goal=20, timezone="Africa/Cairo", streak_reminder_hour=21))
+    db.commit()
+    send = FakeSend()
+    first = send_reminders(db, get_settings(), AFTER, send)  # 19:30: daily only
+    assert (first.sent, first.streak_sent) == (1, 0)
+    second = send_reminders(db, get_settings(), LATE, send)  # 21:30: streak warning
+    assert (second.sent, second.streak_sent) == (0, 1)
+    assert "3-day streak" in json.loads(send.calls[1]["data"])["body"]
+    third = send_reminders(db, get_settings(), LATE, send)
+    assert (third.sent, third.streak_sent, len(send.calls)) == (0, 0, 2)
+
+
+def test_no_streak_warning_when_the_goal_is_met_or_there_is_no_streak(db):
+    db.add(AppSettings(id=1, daily_goal=20, timezone="Africa/Cairo", streak_reminder_hour=21))
+    db.commit()
+    send = FakeSend()
+    # No streak: the daily reminder goes, the streak warning does not.
+    run = send_reminders(db, get_settings(), LATE, send)
+    assert (run.sent, run.streak_sent) == (1, 0)
+
+
+def test_one_run_never_sends_both_reminders(db):
+    _streak_of_three(db)
+    db.add(AppSettings(id=1, daily_goal=20, timezone="Africa/Cairo", streak_reminder_hour=19))
+    db.commit()
+    send = FakeSend()
+    run = send_reminders(db, get_settings(), AFTER, send)
+    assert (run.sent, run.streak_sent, len(send.calls)) == (1, 0, 1)
 
 
 def test_removes_expired_subscriptions(db):

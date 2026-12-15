@@ -34,6 +34,16 @@ export type ExerciseResult = ItemRef & {
   outcome: "correct" | "near" | "wrong";
   production: boolean;
 };
+export type Progress = {
+  today: { done: number; goal: number; met: boolean };
+  streak: number;
+  best_streak: number;
+  freezes: number;
+  week: { day: string; done: number; met: boolean; frozen: boolean }[];
+  timezone: string;
+  streak_reminder_hour: number;
+  due_now: number;
+};
 export type Stats = { due_now: number; words: number; mistakes: number };
 export type ImportResult = {
   words_created: number;
@@ -114,7 +124,11 @@ export const api = {
   stats: () => request<Stats>("/api/stats"),
   due: (limit = 20) => request<Card[]>(`/api/reviews/due?limit=${limit}`),
   session: (extra = false, limit = 20) => request<SessionData>(`/api/session?limit=${limit}&extra=${extra}`),
-  results: (results: ExerciseResult[]) => request<{ graded: number; missing: number }>("/api/session/results", json({ results })),
+  results: (results: ExerciseResult[]) =>
+    request<{ graded: number; missing: number; progress: Progress }>("/api/session/results", json({ results })),
+  progress: () => request<Progress>("/api/progress"),
+  setSettings: (s: { daily_goal?: number; timezone?: string; streak_reminder_hour?: number }) =>
+    request<Progress>("/api/settings", { ...json(s), method: "PUT" }),
   grade: (card: Card, grade: number) => request(`/api/reviews/${card.kind}/${card.id}`, json({ grade })),
   importText: (text: string) =>
     request<ImportResult>("/api/import/text", {
