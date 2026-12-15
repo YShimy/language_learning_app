@@ -3,12 +3,12 @@
 
 const LANG = "de-DE";
 
-export function speak(text: string) {
+export function speak(text: string, rate = 0.9) {
   if (!("speechSynthesis" in window)) return;
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
   u.lang = LANG;
-  u.rate = 0.9;
+  u.rate = rate;
   const voice = speechSynthesis.getVoices().find((v) => v.lang.startsWith("de"));
   if (voice) u.voice = voice;
   speechSynthesis.speak(u);

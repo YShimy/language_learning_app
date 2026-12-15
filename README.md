@@ -36,6 +36,8 @@ A request passes CORS (outermost, so browser preflights get answered without the
 |---|---|
 | `GET /api/reviews/due?limit=20` | Cards due now, words and mistakes mixed, oldest first |
 | `POST /api/reviews/{word\|mistake}/{id}` | Body `{"grade": 0-5}`. Applies SM-2 and logs the review |
+| `GET /api/session?limit=20&extra=false` | A mixed exercise session for the web app (answers included: single user) |
+| `POST /api/session/results` | First-attempt results per item; maps to SM-2 grades and logs exercise type and outcome |
 | `POST /api/import` | JSON: `{"words": [...], "mistakes": [...]}` |
 | `POST /api/push/subscribe`, `/unsubscribe`, `/send-reminders` | Web Push reminder (see below) |
 | `POST /api/import/text` | `text/plain` lesson summary (format below). Unparseable lines come back in `skipped` |
@@ -53,9 +55,9 @@ FEHLER
 
 ### Web app (`web/`)
 
-A Vite PWA in plain TypeScript (no framework), saved to the iPhone home screen. Four screens: **Review** (English or wrong sentence on the front, tap to reveal, grade Again / Hard / Good / Easy = SM-2 grades 1 / 3 / 4 / 5), **Import** (paste a lesson report), **Words** (searchable, der/die/das coloured), **Settings** (API URL and key, stored only on the device).
+A Vite PWA in plain TypeScript (no framework), saved to the iPhone home screen. Four screens: **Üben** (practice session), **Import** (paste a lesson report), **Words** (searchable, der/die/das coloured), **Settings** (API URL and key, stored only on the device).
 
-On a review card, **🔊 Listen** reads the German aloud (speech synthesis) where the browser supports it.
+**Practice session:** the API builds a mixed set of exercises from what is due (`GET /api/session`): multiple choice both ways, listen-and-choose, listen-and-type, der/die/das, fill the gap (choose or type), type the German, put the sentence in order, match pairs, and for your mistakes "which sentence is correct" and "fix it". New words get recognition exercises; as an item is answered correctly the exercises move to typing and sentence building. The app checks your answer: small typos and missing umlauts pass but the difference is shown; a wrong or missing article always fails; "I was right" overrides. The first attempt at each item becomes its SM-2 grade (wrong 1, typo 3, recognised 4, produced from memory 5) through `POST /api/session/results`; a wrong answer is asked again once at the end of the session without being graded twice. "Keep going" serves your shakiest items when nothing is due. 🔊 reads German aloud (speech synthesis); there is no speaking practice.
 
 **Daily reminder:** Settings → Daily reminder subscribes the device to Web Push (VAPID) with its time zone and chosen hour. A cron-job.org job (every 15 min, with a key that works on this one endpoint only; the GitHub schedule was dropped, see [post-mortem 0001](docs/postmortems/0001-scheduler-dropped-runs.md)) calls `POST /api/push/send-reminders`, which sends at most one push per local day, after the chosen hour, and only if nothing was reviewed that day. Expired subscriptions (404/410 from the push service) are deleted. On iPhone, push only works once the app is added to the Home Screen (iOS 16.4+).
 

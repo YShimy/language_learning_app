@@ -180,3 +180,57 @@ def test_reimporting_the_examples_file_keeps_review_schedules(client):
     assert (result["words_created"], result["words_updated"]) == (0, len(extra["words"]))
     assert schedule() == before
     assert all(w["example_translation"] for w in client.get("/api/words?limit=1000").json())
+
+
+def _seed_words(client, n=8):
+    words = [
+        {"lemma": f"Wort{i}", "article": "der", "translation": f"word{i}", "pos": "noun"}
+        for i in range(n)
+    ]
+    client.post("/api/import", json={"words": words})
+    return client.get("/api/words").json()
+
+
+def test_session_serves_due_items_and_extra_practice(client):
+    _seed_words(client, 8)
+    session = client.get("/api/session?limit=20").json()
+    assert session["due_total"] == 8
+    graded = [i["id"] for e in session["exercises"] for i in e["items"]]
+    assert sorted(graded) == sorted(set(graded)) and len(graded) == 8
+
+    # Nothing due -> empty, unless asked to keep going.
+    for e in session["exercises"]:
+        for item in e["items"]:
+            client.post(f"/api/reviews/word/{item['id']}", json={"grade": 5})
+    assert client.get("/api/session").json()["exercises"] == []
+    assert len(client.get("/api/session?extra=true&limit=3").json()["exercises"]) == 3
+
+
+def test_session_results_grade_with_first_attempt_and_log_the_outcome(client):
+    word = _seed_words(client, 2)[0]
+    batch = {
+        "results": [
+            {"kind": "word", "id": word["id"], "exercise_type": "type_german",
+             "outcome": "wrong", "production": True},
+            # Same item again in the same request: ignored.
+            {"kind": "word", "id": word["id"], "exercise_type": "type_german",
+             "outcome": "correct", "production": True},
+            {"kind": "word", "id": 99999, "exercise_type": "choose_de_en", "outcome": "correct"},
+        ]
+    }  # fmt: skip
+    assert client.post("/api/session/results", json=batch).json() == {"graded": 1, "missing": 1}
+    with get_engine().connect() as conn:
+        row = conn.execute(
+            text("SELECT grade, exercise_type, outcome FROM review_log WHERE item_id = :i"),
+            {"i": word["id"]},
+        ).one()
+        due = conn.execute(
+            text("SELECT interval_days, repetitions FROM words WHERE id = :i"), {"i": word["id"]}
+        ).one()
+    assert tuple(row) == (1, "type_german", "wrong")
+    assert tuple(due) == (1, 0)  # failed: back tomorrow, repetitions reset
+
+
+def test_session_results_reject_unknown_outcomes(client):
+    bad = {"results": [{"kind": "word", "id": 1, "exercise_type": "type_german", "outcome": "ok"}]}
+    assert client.post("/api/session/results", json=bad).status_code == 422

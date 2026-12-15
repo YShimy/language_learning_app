@@ -10,6 +10,30 @@ export type Word = {
   translation: string;
   example: string | null;
 };
+export type ItemRef = { kind: "word" | "mistake"; id: number };
+export type ExerciseType =
+  | "choose_de_en" | "choose_en_de" | "listen_choose" | "listen_type" | "pick_article"
+  | "fill_choose" | "fill_type" | "type_german" | "reorder" | "match_pairs" | "fix_choose" | "fix_type";
+export type Exercise = {
+  type: ExerciseType;
+  items: ItemRef[];
+  production: boolean;
+  prompt: string;
+  audio: string | null;
+  options: string[];
+  answer: string;
+  accept: string[];
+  pairs: { item: ItemRef; left: string; right: string }[];
+  tiles: string[];
+  hint: string | null;
+  explanation: string | null;
+};
+export type SessionData = { exercises: Exercise[]; due_total: number };
+export type ExerciseResult = ItemRef & {
+  exercise_type: ExerciseType;
+  outcome: "correct" | "near" | "wrong";
+  production: boolean;
+};
 export type Stats = { due_now: number; words: number; mistakes: number };
 export type ImportResult = {
   words_created: number;
@@ -89,6 +113,8 @@ const json = (body: unknown): RequestInit => ({
 export const api = {
   stats: () => request<Stats>("/api/stats"),
   due: (limit = 20) => request<Card[]>(`/api/reviews/due?limit=${limit}`),
+  session: (extra = false, limit = 20) => request<SessionData>(`/api/session?limit=${limit}&extra=${extra}`),
+  results: (results: ExerciseResult[]) => request<{ graded: number; missing: number }>("/api/session/results", json({ results })),
   grade: (card: Card, grade: number) => request(`/api/reviews/${card.kind}/${card.id}`, json({ grade })),
   importText: (text: string) =>
     request<ImportResult>("/api/import/text", {

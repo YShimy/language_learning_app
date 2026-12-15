@@ -5,8 +5,9 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import Integer, cast, func, select
 from sqlalchemy.orm import Session
 
+from app import srs
 from app.models import Mistake, ReviewLog, Word
-from app.schemas import ReviewCard, Stats
+from app.schemas import ItemKind, ReviewCard, Stats
 
 
 def now() -> datetime:
@@ -24,6 +25,49 @@ def word_card(w: Word) -> ReviewCard:
 
 def mistake_card(m: Mistake) -> ReviewCard:
     return ReviewCard(kind="mistake", id=m.id, front=m.wrong, back=m.correct, note=m.rule)
+
+
+MODELS: dict[str, type[Word] | type[Mistake]] = {"word": Word, "mistake": Mistake}
+
+
+def apply_grade(
+    db: Session,
+    kind: ItemKind,
+    item: Word | Mistake,
+    grade: int,
+    exercise_type: str | None = None,
+    outcome: str | None = None,
+) -> None:
+    """Move an item's SM-2 schedule by one answer and log it. The caller commits."""
+    before = srs.SrsState(item.ease, item.interval_days, item.repetitions)
+    after = srs.review(before, grade)
+    item.ease, item.interval_days, item.repetitions = (
+        after.ease,
+        after.interval_days,
+        after.repetitions,
+    )
+    item.due_at = srs.next_due(now(), after)
+    db.add(
+        ReviewLog(
+            item_kind=kind,
+            item_id=item.id,
+            grade=grade,
+            interval_before=before.interval_days,
+            interval_after=after.interval_days,
+            exercise_type=exercise_type,
+            outcome=outcome,
+        )
+    )
+
+
+def practice_items(db: Session, limit: int) -> tuple[list[Word], list[Mistake]]:
+    """Extra practice when nothing is due: the shakiest items first (lowest
+    ease, then fewest successful repetitions), soonest-due as the tiebreak."""
+    order = (Word.ease.asc(), Word.repetitions.asc(), Word.due_at.asc())
+    words = list(db.scalars(select(Word).order_by(*order).limit(limit)))
+    morder = (Mistake.ease.asc(), Mistake.repetitions.asc(), Mistake.due_at.asc())
+    mistakes = list(db.scalars(select(Mistake).order_by(*morder).limit(max(1, limit // 4))))
+    return words, mistakes
 
 
 def due_cards(db: Session, limit: int) -> list[ReviewCard]:

@@ -14,7 +14,7 @@ Six features are live. Each is covered by automated tests, and all were checked 
 
 | Feature | What it does | Where |
 |---|---|---|
-| Review | Shows the cards due today, one at a time. Words: English on the front, so you produce the German with its article. Mistakes: the wrong sentence on the front, the correction and rule on the back. Grade Again, Hard, Good or Easy, and SM-2 picks the next date. | App, Review tab |
+| Practice | A mixed session of exercises for what is due: multiple choice, listening, der/die/das, fill the gap, typing, sentence building, matching, and fixing your own mistakes. The app checks answers (typos and missing umlauts pass but are shown; wrong articles fail) and turns the first attempt into the SM-2 grade. Wrong answers repeat once at the end. "Keep going" practises your shakiest items. | App, Üben tab |
 | Import | Paste a lesson report. Lines under `WORTSCHATZ` (`der Vater, die Väter = father \| example`) become words; lines under `FEHLER` (`wrong -> correct -> rule`) become mistakes. Re-importing never duplicates a word; a repeated mistake counts as made again and comes back right away. Unreadable lines are listed with the reason. | App, Import tab |
 | Word list | Vocabulary, searchable in German or English, with der, die and das in different colours. | App, Words tab |
 | Listen | 🔊 reads the German aloud with the device's built-in speech. (Speaking practice was removed: it didn't work on iPhone.) | Review cards |

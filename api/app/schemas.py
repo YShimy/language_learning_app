@@ -171,3 +171,70 @@ class ReminderRun(BaseModel):
     not_yet: int = 0
     removed_expired: int = 0
     failed: int = 0
+
+
+# --- Exercise sessions --------------------------------------------------------
+
+ExerciseType = Literal[
+    "choose_de_en",  # German shown, pick the English
+    "choose_en_de",  # English shown, pick the German
+    "listen_choose",  # hear the German, pick the English
+    "listen_type",  # hear the German, type it
+    "pick_article",  # der / die / das
+    "fill_choose",  # sentence with a gap, pick the word
+    "fill_type",  # sentence with a gap, type the word
+    "type_german",  # English shown, type the German
+    "reorder",  # tap the words of a sentence into order
+    "match_pairs",  # match German to English
+    "fix_choose",  # which of two sentences is correct
+    "fix_type",  # type the corrected sentence
+]
+Outcome = Literal["correct", "near", "wrong"]
+
+
+class ItemRef(BaseModel):
+    kind: ItemKind
+    id: int
+
+
+class Pair(BaseModel):
+    item: ItemRef
+    left: str  # German
+    right: str  # English
+
+
+class Exercise(BaseModel):
+    type: ExerciseType
+    items: list[ItemRef]  # everything this exercise grades (several for match_pairs)
+    production: bool  # typed or built, not just recognised: counts as a stronger answer
+    prompt: str
+    audio: str | None = None  # German text to read aloud
+    options: list[str] = Field(default_factory=list)
+    answer: str = ""  # the correct option, or the expected typed text
+    accept: list[str] = Field(default_factory=list)  # other accepted typed answers
+    pairs: list[Pair] = Field(default_factory=list)
+    tiles: list[str] = Field(default_factory=list)
+    hint: str | None = None
+    explanation: str | None = None
+
+
+class SessionOut(BaseModel):
+    exercises: list[Exercise]
+    due_total: int  # cards due now, including ones beyond this session's limit
+
+
+class ResultIn(BaseModel):
+    kind: ItemKind
+    id: int
+    exercise_type: ExerciseType
+    outcome: Outcome  # from the FIRST attempt at this item in the session
+    production: bool = False
+
+
+class ResultsIn(BaseModel):
+    results: list[ResultIn] = Field(max_length=200)
+
+
+class ResultsOut(BaseModel):
+    graded: int
+    missing: int
