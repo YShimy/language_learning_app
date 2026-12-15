@@ -165,3 +165,28 @@ class GrammarChapter(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+
+
+class Unit(Base):
+    """A lesson's worth of new words, staged until the learner learns it."""
+
+    __tablename__ = "units"
+    __table_args__ = (
+        CheckConstraint("learned_via IN ('app', 'claude')", name="learned_via_valid"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    position: Mapped[int] = mapped_column(Integer, unique=True)
+    title: Mapped[str] = mapped_column(String(200))
+    chapter_slug: Mapped[str | None] = mapped_column(String(80))
+    learned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    learned_via: Mapped[str | None] = mapped_column(String(16))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class UnitWord(Base):
+    __tablename__ = "unit_words"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    unit_id: Mapped[int] = mapped_column(ForeignKey("units.id", ondelete="CASCADE"), index=True)
+    payload: Mapped[dict] = mapped_column(JSONB)

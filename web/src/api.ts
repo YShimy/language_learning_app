@@ -70,6 +70,9 @@ export type Chapter = {
   blocks: Block[];
   mistakes: { id: number; wrong: string; correct: string; rule: string | null; times_seen: number }[];
 };
+export type UnitSummary = { id: number; position: number; title: string; words: number; chapter: string | null; learned: boolean; learned_via: string | null };
+export type UnitWord = { article: string | null; lemma: string; plural: string | null; translation: string; example: string | null; example_translation: string | null };
+export type Unit = UnitSummary & { topic: string; preview: UnitWord[] };
 export type Stats = { due_now: number; words: number; mistakes: number };
 export type ImportResult = {
   words_created: number;
@@ -153,6 +156,9 @@ export const api = {
     request<SessionData>(
       `/api/session?limit=${limit}&extra=${extra}${topic ? `&topic=${encodeURIComponent(topic)}` : ""}${chapter ? `&chapter=${encodeURIComponent(chapter)}` : ""}`,
     ),
+  units: () => request<UnitSummary[]>("/api/units"),
+  unit: (id: number) => request<Unit>(`/api/units/${id}`),
+  learnUnit: (id: number) => request<{ topic: string; words_added: number; words_already_known: number }>(`/api/units/${id}/learn`, { method: "POST" }),
   grammar: () => request<ChapterSummary[]>("/api/grammar"),
   chapter: (slug: string) => request<Chapter>(`/api/grammar/${encodeURIComponent(slug)}`),
   results: (results: ExerciseResult[]) =>

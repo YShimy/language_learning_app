@@ -5,7 +5,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app import exercises, grammar, push, service
+from app import exercises, grammar, push, service, units
 from app import progress as goal
 from app.config import Settings, get_settings
 from app.db import get_session
@@ -33,6 +33,10 @@ from app.schemas import (
     SettingsIn,
     StarIn,
     Stats,
+    UnitIn,
+    UnitLearned,
+    UnitOut,
+    UnitSummary,
     VocabOut,
 )
 
@@ -242,3 +246,32 @@ def put_grammar(slug: str, body: ChapterIn, db: DbSession):
     if body.slug != slug:
         raise HTTPException(422, "Slug in the URL and in the body must match")
     return grammar.save_chapter(db, body)
+
+
+@router.get("/units", response_model=list[UnitSummary])
+def list_units(db: DbSession):
+    return units.list_units(db)
+
+
+@router.get("/units/{unit_id}", response_model=UnitOut)
+def get_unit(unit_id: int, db: DbSession):
+    unit = units.get_unit(db, unit_id)
+    if unit is None:
+        raise HTTPException(404, "No such unit")
+    return unit
+
+
+@router.put("/units", response_model=UnitSummary)
+def put_unit(body: UnitIn, db: DbSession):
+    try:
+        return units.save_unit(db, body)
+    except units.UnitLearnedError as err:
+        raise HTTPException(409, str(err)) from err
+
+
+@router.post("/units/{unit_id}/learn", response_model=UnitLearned)
+def learn_unit(unit_id: int, db: DbSession):
+    done = units.learn_unit(db, unit_id)
+    if done is None:
+        raise HTTPException(404, "No such unit")
+    return done

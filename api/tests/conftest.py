@@ -61,7 +61,8 @@ def clean_tables():
         conn.execute(
             text(
                 "TRUNCATE words, mistakes, review_log, push_subscriptions,"
-                " daily_activity, app_settings, grammar_chapters RESTART IDENTITY"
+                " daily_activity, app_settings, grammar_chapters, units, unit_words"
+                " RESTART IDENTITY"
             )
         )
 
