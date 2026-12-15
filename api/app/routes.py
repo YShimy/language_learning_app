@@ -1,14 +1,15 @@
+import random
 from typing import Annotated
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app import push, service, srs
+from app import exercises, push, service
 from app.config import Settings, get_settings
 from app.db import get_session
 from app.importer import apply_import, parse_text
-from app.models import Mistake, PushSubscription, ReviewLog, Word
+from app.models import Mistake, PushSubscription, Word
 from app.schemas import (
     EndpointIn,
     GradeIn,
@@ -19,14 +20,17 @@ from app.schemas import (
     MistakeOut,
     PushSubscriptionIn,
     ReminderRun,
+    ResultsIn,
+    ResultsOut,
     ReviewCard,
+    SessionOut,
     Stats,
     WordOut,
 )
 
 router = APIRouter(prefix="/api")
 DbSession = Annotated[Session, Depends(get_session)]
-MODELS: dict[str, type[Word] | type[Mistake]] = {"word": Word, "mistake": Mistake}
+MODELS = service.MODELS
 
 
 @router.get("/reviews/due", response_model=list[ReviewCard])
@@ -40,31 +44,66 @@ def grade_review(kind: ItemKind, item_id: int, body: GradeIn, db: DbSession):
     if item is None:
         raise HTTPException(404, f"{kind} {item_id} not found")
 
-    before = srs.SrsState(item.ease, item.interval_days, item.repetitions)
-    after = srs.review(before, body.grade)
-    item.ease, item.interval_days, item.repetitions = (
-        after.ease,
-        after.interval_days,
-        after.repetitions,
-    )
-    item.due_at = srs.next_due(service.now(), after)
-    db.add(
-        ReviewLog(
-            item_kind=kind,
-            item_id=item_id,
-            grade=body.grade,
-            interval_before=before.interval_days,
-            interval_after=after.interval_days,
-        )
-    )
+    service.apply_grade(db, kind, item, body.grade)
     db.commit()
     return GradeOut(
         kind=kind,
         id=item_id,
-        interval_days=after.interval_days,
-        ease=after.ease,
+        interval_days=item.interval_days,
+        ease=item.ease,
         due_at=item.due_at.isoformat(),
     )
+
+
+@router.get("/session", response_model=SessionOut)
+def session(
+    db: DbSession,
+    limit: int = Query(20, ge=1, le=50),
+    extra: bool = False,
+):
+    """A varied exercise session. ``extra=true`` serves the shakiest items even
+    when nothing is due ("keep going")."""
+    t = service.now()
+    due_total = service.stats(db).due_now
+    if extra:
+        words, mistakes = service.practice_items(db, limit)
+    else:
+        words = list(
+            db.scalars(select(Word).where(Word.due_at <= t).order_by(Word.due_at).limit(limit))
+        )
+        mistakes = list(
+            db.scalars(
+                select(Mistake).where(Mistake.due_at <= t).order_by(Mistake.due_at).limit(limit)
+            )
+        )
+        # Keep the oldest `limit` due items overall, as the flashcard queue does.
+        keep = sorted([*words, *mistakes], key=lambda i: i.due_at)[:limit]
+        words = [i for i in keep if isinstance(i, Word)]
+        mistakes = [i for i in keep if isinstance(i, Mistake)]
+    pool = list(db.scalars(select(Word)))
+    built = exercises.build_session(words, mistakes, pool, random.Random())
+    return SessionOut(exercises=built, due_total=due_total)
+
+
+@router.post("/session/results", response_model=ResultsOut)
+def session_results(body: ResultsIn, db: DbSession):
+    """Grade items from an exercise session. Only the first result for an item
+    in this request counts, so a retry inside a session can't double-grade."""
+    graded = missing = 0
+    seen: set[tuple[str, int]] = set()
+    for r in body.results:
+        if (r.kind, r.id) in seen:
+            continue
+        seen.add((r.kind, r.id))
+        item = db.get(MODELS[r.kind], r.id, with_for_update=True)
+        if item is None:
+            missing += 1
+            continue
+        grade = exercises.grade_for(r.outcome, r.production)
+        service.apply_grade(db, r.kind, item, grade, r.exercise_type, r.outcome)
+        graded += 1
+    db.commit()
+    return ResultsOut(graded=graded, missing=missing)
 
 
 @router.post("/import", response_model=ImportResult)

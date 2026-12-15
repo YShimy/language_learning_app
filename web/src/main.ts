@@ -1,7 +1,7 @@
 import "./style.css";
-import { ApiError, api, config, setSlowHandler, type Card } from "./api";
-import { h, icon, render, svg } from "./dom";
-import { canSpeak, speak } from "./speech";
+import { ApiError, api, config, setSlowHandler } from "./api";
+import { h, icon, render } from "./dom";
+import { sessionView } from "./session";
 
 const view = document.getElementById("view")!;
 
@@ -19,131 +19,8 @@ function showError(err: unknown) {
 
 // --- Review ------------------------------------------------------------------
 
-// SM-2 grades: below 3 counts as failed and the card comes back tomorrow.
-const GRADES = [
-  { label: "Again", grade: 1 },
-  { label: "Hard", grade: 3 },
-  { label: "Good", grade: 4 },
-  { label: "Easy", grade: 5 },
-];
-
-// Colours the leading der/die/das of a word card's answer.
-function answerLine(card: Card) {
-  const m = card.kind === "word" ? /^(der|die|das)\s+(.*)$/s.exec(card.back) : null;
-  if (!m) return h("p", { class: "back-text" }, card.back);
-  return h("p", { class: "back-text" }, h("span", { class: `art ${m[1]}` }, m[1]), ` ${m[2]}`);
-}
-
-async function reviewView() {
-  render(view, h("p", { class: "muted center" }, "Loading…"));
-  let cards: Card[];
-  try {
-    cards = await api.due();
-  } catch (err) {
-    return showError(err);
-  }
-  let done = 0;
-  const total = cards.length;
-
-  const head = (title: string, sub: string) =>
-    h(
-      "div",
-      { class: "review-head" },
-      h("div", { class: "ring-wrap" }, ring(total ? done / total : 1), h("b", {}, String(done))),
-      h("div", {}, h("h1", {}, title), h("p", { class: "muted" }, sub)),
-    );
-
-  const next = () => {
-    const card = cards.shift();
-    if (!card) {
-      render(
-        view,
-        head(total ? "Fertig!" : "Alles erledigt", total ? `${done} ${done === 1 ? "card" : "cards"} reviewed` : "Nothing due right now"),
-        h(
-          "div",
-          { class: "stage enter-a" },
-          h(
-            "div",
-            { class: "flip" },
-            h(
-              "div",
-              { class: "face" },
-              h("p", { class: "front-text" }, total ? "Gut gemacht!" : "Nothing due"),
-              h("p", { class: "muted" }, total ? "Come back tomorrow for the next round." : "Import a lesson report to add words."),
-            ),
-          ),
-        ),
-        h("button", { class: "secondary", onclick: () => reviewView() }, icon("refresh"), "Check again"),
-      );
-      return;
-    }
-    const spoken = card.kind === "word" ? card.back.split(",")[0] : card.back;
-    const flip = h("div", { class: "flip" });
-    flip.append(
-      h(
-        "div",
-        { class: "face" },
-        h("p", { class: "kind" }, card.kind === "word" ? "Translate to German" : "Fix the mistake"),
-        h("p", { class: "front-text" }, card.front),
-      ),
-      h(
-        "div",
-        { class: "face back" },
-        h("p", { class: "kind" }, card.front),
-        answerLine(card),
-        card.note ? h("p", { class: "note" }, card.note) : null,
-        canSpeak ? h("button", { class: "chip", onclick: () => speak(spoken) }, icon("speaker"), "Listen") : null,
-      ),
-    );
-    const grades = h(
-      "div",
-      { class: "grades", hidden: "" },
-      ...GRADES.map(({ label, grade }) => h("button", { class: `g${grade}`, onclick: () => submit(card, grade) }, label)),
-    );
-    const showAnswer = () => {
-      flip.classList.add("flipped");
-      grades.hidden = false;
-      actions.hidden = true;
-    };
-    const actions = h("div", { class: "actions" }, h("button", { class: "primary", onclick: showAnswer }, "Show answer"));
-    render(
-      view,
-      head(done ? "Weiter so!" : "Los geht's", `${total - done} of ${total} left today`),
-      h("div", { class: `stage ${done % 2 ? "enter-a" : "enter-b"}` }, flip),
-      actions,
-      grades,
-    );
-  };
-
-  const submit = async (card: Card, grade: number) => {
-    try {
-      await api.grade(card, grade);
-    } catch (err) {
-      return showError(err);
-    }
-    done++;
-    next();
-  };
-
-  next();
-}
-
-// Progress ring, 0..1 filled. Drawn with SVG so it can animate.
-function ring(fraction: number) {
-  const r = 30;
-  const c = 2 * Math.PI * r;
-  const track = svg("circle", { cx: "38", cy: "38", r: String(r), class: "ring-track" });
-  const fill = svg("circle", {
-    cx: "38",
-    cy: "38",
-    r: String(r),
-    class: "ring-fill",
-    "stroke-dasharray": c.toFixed(1),
-    "stroke-dashoffset": c.toFixed(1),
-    transform: "rotate(-90 38 38)",
-  });
-  requestAnimationFrame(() => requestAnimationFrame(() => fill.setAttribute("stroke-dashoffset", (c * (1 - fraction)).toFixed(1))));
-  return svg("svg", { class: "ring", viewBox: "0 0 76 76", "aria-hidden": "true" }, track, fill);
+function reviewView() {
+  void sessionView(view, showError);
 }
 
 // --- Import ------------------------------------------------------------------
