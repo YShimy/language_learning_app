@@ -13,7 +13,7 @@ The app itself is small on purpose. The engineering focus is on how it is built,
 - Records each grade in a review log, so the algorithm can be replaced (FSRS) and progress measured later.
 - Lets Claude read due reviews and save each session's words and mistakes through an MCP connector, so nothing is copy-pasted.
 - Reads the German aloud with the browser's own speech synthesis (no paid service). Speaking practice was removed: it does not work reliably on iPhone.
-- Sends one push reminder a day at a chosen local time, skipped if you've already reviewed that day.
+- Tracks a daily goal (answers per day, adjustable in the app) and a streak with an automatic freeze (earned every 7th day of a streak, at most 2 kept, used on a missed day), and sends a daily reminder plus a "streak at risk" warning, both skipped once the goal is met.
 - Keeps everything behind an API key: deny by default, with only the health probes open.
 
 ## Architecture
@@ -39,7 +39,8 @@ A request passes CORS (outermost, so browser preflights get answered without the
 | `GET /api/session?limit=20&extra=false` | A mixed exercise session for the web app (answers included: single user) |
 | `POST /api/session/results` | First-attempt results per item; maps to SM-2 grades and logs exercise type and outcome |
 | `POST /api/import` | JSON: `{"words": [...], "mistakes": [...]}` |
-| `POST /api/push/subscribe`, `/unsubscribe`, `/send-reminders` | Web Push reminder (see below) |
+| `GET /api/progress`, `PUT /api/settings` | Daily goal, streak, freezes, last 7 days; change the goal, time zone and streak-warning hour |
+| `POST /api/push/subscribe`, `/unsubscribe`, `/send-reminders` | Web Push reminders (see below) |
 | `POST /api/import/text` | `text/plain` lesson summary (format below). Unparseable lines come back in `skipped` |
 | `GET /api/words?q=`, `GET /api/mistakes`, `GET /api/stats` | Browse and count |
 
@@ -59,7 +60,9 @@ A Vite PWA in plain TypeScript (no framework), saved to the iPhone home screen. 
 
 **Practice session:** the API builds a mixed set of exercises from what is due (`GET /api/session`): multiple choice both ways, listen-and-choose, listen-and-type, der/die/das, fill the gap (choose or type), type the German, put the sentence in order, match pairs, and for your mistakes "which sentence is correct" and "fix it". New words get recognition exercises; as an item is answered correctly the exercises move to typing and sentence building. The app checks your answer: small typos and missing umlauts pass but the difference is shown; a wrong or missing article always fails; "I was right" overrides. The first attempt at each item becomes its SM-2 grade (wrong 1, typo 3, recognised 4, produced from memory 5) through `POST /api/session/results`; a wrong answer is asked again once at the end of the session without being graded twice. "Keep going" serves your shakiest items when nothing is due. 🔊 reads German aloud (speech synthesis); there is no speaking practice.
 
-**Daily reminder:** Settings → Daily reminder subscribes the device to Web Push (VAPID) with its time zone and chosen hour. A cron-job.org job (every 15 min, with a key that works on this one endpoint only; the GitHub schedule was dropped, see [post-mortem 0001](docs/postmortems/0001-scheduler-dropped-runs.md)) calls `POST /api/push/send-reminders`, which sends at most one push per local day, after the chosen hour, and only if nothing was reviewed that day. Expired subscriptions (404/410 from the push service) are deleted. On iPhone, push only works once the app is added to the Home Screen (iOS 16.4+).
+**Goal and streak:** the home screen shows the streak, a goal ring, the last seven days and a stepper for the goal (5 to 100 answers; a matching round counts as five). The goal is judged per day in the phone's time zone and past days keep the goal they had. The streak is computed from the history of days that met the goal (`api/app/progress.py`), so it can't drift.
+
+**Daily reminder:** Settings → Daily reminder subscribes the device to Web Push (VAPID) with its time zone and chosen hour. A cron-job.org job (every 15 min, with a key that works on this one endpoint only; the GitHub schedule was dropped, see [post-mortem 0001](docs/postmortems/0001-scheduler-dropped-runs.md)) calls `POST /api/push/send-reminders`, which sends the daily reminder at most once per local day, after the chosen hour, while the goal is unmet, and a streak warning at most once per day after the streak-warning hour (default 21:00) when there is a streak to lose; one run never sends both. Expired subscriptions (404/410 from the push service) are deleted. On iPhone, push only works once the app is added to the Home Screen (iOS 16.4+).
 
 The service worker caches the app shell only, never API responses, so the due list is always fresh. If a request takes more than 3 seconds the app shows "Waking the server" instead of looking frozen, because a free host can sleep.
 

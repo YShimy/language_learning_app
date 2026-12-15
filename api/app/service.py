@@ -111,6 +111,15 @@ def search_words(db: Session, q: str | None, limit: int) -> list[Word]:
     return list(db.scalars(stmt))
 
 
+def progress_snapshot(db: Session) -> dict:
+    """Goal, streak and week strip, plus what is due now."""
+    from app import progress as goal
+
+    data = goal.snapshot(db, now())
+    data["due_now"] = stats(db).due_now
+    return data
+
+
 def progress(db: Session, days: int) -> list[dict]:
     """Reviews per UTC day for the last ``days`` days, with the share passed."""
     since = now() - timedelta(days=days)

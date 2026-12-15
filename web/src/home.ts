@@ -1,0 +1,85 @@
+// Home: streak, today's goal, the last seven days, and the way into practice.
+
+import { api, type Progress } from "./api";
+import { h, icon, render } from "./dom";
+import { ring, sessionView } from "./session";
+
+const DAY = ["S", "M", "T", "W", "T", "F", "S"];
+
+function weekStrip(p: Progress) {
+  return h(
+    "div",
+    { class: "week", role: "img", "aria-label": "Last seven days" },
+    ...p.week.map((d, i) => {
+      const today = i === p.week.length - 1;
+      const state = d.met ? "met" : d.frozen ? "frozen" : today ? "open" : "missed";
+      const letter = DAY[new Date(`${d.day}T12:00:00`).getDay()];
+      return h("div", { class: `day ${state}` }, h("i", {}, d.met ? "✓" : d.frozen ? "❄" : ""), h("span", {}, letter));
+    }),
+  );
+}
+
+export async function homeView(view: HTMLElement, onError: (e: unknown) => void) {
+  render(view, h("p", { class: "muted center" }, "Loading…"));
+  let p: Progress;
+  try {
+    p = await api.progress();
+    // "Today" is the phone's day; tell the server once so the goal rolls over at your midnight.
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (tz && tz !== p.timezone) p = await api.setSettings({ timezone: tz });
+  } catch (err) {
+    return onError(err);
+  }
+
+  const change = async (delta: number) => {
+    const next = Math.min(100, Math.max(5, p.today.goal + delta));
+    if (next === p.today.goal) return;
+    try {
+      p = await api.setSettings({ daily_goal: next });
+    } catch (err) {
+      return onError(err);
+    }
+    show();
+  };
+
+  const show = () => {
+    const done = p.today.done;
+    render(
+      view,
+      h("h1", {}, "Üben"),
+      h(
+        "div",
+        { class: "streak-card" },
+        h("div", { class: `flame ${p.streak ? "lit" : ""}` }, icon("flame")),
+        h("div", {}, h("b", { class: "streak-num" }, String(p.streak)), h("p", { class: "muted" }, "day streak")),
+        p.freezes ? h("span", { class: "freeze", title: "Freezes protect your streak when you miss a day" }, `❄ ${p.freezes}`) : null,
+      ),
+      weekStrip(p),
+      h(
+        "div",
+        { class: "group goal-card" },
+        h("div", { class: "ring-wrap" }, ring(Math.min(1, done / p.today.goal)), h("b", {}, String(done))),
+        h(
+          "div",
+          { class: "goal-text" },
+          h("b", {}, p.today.met ? "Goal reached!" : "Daily goal"),
+          h("p", { class: "muted small" }, p.today.met ? "Everything now is a bonus." : `${p.today.goal - done} more answers today`),
+        ),
+        h(
+          "div",
+          { class: "stepper" },
+          h("button", { type: "button", "aria-label": "Lower the goal", onclick: () => change(-5) }, "−"),
+          h("b", { class: "goal-num", "aria-live": "polite" }, String(p.today.goal)),
+          h("button", { type: "button", "aria-label": "Raise the goal", onclick: () => change(5) }, "+"),
+        ),
+      ),
+      h(
+        "button",
+        { class: "primary", onclick: () => sessionView(view, onError, false, () => void homeView(view, onError)) },
+        p.due_now ? `Start (${p.due_now} due)` : "Practise",
+      ),
+      p.best_streak > p.streak ? h("p", { class: "muted small center" }, `Best streak: ${p.best_streak} days`) : null,
+    );
+  };
+  show();
+}

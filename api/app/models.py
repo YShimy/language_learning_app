@@ -1,6 +1,7 @@
 from datetime import date, datetime
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     Date,
     DateTime,
@@ -109,4 +110,33 @@ class PushSubscription(Base):
     timezone: Mapped[str] = mapped_column(String(64))
     reminder_hour: Mapped[int] = mapped_column(Integer)
     last_sent_on: Mapped[date | None] = mapped_column(Date)
+    last_streak_sent_on: Mapped[date | None] = mapped_column(Date)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class AppSettings(Base):
+    """The single user's preferences. One row, id = 1, created on first use."""
+
+    __tablename__ = "app_settings"
+    __table_args__ = (
+        CheckConstraint("id = 1", name="single_row"),
+        CheckConstraint("daily_goal BETWEEN 1 AND 500", name="goal_range"),
+        CheckConstraint("streak_reminder_hour BETWEEN 0 AND 23", name="streak_hour_range"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True, default=1)
+    daily_goal: Mapped[int] = mapped_column(Integer, default=20, server_default="20")
+    # IANA name; "today" for the goal and streak is the day in this zone.
+    timezone: Mapped[str] = mapped_column(String(64), default="UTC", server_default="UTC")
+    streak_reminder_hour: Mapped[int] = mapped_column(Integer, default=21, server_default="21")
+
+
+class DailyActivity(Base):
+    """Answers given on one local day, and whether that day's goal was met."""
+
+    __tablename__ = "daily_activity"
+
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    exercises_done: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    goal: Mapped[int] = mapped_column(Integer)
+    goal_met: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")

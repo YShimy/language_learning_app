@@ -59,7 +59,10 @@ def clean_tables():
     yield
     with get_engine().begin() as conn:
         conn.execute(
-            text("TRUNCATE words, mistakes, review_log, push_subscriptions RESTART IDENTITY")
+            text(
+                "TRUNCATE words, mistakes, review_log, push_subscriptions,"
+                " daily_activity, app_settings RESTART IDENTITY"
+            )
         )
 
 

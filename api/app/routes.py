@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import exercises, push, service
+from app import progress as goal
 from app.config import Settings, get_settings
 from app.db import get_session
 from app.importer import apply_import, parse_text
@@ -18,12 +19,14 @@ from app.schemas import (
     ImportResult,
     ItemKind,
     MistakeOut,
+    ProgressOut,
     PushSubscriptionIn,
     ReminderRun,
     ResultsIn,
     ResultsOut,
     ReviewCard,
     SessionOut,
+    SettingsIn,
     Stats,
     WordOut,
 )
@@ -102,8 +105,29 @@ def session_results(body: ResultsIn, db: DbSession):
         grade = exercises.grade_for(r.outcome, r.production)
         service.apply_grade(db, r.kind, item, grade, r.exercise_type, r.outcome)
         graded += 1
+    goal.record(db, graded, service.now())
     db.commit()
-    return ResultsOut(graded=graded, missing=missing)
+    return ResultsOut(graded=graded, missing=missing, progress=service.progress_snapshot(db))
+
+
+@router.get("/progress", response_model=ProgressOut)
+def get_progress(db: DbSession):
+    data = service.progress_snapshot(db)
+    db.commit()  # the settings row may have just been created
+    return data
+
+
+@router.put("/settings", response_model=ProgressOut)
+def put_settings(body: SettingsIn, db: DbSession):
+    settings = goal.get_settings_row(db)
+    if body.timezone is not None:
+        settings.timezone = body.timezone
+    if body.streak_reminder_hour is not None:
+        settings.streak_reminder_hour = body.streak_reminder_hour
+    if body.daily_goal is not None:
+        goal.set_goal(db, body.daily_goal, service.now())
+    db.commit()
+    return service.progress_snapshot(db)
 
 
 @router.post("/import", response_model=ImportResult)
