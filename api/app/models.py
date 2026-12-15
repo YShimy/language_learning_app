@@ -33,6 +33,10 @@ class SrsMixin:
 class Word(SrsMixin, Base):
     __tablename__ = "words"
     __table_args__ = (
+        CheckConstraint(
+            "pos IN ('noun', 'verb', 'adj', 'adv', 'pron', 'num', 'phrase', 'other')",
+            name="pos_valid",
+        ),
         # NULLS NOT DISTINCT: "fahren" (no article) can exist only once too.
         UniqueConstraint("language_code", "article", "lemma", postgresql_nulls_not_distinct=True),
     )
@@ -44,6 +48,10 @@ class Word(SrsMixin, Base):
     plural: Mapped[str | None] = mapped_column(String(200))
     translation: Mapped[str] = mapped_column(String(300))
     example: Mapped[str | None] = mapped_column(Text)
+    example_translation: Mapped[str | None] = mapped_column(Text)
+    # The exact form in `example` to blank out for fill-in exercises.
+    cloze: Mapped[str | None] = mapped_column(String(200))
+    pos: Mapped[str | None] = mapped_column(String(16))
     topic: Mapped[str | None] = mapped_column(String(100))
 
 
@@ -69,6 +77,7 @@ class ReviewLog(Base):
     __table_args__ = (
         CheckConstraint("grade BETWEEN 0 AND 5", name="grade_range"),
         CheckConstraint("item_kind IN ('word', 'mistake')", name="item_kind_valid"),
+        CheckConstraint("outcome IN ('correct', 'near', 'wrong')", name="outcome_valid"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -77,6 +86,9 @@ class ReviewLog(Base):
     grade: Mapped[int] = mapped_column(Integer)
     interval_before: Mapped[int] = mapped_column(Integer)
     interval_after: Mapped[int] = mapped_column(Integer)
+    # Set by the exercise engine; null for plain flashcard grades.
+    exercise_type: Mapped[str | None] = mapped_column(String(24))
+    outcome: Mapped[str | None] = mapped_column(String(8))
     reviewed_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

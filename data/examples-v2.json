@@ -1,0 +1,1510 @@
+{
+ "language_code": "de",
+ "backfill": true,
+ "words": [
+  {
+   "lemma": "Hallo",
+   "translation": "hello",
+   "pos": "phrase",
+   "example": "Hallo! Ich heiße Anna.",
+   "example_translation": "Hello! My name is Anna.",
+   "cloze": "Hallo"
+  },
+  {
+   "lemma": "null",
+   "translation": "zero (0)",
+   "pos": "num",
+   "example": "Ich habe null Euro.",
+   "example_translation": "I have zero euros.",
+   "cloze": "null"
+  },
+  {
+   "lemma": "dreißig",
+   "translation": "thirty (30)",
+   "pos": "num",
+   "example": "Hier sind dreißig Kinder.",
+   "example_translation": "There are thirty children here.",
+   "cloze": "dreißig"
+  },
+  {
+   "lemma": "sein",
+   "translation": "to be",
+   "pos": "verb",
+   "example": "Er ist mein Bruder.",
+   "example_translation": "He is my brother.",
+   "cloze": "ist"
+  },
+  {
+   "lemma": "haben",
+   "translation": "to have",
+   "pos": "verb",
+   "example": "Hast du Zeit?",
+   "example_translation": "Do you have time?",
+   "cloze": "Hast"
+  },
+  {
+   "article": "der",
+   "lemma": "Mann",
+   "translation": "man",
+   "pos": "noun",
+   "example": "Der Mann ist groß.",
+   "example_translation": "The man is big.",
+   "cloze": "Mann"
+  },
+  {
+   "lemma": "ein / eine",
+   "translation": "a / an",
+   "pos": "other",
+   "example": "Ich habe eine Katze.",
+   "example_translation": "I have a cat.",
+   "cloze": "eine"
+  },
+  {
+   "lemma": "spielen",
+   "translation": "to play",
+   "pos": "verb",
+   "example": "Ich spiele Fußball.",
+   "example_translation": "I play football.",
+   "cloze": "spiele"
+  },
+  {
+   "lemma": "fahren",
+   "translation": "to drive / to go (by vehicle)",
+   "pos": "verb",
+   "example": "Er fährt nach Berlin.",
+   "example_translation": "He is going to Berlin (by vehicle).",
+   "cloze": "fährt"
+  },
+  {
+   "lemma": "wer",
+   "translation": "who",
+   "pos": "other",
+   "example": "Wer ist das?",
+   "example_translation": "Who is that?",
+   "cloze": "Wer"
+  },
+  {
+   "lemma": "ja",
+   "translation": "yes",
+   "pos": "other",
+   "example": "Ja, ich bin müde.",
+   "example_translation": "Yes, I am tired.",
+   "cloze": "Ja"
+  },
+  {
+   "lemma": "nicht",
+   "translation": "not",
+   "pos": "other",
+   "example": "Das ist nicht meine Katze.",
+   "example_translation": "That is not my cat.",
+   "cloze": "nicht"
+  },
+  {
+   "lemma": "mich",
+   "translation": "me (accusative)",
+   "pos": "pron",
+   "example": "Er sieht mich.",
+   "example_translation": "He sees me.",
+   "cloze": "mich"
+  },
+  {
+   "lemma": "möchten",
+   "translation": "would like (polite)",
+   "pos": "verb",
+   "example": "Ich möchte einen Kaffee.",
+   "example_translation": "I would like a coffee.",
+   "cloze": "möchte"
+  },
+  {
+   "article": "der",
+   "lemma": "Vater",
+   "translation": "father",
+   "pos": "noun",
+   "example": "Das ist mein Vater.",
+   "example_translation": "That is my father.",
+   "cloze": "Vater"
+  },
+  {
+   "article": "der",
+   "lemma": "Montag",
+   "translation": "Monday",
+   "pos": "noun",
+   "example": "Am Montag arbeite ich.",
+   "example_translation": "On Monday I work.",
+   "cloze": "Montag"
+  },
+  {
+   "lemma": "Wie spät ist es?",
+   "translation": "what time is it?",
+   "pos": "phrase",
+   "example": "Wie spät ist es jetzt?",
+   "example_translation": "What time is it now?"
+  },
+  {
+   "lemma": "groß",
+   "translation": "big",
+   "pos": "adj",
+   "example": "Mein Bruder ist groß.",
+   "example_translation": "My brother is tall.",
+   "cloze": "groß"
+  },
+  {
+   "lemma": "können",
+   "translation": "can / to be able to",
+   "pos": "verb",
+   "example": "Kannst du mir helfen?",
+   "example_translation": "Can you help me?",
+   "cloze": "Kannst"
+  },
+  {
+   "lemma": "dürfen",
+   "translation": "may / to be allowed to",
+   "pos": "verb",
+   "example": "Hier darf man nicht rauchen.",
+   "example_translation": "You may not smoke here.",
+   "cloze": "darf"
+  },
+  {
+   "lemma": "Guten Morgen",
+   "translation": "good morning",
+   "pos": "phrase",
+   "example": "Guten Morgen, Frau Müller!",
+   "example_translation": "Good morning, Ms Müller!"
+  },
+  {
+   "lemma": "eins",
+   "translation": "one (1)",
+   "pos": "num",
+   "example": "Eins plus zwei ist drei.",
+   "example_translation": "One plus two is three.",
+   "cloze": "Eins"
+  },
+  {
+   "lemma": "vierzig",
+   "translation": "forty (40)",
+   "pos": "num",
+   "example": "Mein Vater ist vierzig Jahre alt.",
+   "example_translation": "My father is forty years old.",
+   "cloze": "vierzig"
+  },
+  {
+   "lemma": "ich",
+   "translation": "I",
+   "pos": "pron",
+   "example": "Ich lerne Deutsch.",
+   "example_translation": "I am learning German.",
+   "cloze": "Ich"
+  },
+  {
+   "article": "der",
+   "lemma": "Hund",
+   "translation": "dog",
+   "pos": "noun",
+   "example": "Der Hund ist groß.",
+   "example_translation": "The dog is big.",
+   "cloze": "Hund"
+  },
+  {
+   "lemma": "kein / keine",
+   "translation": "no / not a",
+   "pos": "other",
+   "example": "Das ist keine Katze.",
+   "example_translation": "That is not a cat.",
+   "cloze": "keine"
+  },
+  {
+   "lemma": "machen",
+   "translation": "to do / to make",
+   "pos": "verb",
+   "example": "Ich mache Kaffee.",
+   "example_translation": "I am making coffee.",
+   "cloze": "mache"
+  },
+  {
+   "lemma": "schlafen",
+   "translation": "to sleep",
+   "pos": "verb",
+   "example": "Das Kind schläft.",
+   "example_translation": "The child is sleeping.",
+   "cloze": "schläft"
+  },
+  {
+   "lemma": "was",
+   "translation": "what",
+   "pos": "other",
+   "example": "Was machst du?",
+   "example_translation": "What are you doing?",
+   "cloze": "Was"
+  },
+  {
+   "lemma": "nein",
+   "translation": "no",
+   "pos": "other",
+   "example": "Nein, ich habe keine Zeit.",
+   "example_translation": "No, I have no time.",
+   "cloze": "Nein"
+  },
+  {
+   "article": "die",
+   "lemma": "Zeit",
+   "translation": "time",
+   "pos": "noun",
+   "example": "Ich habe keine Zeit.",
+   "example_translation": "I have no time.",
+   "cloze": "Zeit"
+  },
+  {
+   "lemma": "dich",
+   "translation": "you (accusative, informal)",
+   "pos": "pron",
+   "example": "Ich liebe dich.",
+   "example_translation": "I love you.",
+   "cloze": "dich"
+  },
+  {
+   "lemma": "mögen",
+   "translation": "to like",
+   "pos": "verb",
+   "example": "Ich mag Hunde.",
+   "example_translation": "I like dogs.",
+   "cloze": "mag"
+  },
+  {
+   "article": "die",
+   "lemma": "Mutter",
+   "translation": "mother",
+   "pos": "noun",
+   "example": "Meine Mutter arbeitet heute.",
+   "example_translation": "My mother is working today.",
+   "cloze": "Mutter"
+  },
+  {
+   "article": "der",
+   "lemma": "Dienstag",
+   "translation": "Tuesday",
+   "pos": "noun",
+   "example": "Am Dienstag lerne ich Deutsch.",
+   "example_translation": "On Tuesday I learn German.",
+   "cloze": "Dienstag"
+  },
+  {
+   "lemma": "Es ist … Uhr.",
+   "translation": "it's … o'clock",
+   "pos": "phrase",
+   "example": "Es ist drei Uhr.",
+   "example_translation": "It is three o'clock."
+  },
+  {
+   "lemma": "klein",
+   "translation": "small",
+   "pos": "adj",
+   "example": "Das Kind ist klein.",
+   "example_translation": "The child is small.",
+   "cloze": "klein"
+  },
+  {
+   "lemma": "müssen",
+   "translation": "must / to have to",
+   "pos": "verb",
+   "example": "Ich muss heute arbeiten.",
+   "example_translation": "I have to work today.",
+   "cloze": "muss"
+  },
+  {
+   "lemma": "wollen",
+   "translation": "to want (to)",
+   "pos": "verb",
+   "example": "Wir wollen Fußball spielen.",
+   "example_translation": "We want to play football.",
+   "cloze": "wollen"
+  },
+  {
+   "lemma": "Guten Tag",
+   "translation": "good day / hello",
+   "pos": "phrase",
+   "example": "Guten Tag, wie geht's?",
+   "example_translation": "Good day, how are you?"
+  },
+  {
+   "lemma": "zwei",
+   "translation": "two (2)",
+   "pos": "num",
+   "example": "Ich habe zwei Brüder.",
+   "example_translation": "I have two brothers.",
+   "cloze": "zwei"
+  },
+  {
+   "lemma": "fünfzig",
+   "translation": "fifty (50)",
+   "pos": "num",
+   "example": "Das Buch kostet fünfzig Euro.",
+   "example_translation": "The book costs fifty euros.",
+   "cloze": "fünfzig"
+  },
+  {
+   "lemma": "du",
+   "translation": "you (informal, one person)",
+   "pos": "pron",
+   "example": "Bist du müde?",
+   "example_translation": "Are you tired?",
+   "cloze": "du"
+  },
+  {
+   "article": "der",
+   "lemma": "Tisch",
+   "translation": "table",
+   "pos": "noun",
+   "example": "Der Tisch ist alt.",
+   "example_translation": "The table is old.",
+   "cloze": "Tisch"
+  },
+  {
+   "lemma": "lernen",
+   "translation": "to learn",
+   "pos": "verb",
+   "example": "Wir lernen Deutsch.",
+   "example_translation": "We are learning German.",
+   "cloze": "lernen"
+  },
+  {
+   "lemma": "essen",
+   "translation": "to eat",
+   "pos": "verb",
+   "example": "Das Kind isst nicht.",
+   "example_translation": "The child is not eating.",
+   "cloze": "isst"
+  },
+  {
+   "lemma": "wo",
+   "translation": "where",
+   "pos": "other",
+   "example": "Wo wohnst du?",
+   "example_translation": "Where do you live?",
+   "cloze": "Wo"
+  },
+  {
+   "lemma": "doch",
+   "translation": "yes (contradicting a negative question)",
+   "pos": "other",
+   "example": "Bist du nicht müde? – Doch!",
+   "example_translation": "Aren't you tired? – Yes, I am!",
+   "cloze": "Doch"
+  },
+  {
+   "lemma": "hier",
+   "translation": "here",
+   "pos": "adv",
+   "example": "Wir sind hier.",
+   "example_translation": "We are here.",
+   "cloze": "hier"
+  },
+  {
+   "lemma": "ihn",
+   "translation": "him (accusative)",
+   "pos": "pron",
+   "example": "Ich sehe ihn.",
+   "example_translation": "I see him.",
+   "cloze": "ihn"
+  },
+  {
+   "article": "der",
+   "lemma": "Kaffee",
+   "translation": "coffee",
+   "pos": "noun",
+   "example": "Wir kaufen Kaffee.",
+   "example_translation": "We are buying coffee.",
+   "cloze": "Kaffee"
+  },
+  {
+   "article": "der",
+   "lemma": "Bruder",
+   "translation": "brother",
+   "pos": "noun",
+   "example": "Mein Bruder ist Arzt.",
+   "example_translation": "My brother is a doctor.",
+   "cloze": "Bruder"
+  },
+  {
+   "article": "der",
+   "lemma": "Mittwoch",
+   "translation": "Wednesday",
+   "pos": "noun",
+   "example": "Am Mittwoch gehe ich nach Hause.",
+   "example_translation": "On Wednesday I go home.",
+   "cloze": "Mittwoch"
+  },
+  {
+   "lemma": "Viertel nach",
+   "translation": "quarter past",
+   "pos": "phrase",
+   "example": "Es ist Viertel nach drei.",
+   "example_translation": "It is quarter past three."
+  },
+  {
+   "lemma": "gut",
+   "translation": "good",
+   "pos": "adj",
+   "example": "Der Kaffee ist gut.",
+   "example_translation": "The coffee is good.",
+   "cloze": "gut"
+  },
+  {
+   "lemma": "schwimmen",
+   "translation": "to swim",
+   "pos": "verb",
+   "example": "Kannst du schwimmen?",
+   "example_translation": "Can you swim?",
+   "cloze": "schwimmen"
+  },
+  {
+   "lemma": "sollen",
+   "translation": "should / to be supposed to",
+   "pos": "verb",
+   "example": "Soll ich dir helfen?",
+   "example_translation": "Should I help you?",
+   "cloze": "Soll"
+  },
+  {
+   "lemma": "Guten Abend",
+   "translation": "good evening",
+   "pos": "phrase",
+   "example": "Guten Abend, Herr Schmidt!",
+   "example_translation": "Good evening, Mr Schmidt!"
+  },
+  {
+   "lemma": "drei",
+   "translation": "three (3)",
+   "pos": "num",
+   "example": "Wir haben drei Kinder.",
+   "example_translation": "We have three children.",
+   "cloze": "drei"
+  },
+  {
+   "lemma": "sechzig",
+   "translation": "sixty (60)",
+   "pos": "num",
+   "example": "Die Frau ist sechzig Jahre alt.",
+   "example_translation": "The woman is sixty years old.",
+   "cloze": "sechzig"
+  },
+  {
+   "lemma": "er",
+   "translation": "he",
+   "pos": "pron",
+   "example": "Er ist müde.",
+   "example_translation": "He is tired.",
+   "cloze": "Er"
+  },
+  {
+   "article": "die",
+   "lemma": "Frau",
+   "translation": "woman",
+   "pos": "noun",
+   "example": "Die Frau ist schön.",
+   "example_translation": "The woman is beautiful.",
+   "cloze": "Frau"
+  },
+  {
+   "lemma": "wohnen",
+   "translation": "to live (reside)",
+   "pos": "verb",
+   "example": "Wir wohnen hier.",
+   "example_translation": "We live here.",
+   "cloze": "wohnen"
+  },
+  {
+   "lemma": "sprechen",
+   "translation": "to speak",
+   "pos": "verb",
+   "example": "Du sprichst gut Deutsch.",
+   "example_translation": "You speak German well.",
+   "cloze": "sprichst"
+  },
+  {
+   "lemma": "woher",
+   "translation": "where from",
+   "pos": "other",
+   "example": "Woher kommst du?",
+   "example_translation": "Where do you come from?",
+   "cloze": "Woher"
+  },
+  {
+   "lemma": "vielleicht",
+   "translation": "maybe",
+   "pos": "adv",
+   "example": "Vielleicht kommt er morgen.",
+   "example_translation": "Maybe he is coming tomorrow.",
+   "cloze": "Vielleicht"
+  },
+  {
+   "lemma": "uns",
+   "translation": "us (accusative)",
+   "pos": "pron",
+   "example": "Er sieht uns.",
+   "example_translation": "He sees us.",
+   "cloze": "uns"
+  },
+  {
+   "article": "die",
+   "lemma": "Schwester",
+   "translation": "sister",
+   "pos": "noun",
+   "example": "Meine Schwester ist müde.",
+   "example_translation": "My sister is tired.",
+   "cloze": "Schwester"
+  },
+  {
+   "article": "der",
+   "lemma": "Donnerstag",
+   "translation": "Thursday",
+   "pos": "noun",
+   "example": "Am Donnerstag kaufe ich ein Auto.",
+   "example_translation": "On Thursday I buy a car.",
+   "cloze": "Donnerstag"
+  },
+  {
+   "lemma": "Viertel vor",
+   "translation": "quarter to",
+   "pos": "phrase",
+   "example": "Es ist Viertel vor vier.",
+   "example_translation": "It is quarter to four."
+  },
+  {
+   "lemma": "schlecht",
+   "translation": "bad",
+   "pos": "adj",
+   "example": "Das Buch ist schlecht.",
+   "example_translation": "The book is bad.",
+   "cloze": "schlecht"
+  },
+  {
+   "lemma": "kochen",
+   "translation": "to cook",
+   "pos": "verb",
+   "example": "Mein Vater kocht heute.",
+   "example_translation": "My father is cooking today.",
+   "cloze": "kocht"
+  },
+  {
+   "lemma": "man",
+   "translation": "one / people / you (in general)",
+   "pos": "pron",
+   "example": "Hier darf man nicht parken.",
+   "example_translation": "You may not park here.",
+   "cloze": "man"
+  },
+  {
+   "lemma": "Wie heißt du?",
+   "translation": "what's your name? (informal)",
+   "pos": "phrase",
+   "example": "Hallo, wie heißt du?",
+   "example_translation": "Hello, what's your name?"
+  },
+  {
+   "lemma": "vier",
+   "translation": "four (4)",
+   "pos": "num",
+   "example": "Ich habe vier Bücher.",
+   "example_translation": "I have four books.",
+   "cloze": "vier"
+  },
+  {
+   "lemma": "siebzig",
+   "translation": "seventy (70)",
+   "pos": "num",
+   "example": "Meine Mutter ist siebzig Jahre alt.",
+   "example_translation": "My mother is seventy years old.",
+   "cloze": "siebzig"
+  },
+  {
+   "lemma": "sie",
+   "translation": "she; they",
+   "pos": "pron",
+   "example": "Sie ist meine Mutter.",
+   "example_translation": "She is my mother.",
+   "cloze": "Sie"
+  },
+  {
+   "article": "die",
+   "lemma": "Katze",
+   "translation": "cat",
+   "pos": "noun",
+   "example": "Die Katze ist klein.",
+   "example_translation": "The cat is small.",
+   "cloze": "Katze"
+  },
+  {
+   "lemma": "sagen",
+   "translation": "to say",
+   "pos": "verb",
+   "example": "Was sagst du?",
+   "example_translation": "What are you saying?",
+   "cloze": "sagst"
+  },
+  {
+   "lemma": "sehen",
+   "translation": "to see",
+   "pos": "verb",
+   "example": "Ich sehe einen Hund.",
+   "example_translation": "I see a dog.",
+   "cloze": "sehe"
+  },
+  {
+   "lemma": "wann",
+   "translation": "when",
+   "pos": "other",
+   "example": "Wann kommst du?",
+   "example_translation": "When are you coming?",
+   "cloze": "Wann"
+  },
+  {
+   "lemma": "genau",
+   "translation": "exactly",
+   "pos": "adv",
+   "example": "Das ist genau mein Auto.",
+   "example_translation": "That is exactly my car.",
+   "cloze": "genau"
+  },
+  {
+   "lemma": "euch",
+   "translation": "you all (accusative)",
+   "pos": "pron",
+   "example": "Ich sehe euch.",
+   "example_translation": "I see you all.",
+   "cloze": "euch"
+  },
+  {
+   "article": "die",
+   "lemma": "Eltern",
+   "translation": "parents (plural only)",
+   "pos": "noun",
+   "example": "Meine Eltern wohnen hier.",
+   "example_translation": "My parents live here.",
+   "cloze": "Eltern"
+  },
+  {
+   "article": "der",
+   "lemma": "Freitag",
+   "translation": "Friday",
+   "pos": "noun",
+   "example": "Am Freitag spielen wir Fußball.",
+   "example_translation": "On Friday we play football.",
+   "cloze": "Freitag"
+  },
+  {
+   "lemma": "halb",
+   "translation": "half (to the next hour)",
+   "pos": "adv",
+   "example": "Es ist halb vier.",
+   "example_translation": "It is half past three.",
+   "cloze": "halb"
+  },
+  {
+   "lemma": "schön",
+   "translation": "beautiful",
+   "pos": "adj",
+   "example": "Die Katze ist schön.",
+   "example_translation": "The cat is beautiful.",
+   "cloze": "schön"
+  },
+  {
+   "lemma": "arbeiten",
+   "translation": "to work",
+   "pos": "verb",
+   "example": "Ich arbeite heute.",
+   "example_translation": "I work today.",
+   "cloze": "arbeite"
+  },
+  {
+   "lemma": "rauchen",
+   "translation": "to smoke",
+   "pos": "verb",
+   "example": "Mein Vater raucht nicht.",
+   "example_translation": "My father does not smoke.",
+   "cloze": "raucht"
+  },
+  {
+   "lemma": "Ich heiße …",
+   "translation": "my name is …",
+   "pos": "phrase",
+   "example": "Ich heiße Anna.",
+   "example_translation": "My name is Anna."
+  },
+  {
+   "lemma": "fünf",
+   "translation": "five (5)",
+   "pos": "num",
+   "example": "Ich habe fünf Euro.",
+   "example_translation": "I have five euros.",
+   "cloze": "fünf"
+  },
+  {
+   "lemma": "achtzig",
+   "translation": "eighty (80)",
+   "pos": "num",
+   "example": "Der Mann ist achtzig Jahre alt.",
+   "example_translation": "The man is eighty years old.",
+   "cloze": "achtzig"
+  },
+  {
+   "lemma": "es",
+   "translation": "it",
+   "pos": "pron",
+   "example": "Es ist schön.",
+   "example_translation": "It is nice.",
+   "cloze": "Es"
+  },
+  {
+   "article": "die",
+   "lemma": "Tür",
+   "translation": "door",
+   "pos": "noun",
+   "example": "Die Tür ist klein.",
+   "example_translation": "The door is small.",
+   "cloze": "Tür"
+  },
+  {
+   "lemma": "kaufen",
+   "translation": "to buy",
+   "pos": "verb",
+   "example": "Ich kaufe ein Buch.",
+   "example_translation": "I am buying a book.",
+   "cloze": "kaufe"
+  },
+  {
+   "lemma": "lesen",
+   "translation": "to read",
+   "pos": "verb",
+   "example": "Du liest ein Buch.",
+   "example_translation": "You are reading a book.",
+   "cloze": "liest"
+  },
+  {
+   "lemma": "warum",
+   "translation": "why",
+   "pos": "other",
+   "example": "Warum lernst du Deutsch?",
+   "example_translation": "Why are you learning German?",
+   "cloze": "Warum"
+  },
+  {
+   "lemma": "klar",
+   "translation": "sure / of course",
+   "pos": "adv",
+   "example": "Kommst du? – Klar!",
+   "example_translation": "Are you coming? – Sure!",
+   "cloze": "Klar"
+  },
+  {
+   "lemma": "lieben",
+   "translation": "to love",
+   "pos": "verb",
+   "example": "Ich liebe meine Mutter.",
+   "example_translation": "I love my mother.",
+   "cloze": "liebe"
+  },
+  {
+   "article": "die",
+   "lemma": "Geschwister",
+   "translation": "siblings (plural only)",
+   "pos": "noun",
+   "example": "Ich habe zwei Geschwister.",
+   "example_translation": "I have two siblings.",
+   "cloze": "Geschwister"
+  },
+  {
+   "article": "der",
+   "lemma": "Samstag",
+   "translation": "Saturday",
+   "pos": "noun",
+   "example": "Am Samstag habe ich Zeit.",
+   "example_translation": "On Saturday I have time.",
+   "cloze": "Samstag"
+  },
+  {
+   "lemma": "um",
+   "translation": "at (a time)",
+   "pos": "other",
+   "example": "Ich komme um sieben Uhr.",
+   "example_translation": "I am coming at seven o'clock.",
+   "cloze": "um"
+  },
+  {
+   "lemma": "hässlich",
+   "translation": "ugly",
+   "pos": "adj",
+   "example": "Das Auto ist hässlich.",
+   "example_translation": "The car is ugly.",
+   "cloze": "hässlich"
+  },
+  {
+   "lemma": "gehen",
+   "translation": "to go (on foot)",
+   "pos": "verb",
+   "example": "Wir gehen nach Hause.",
+   "example_translation": "We are going home.",
+   "cloze": "gehen"
+  },
+  {
+   "lemma": "parken",
+   "translation": "to park",
+   "pos": "verb",
+   "example": "Wir parken hier.",
+   "example_translation": "We park here.",
+   "cloze": "parken"
+  },
+  {
+   "lemma": "Wie geht's?",
+   "translation": "how's it going?",
+   "pos": "phrase",
+   "example": "Hallo Anna, wie geht's?",
+   "example_translation": "Hi Anna, how's it going?"
+  },
+  {
+   "lemma": "sechs",
+   "translation": "six (6)",
+   "pos": "num",
+   "example": "Wir haben sechs Bücher.",
+   "example_translation": "We have six books.",
+   "cloze": "sechs"
+  },
+  {
+   "lemma": "neunzig",
+   "translation": "ninety (90)",
+   "pos": "num",
+   "example": "Hier sind neunzig Bücher.",
+   "example_translation": "There are ninety books here.",
+   "cloze": "neunzig"
+  },
+  {
+   "lemma": "wir",
+   "translation": "we",
+   "pos": "pron",
+   "example": "Wir sind Freunde.",
+   "example_translation": "We are friends.",
+   "cloze": "Wir"
+  },
+  {
+   "article": "das",
+   "lemma": "Kind",
+   "translation": "child",
+   "pos": "noun",
+   "example": "Das Kind ist müde.",
+   "example_translation": "The child is tired.",
+   "cloze": "Kind"
+  },
+  {
+   "article": "der",
+   "lemma": "Fußball",
+   "translation": "football / soccer",
+   "pos": "noun",
+   "example": "Fußball ist schön.",
+   "example_translation": "Football is nice.",
+   "cloze": "Fußball"
+  },
+  {
+   "lemma": "wie",
+   "translation": "how",
+   "pos": "other",
+   "example": "Wie alt bist du?",
+   "example_translation": "How old are you?",
+   "cloze": "Wie"
+  },
+  {
+   "article": "der",
+   "lemma": "Sohn",
+   "translation": "son",
+   "pos": "noun",
+   "example": "Mein Sohn ist klein.",
+   "example_translation": "My son is small.",
+   "cloze": "Sohn"
+  },
+  {
+   "article": "der",
+   "lemma": "Sonntag",
+   "translation": "Sunday",
+   "pos": "noun",
+   "example": "Am Sonntag schlafe ich.",
+   "example_translation": "On Sunday I sleep.",
+   "cloze": "Sonntag"
+  },
+  {
+   "lemma": "alt",
+   "translation": "old",
+   "pos": "adj",
+   "example": "Mein Auto ist alt.",
+   "example_translation": "My car is old.",
+   "cloze": "alt"
+  },
+  {
+   "lemma": "warten",
+   "translation": "to wait",
+   "pos": "verb",
+   "example": "Wir müssen warten.",
+   "example_translation": "We have to wait.",
+   "cloze": "warten"
+  },
+  {
+   "lemma": "sitzen",
+   "translation": "to sit",
+   "pos": "verb",
+   "example": "Darf ich hier sitzen?",
+   "example_translation": "May I sit here?",
+   "cloze": "sitzen"
+  },
+  {
+   "lemma": "Auf Wiedersehen",
+   "translation": "goodbye (formal)",
+   "pos": "phrase",
+   "example": "Auf Wiedersehen, Frau Müller!",
+   "example_translation": "Goodbye, Ms Müller!"
+  },
+  {
+   "lemma": "sieben",
+   "translation": "seven (7)",
+   "pos": "num",
+   "example": "Es ist sieben Uhr.",
+   "example_translation": "It is seven o'clock.",
+   "cloze": "sieben"
+  },
+  {
+   "lemma": "hundert",
+   "translation": "one hundred (100)",
+   "pos": "num",
+   "example": "Das Buch ist hundert Jahre alt.",
+   "example_translation": "The book is a hundred years old.",
+   "cloze": "hundert"
+  },
+  {
+   "lemma": "ihr",
+   "translation": "you all (informal)",
+   "pos": "pron",
+   "example": "Ihr seid meine Freunde.",
+   "example_translation": "You are my friends.",
+   "cloze": "Ihr"
+  },
+  {
+   "article": "das",
+   "lemma": "Buch",
+   "translation": "book",
+   "pos": "noun",
+   "example": "Das Buch ist neu.",
+   "example_translation": "The book is new.",
+   "cloze": "Buch"
+  },
+  {
+   "lemma": "kommen",
+   "translation": "to come",
+   "pos": "verb",
+   "example": "Er kommt morgen.",
+   "example_translation": "He is coming tomorrow.",
+   "cloze": "kommt"
+  },
+  {
+   "article": "die",
+   "lemma": "Tochter",
+   "translation": "daughter",
+   "pos": "noun",
+   "example": "Meine Tochter lernt Deutsch.",
+   "example_translation": "My daughter is learning German.",
+   "cloze": "Tochter"
+  },
+  {
+   "article": "der",
+   "lemma": "Januar",
+   "translation": "January",
+   "pos": "noun",
+   "example": "Im Januar habe ich Geburtstag.",
+   "example_translation": "In January it's my birthday.",
+   "cloze": "Januar"
+  },
+  {
+   "lemma": "neu",
+   "translation": "new",
+   "pos": "adj",
+   "example": "Mein Auto ist neu.",
+   "example_translation": "My car is new.",
+   "cloze": "neu"
+  },
+  {
+   "lemma": "helfen",
+   "translation": "to help (+ dative)",
+   "pos": "verb",
+   "example": "Ich helfe dir.",
+   "example_translation": "I'll help you.",
+   "cloze": "helfe"
+  },
+  {
+   "lemma": "fotografieren",
+   "translation": "to take photos",
+   "pos": "verb",
+   "example": "Ich fotografiere die Katze.",
+   "example_translation": "I am photographing the cat.",
+   "cloze": "fotografiere"
+  },
+  {
+   "lemma": "Tschüss",
+   "translation": "bye (informal)",
+   "pos": "phrase",
+   "example": "Tschüss, bis morgen!",
+   "example_translation": "Bye, see you tomorrow!"
+  },
+  {
+   "lemma": "acht",
+   "translation": "eight (8)",
+   "pos": "num",
+   "example": "Es ist acht Uhr.",
+   "example_translation": "It is eight o'clock.",
+   "cloze": "acht"
+  },
+  {
+   "lemma": "einundzwanzig",
+   "translation": "twenty-one (21)",
+   "pos": "num",
+   "example": "Meine Schwester ist einundzwanzig.",
+   "example_translation": "My sister is twenty-one.",
+   "cloze": "einundzwanzig"
+  },
+  {
+   "lemma": "Sie",
+   "translation": "you (formal)",
+   "pos": "pron",
+   "example": "Wie heißen Sie?",
+   "example_translation": "What is your name? (formal)",
+   "cloze": "Sie"
+  },
+  {
+   "article": "das",
+   "lemma": "Auto",
+   "translation": "car",
+   "pos": "noun",
+   "example": "Das Auto ist schnell.",
+   "example_translation": "The car is fast.",
+   "cloze": "Auto"
+  },
+  {
+   "article": "die",
+   "lemma": "Familie",
+   "translation": "family",
+   "pos": "noun",
+   "example": "Meine Familie wohnt hier.",
+   "example_translation": "My family lives here.",
+   "cloze": "Familie"
+  },
+  {
+   "article": "der",
+   "lemma": "Februar",
+   "translation": "February",
+   "pos": "noun",
+   "example": "Im Februar habe ich Zeit.",
+   "example_translation": "In February I have time.",
+   "cloze": "Februar"
+  },
+  {
+   "lemma": "schnell",
+   "translation": "fast",
+   "pos": "adj",
+   "example": "Mein Bruder ist schnell.",
+   "example_translation": "My brother is fast.",
+   "cloze": "schnell"
+  },
+  {
+   "lemma": "Gitarre spielen",
+   "translation": "to play guitar",
+   "pos": "phrase",
+   "example": "Mein Sohn spielt Gitarre.",
+   "example_translation": "My son plays the guitar."
+  },
+  {
+   "lemma": "studieren",
+   "translation": "to study (at university)",
+   "pos": "verb",
+   "example": "Meine Schwester studiert.",
+   "example_translation": "My sister is studying at university.",
+   "cloze": "studiert"
+  },
+  {
+   "lemma": "neun",
+   "translation": "nine (9)",
+   "pos": "num",
+   "example": "Ich habe neun Euro.",
+   "example_translation": "I have nine euros.",
+   "cloze": "neun"
+  },
+  {
+   "lemma": "fünfundvierzig",
+   "translation": "forty-five (45)",
+   "pos": "num",
+   "example": "Mein Chef ist fünfundvierzig.",
+   "example_translation": "My boss is forty-five.",
+   "cloze": "fünfundvierzig"
+  },
+  {
+   "lemma": "müde",
+   "translation": "tired",
+   "pos": "adj",
+   "example": "Ich bin müde.",
+   "example_translation": "I am tired.",
+   "cloze": "müde"
+  },
+  {
+   "article": "das",
+   "lemma": "Mädchen",
+   "translation": "girl",
+   "pos": "noun",
+   "example": "Das Mädchen spielt Fußball.",
+   "example_translation": "The girl is playing football.",
+   "cloze": "Mädchen"
+  },
+  {
+   "lemma": "mein / meine",
+   "translation": "my",
+   "pos": "other",
+   "example": "Ich sehe meinen Bruder.",
+   "example_translation": "I see my brother.",
+   "cloze": "meinen"
+  },
+  {
+   "article": "der",
+   "lemma": "März",
+   "translation": "March",
+   "pos": "noun",
+   "example": "Im März lerne ich Deutsch.",
+   "example_translation": "In March I am learning German.",
+   "cloze": "März"
+  },
+  {
+   "lemma": "langsam",
+   "translation": "slow",
+   "pos": "adj",
+   "example": "Mein Auto ist langsam.",
+   "example_translation": "My car is slow.",
+   "cloze": "langsam"
+  },
+  {
+   "lemma": "jetzt",
+   "translation": "now",
+   "pos": "adv",
+   "example": "Ich muss jetzt gehen.",
+   "example_translation": "I have to go now.",
+   "cloze": "jetzt"
+  },
+  {
+   "lemma": "nach Hause",
+   "translation": "(to) home",
+   "pos": "phrase",
+   "example": "Ich muss nach Hause gehen.",
+   "example_translation": "I have to go home."
+  },
+  {
+   "lemma": "zehn",
+   "translation": "ten (10)",
+   "pos": "num",
+   "example": "Das Kind ist zehn Jahre alt.",
+   "example_translation": "The child is ten years old.",
+   "cloze": "zehn"
+  },
+  {
+   "article": "der",
+   "lemma": "Freund",
+   "translation": "friend",
+   "pos": "noun",
+   "example": "Mein Freund wohnt hier.",
+   "example_translation": "My friend lives here.",
+   "cloze": "Freund"
+  },
+  {
+   "lemma": "dein / deine",
+   "translation": "your (informal)",
+   "pos": "other",
+   "example": "Ist das dein Auto?",
+   "example_translation": "Is that your car?",
+   "cloze": "dein"
+  },
+  {
+   "article": "der",
+   "lemma": "April",
+   "translation": "April",
+   "pos": "noun",
+   "example": "Im April ist es schön.",
+   "example_translation": "In April it is nice.",
+   "cloze": "April"
+  },
+  {
+   "lemma": "glücklich",
+   "translation": "happy",
+   "pos": "adj",
+   "example": "Mein Sohn ist glücklich.",
+   "example_translation": "My son is happy.",
+   "cloze": "glücklich"
+  },
+  {
+   "lemma": "morgen",
+   "translation": "tomorrow",
+   "pos": "adv",
+   "example": "Morgen habe ich Zeit.",
+   "example_translation": "Tomorrow I have time.",
+   "cloze": "Morgen"
+  },
+  {
+   "article": "der",
+   "lemma": "Arzt",
+   "translation": "doctor (male)",
+   "pos": "noun",
+   "example": "Mein Vater ist Arzt.",
+   "example_translation": "My father is a doctor.",
+   "cloze": "Arzt"
+  },
+  {
+   "lemma": "elf",
+   "translation": "eleven (11)",
+   "pos": "num",
+   "example": "Es ist elf Uhr.",
+   "example_translation": "It is eleven o'clock.",
+   "cloze": "elf"
+  },
+  {
+   "lemma": "sein / seine",
+   "translation": "his",
+   "pos": "other",
+   "example": "Das ist seine Katze.",
+   "example_translation": "That is his cat.",
+   "cloze": "seine"
+  },
+  {
+   "article": "der",
+   "lemma": "Mai",
+   "translation": "May",
+   "pos": "noun",
+   "example": "Im Mai habe ich Geburtstag.",
+   "example_translation": "My birthday is in May.",
+   "cloze": "Mai"
+  },
+  {
+   "lemma": "traurig",
+   "translation": "sad",
+   "pos": "adj",
+   "example": "Die Frau ist traurig.",
+   "example_translation": "The woman is sad.",
+   "cloze": "traurig"
+  },
+  {
+   "lemma": "leider",
+   "translation": "unfortunately",
+   "pos": "adv",
+   "example": "Ich kann heute leider nicht kommen.",
+   "example_translation": "Unfortunately I can't come today.",
+   "cloze": "leider"
+  },
+  {
+   "article": "die",
+   "lemma": "Ärztin",
+   "translation": "doctor (female)",
+   "pos": "noun",
+   "example": "Meine Schwester ist Ärztin.",
+   "example_translation": "My sister is a doctor.",
+   "cloze": "Ärztin"
+  },
+  {
+   "lemma": "zwölf",
+   "translation": "twelve (12)",
+   "pos": "num",
+   "example": "Es ist zwölf Uhr.",
+   "example_translation": "It is twelve o'clock.",
+   "cloze": "zwölf"
+  },
+  {
+   "lemma": "ihr / ihre",
+   "translation": "her; their",
+   "pos": "other",
+   "example": "Das ist ihre Katze.",
+   "example_translation": "That is her cat.",
+   "cloze": "ihre"
+  },
+  {
+   "article": "der",
+   "lemma": "Juni",
+   "translation": "June",
+   "pos": "noun",
+   "example": "Im Juni fahre ich nach Berlin.",
+   "example_translation": "In June I am going to Berlin.",
+   "cloze": "Juni"
+  },
+  {
+   "article": "der",
+   "lemma": "Chef",
+   "translation": "boss (male)",
+   "pos": "noun",
+   "example": "Mein Chef kommt morgen.",
+   "example_translation": "My boss is coming tomorrow.",
+   "cloze": "Chef"
+  },
+  {
+   "lemma": "dreizehn",
+   "translation": "thirteen (13)",
+   "pos": "num",
+   "example": "Mein Sohn ist dreizehn.",
+   "example_translation": "My son is thirteen.",
+   "cloze": "dreizehn"
+  },
+  {
+   "lemma": "unser / unsere",
+   "translation": "our",
+   "pos": "other",
+   "example": "Das ist unser Auto.",
+   "example_translation": "That is our car.",
+   "cloze": "unser"
+  },
+  {
+   "article": "der",
+   "lemma": "Juli",
+   "translation": "July",
+   "pos": "noun",
+   "example": "Im Juli fahren wir nach Berlin.",
+   "example_translation": "In July we are going to Berlin.",
+   "cloze": "Juli"
+  },
+  {
+   "article": "die",
+   "lemma": "Chefin",
+   "translation": "boss (female)",
+   "pos": "noun",
+   "example": "Meine Chefin arbeitet heute.",
+   "example_translation": "My boss works today.",
+   "cloze": "Chefin"
+  },
+  {
+   "lemma": "vierzehn",
+   "translation": "fourteen (14)",
+   "pos": "num",
+   "example": "Meine Tochter ist vierzehn.",
+   "example_translation": "My daughter is fourteen.",
+   "cloze": "vierzehn"
+  },
+  {
+   "lemma": "euer / eure",
+   "translation": "your (you all)",
+   "pos": "other",
+   "example": "Ist das eure Katze?",
+   "example_translation": "Is that your cat?",
+   "cloze": "eure"
+  },
+  {
+   "article": "der",
+   "lemma": "August",
+   "translation": "August",
+   "pos": "noun",
+   "example": "Im August habe ich Zeit.",
+   "example_translation": "In August I have time.",
+   "cloze": "August"
+  },
+  {
+   "lemma": "Wie sagt man das auf Deutsch?",
+   "translation": "how do you say that in German?",
+   "pos": "phrase",
+   "example": "Wie sagt man „car“ auf Deutsch?",
+   "example_translation": "How do you say 'car' in German?"
+  },
+  {
+   "lemma": "fünfzehn",
+   "translation": "fifteen (15)",
+   "pos": "num",
+   "example": "Mein Bruder ist fünfzehn.",
+   "example_translation": "My brother is fifteen.",
+   "cloze": "fünfzehn"
+  },
+  {
+   "article": "der",
+   "lemma": "September",
+   "translation": "September",
+   "pos": "noun",
+   "example": "Im September lerne ich Deutsch.",
+   "example_translation": "In September I am learning German.",
+   "cloze": "September"
+  },
+  {
+   "lemma": "sechzehn",
+   "translation": "sixteen (16)",
+   "pos": "num",
+   "example": "Meine Schwester ist sechzehn.",
+   "example_translation": "My sister is sixteen.",
+   "cloze": "sechzehn"
+  },
+  {
+   "article": "der",
+   "lemma": "Oktober",
+   "translation": "October",
+   "pos": "noun",
+   "example": "Im Oktober kommt meine Familie.",
+   "example_translation": "In October my family is coming.",
+   "cloze": "Oktober"
+  },
+  {
+   "lemma": "siebzehn",
+   "translation": "seventeen (17)",
+   "pos": "num",
+   "example": "Mein Sohn ist siebzehn.",
+   "example_translation": "My son is seventeen.",
+   "cloze": "siebzehn"
+  },
+  {
+   "article": "der",
+   "lemma": "November",
+   "translation": "November",
+   "pos": "noun",
+   "example": "Im November habe ich keine Zeit.",
+   "example_translation": "In November I have no time.",
+   "cloze": "November"
+  },
+  {
+   "lemma": "achtzehn",
+   "translation": "eighteen (18)",
+   "pos": "num",
+   "example": "Mein Freund ist achtzehn.",
+   "example_translation": "My friend is eighteen.",
+   "cloze": "achtzehn"
+  },
+  {
+   "article": "der",
+   "lemma": "Dezember",
+   "translation": "December",
+   "pos": "noun",
+   "example": "Im Dezember ist mein Geburtstag.",
+   "example_translation": "My birthday is in December.",
+   "cloze": "Dezember"
+  },
+  {
+   "lemma": "neunzehn",
+   "translation": "nineteen (19)",
+   "pos": "num",
+   "example": "Mein Bruder ist neunzehn.",
+   "example_translation": "My brother is nineteen.",
+   "cloze": "neunzehn"
+  },
+  {
+   "lemma": "heute",
+   "translation": "today",
+   "pos": "adv",
+   "example": "Heute ist Montag.",
+   "example_translation": "Today is Monday.",
+   "cloze": "Heute"
+  },
+  {
+   "lemma": "zwanzig",
+   "translation": "twenty (20)",
+   "pos": "num",
+   "example": "Hier sind zwanzig Kinder.",
+   "example_translation": "There are twenty children here.",
+   "cloze": "zwanzig"
+  },
+  {
+   "article": "der",
+   "lemma": "Geburtstag",
+   "translation": "birthday",
+   "pos": "noun",
+   "example": "Mein Geburtstag ist im März.",
+   "example_translation": "My birthday is in March.",
+   "cloze": "Geburtstag"
+  }
+ ]
+}
