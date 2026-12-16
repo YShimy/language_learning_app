@@ -99,6 +99,16 @@ def _reason(exc: Exception) -> str:
     return str(exc)
 
 
+def infer_pos(w: WordIn) -> str | None:
+    """A type for a word saved without one, so the vocab book can group it:
+    a noun has an article; a verb is translated "to ..." (also "can / to be able to")."""
+    if w.article:
+        return "noun"
+    if any(part.strip().lower().startswith("to ") for part in w.translation.split("/")):
+        return "phrase" if " " in w.lemma else "verb"
+    return None
+
+
 def apply_import(session: Session, data: ImportIn) -> ImportResult:
     """Upsert in one transaction. Re-importing the same words is a no-op for
     their schedule; re-importing a mistake counts it as made again and makes
@@ -109,6 +119,7 @@ def apply_import(session: Session, data: ImportIn) -> ImportResult:
     now = datetime.now(UTC)
 
     for w in _dedupe(data.words, key=lambda w: (w.article, w.lemma)):
+        guess = infer_pos(w) if w.pos is None else None
         existing = session.scalar(
             select(Word).where(
                 Word.language_code == lang,
@@ -117,12 +128,17 @@ def apply_import(session: Session, data: ImportIn) -> ImportResult:
             )
         )
         if existing is None:
-            session.add(Word(language_code=lang, **w.model_dump(exclude_none=True)))
+            fields = w.model_dump(exclude_none=True)
+            if guess:
+                fields["pos"] = guess
+            session.add(Word(language_code=lang, **fields))
             result.words_created += 1
         else:
             # Fill in or correct details, keep the review schedule.
             for field, value in w.model_dump(exclude_none=True, exclude={"due_at"}).items():
                 setattr(existing, field, value)
+            if existing.pos is None and guess:
+                existing.pos = guess  # a guess never replaces a type that was given
             result.words_updated += 1
 
     chapter_ids: dict[str, int | None] = {}

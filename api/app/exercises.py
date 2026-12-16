@@ -88,6 +88,29 @@ def _ref(w: Word) -> ItemRef:
     return ItemRef(kind="word", id=w.id)
 
 
+W_WORDS = {"wer", "was", "wo", "wann", "warum", "wie", "woher", "wohin", "welche", "welcher",
+           "welches", "welchen", "wen", "wem", "wieso", "weshalb"}  # fmt: skip
+ENDINGS = ".?!"
+
+
+def is_one_sentence(text: str) -> bool:
+    """Good for putting in order: one sentence of 3-12 words, not a list or a
+    pair of sentences ("ich bin, du bist, ..." or "Hallo! Ich heiße Anna.")."""
+    body = text.strip().rstrip(ENDINGS)
+    words = body.split()
+    return 3 <= len(words) <= 12 and not any(c in body for c in ".?!;/–—:") and body.count(",") <= 1
+
+
+def split_ending(sentence: str) -> tuple[str, str]:
+    """The sentence without its final punctuation, and that punctuation. A
+    sentence saved without one gets "?" if it opens with a W-word, else "."."""
+    s = sentence.strip()
+    if s and s[-1] in ENDINGS:
+        return s[:-1].rstrip(), s[-1]
+    first = s.split()[0].lower() if s else ""
+    return s, "?" if first in W_WORDS else "."
+
+
 def _tiles(sentence: str, rng: random.Random) -> list[str]:
     tiles = sentence.split()
     shuffled = tiles[:]
@@ -104,7 +127,7 @@ def word_exercise(w: Word, pool: Sequence[Word], rng: random.Random) -> Exercise
     de = german(w)
     reps = w.repetitions
     has_sentence = bool(w.example and w.cloze)
-    sentence_tiles = bool(w.example and len(w.example.split()) >= 3)
+    sentence_tiles = bool(w.example and is_one_sentence(w.example))
     is_noun = w.article in ARTICLES
 
     def choose_de_en() -> Exercise | None:
@@ -164,10 +187,11 @@ def word_exercise(w: Word, pool: Sequence[Word], rng: random.Random) -> Exercise
 
     def reorder() -> Exercise:
         assert w.example
+        body, ending = split_ending(w.example)
         return Exercise(
             type="reorder", items=ref, production=True,
             prompt=w.example_translation or w.translation,
-            tiles=_tiles(w.example, rng), answer=w.example, audio=w.example,
+            tiles=_tiles(body, rng), ending=ending, answer=body + ending, audio=w.example,
         )  # fmt: skip
 
     # Candidates by how well the item is known. Each may return None when it

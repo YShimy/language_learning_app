@@ -44,8 +44,10 @@ def test_every_exercise_is_well_formed(seed):
                 assert "_____" in ex.prompt
                 assert w.cloze not in ex.prompt.split()
             if ex.type == "reorder":
-                assert sorted(ex.tiles) == sorted(ex.answer.split())
-                assert ex.tiles != ex.answer.split()
+                assert ex.ending and ex.answer.endswith(ex.ending)
+                body = ex.answer[: -len(ex.ending)].split()
+                assert sorted(ex.tiles) == sorted(body)
+                assert ex.tiles != body
             if ex.type in ("type_german", "listen_type"):
                 assert ex.answer in ex.accept
                 assert ex.production
@@ -130,3 +132,42 @@ def test_clashing_options_are_not_offered_together():
         ex = word_exercise(pool[0], pool, rng(seed))
         if ex.options:
             assert "yes (contradicting a negative question)" not in ex.options
+
+
+@pytest.mark.parametrize(
+    "text, ok",
+    [
+        ("Das ist mein Vater.", True),
+        ("Wo wohnst du?", True),
+        ("ich bin, du bist, er ist, wir sind, ihr seid, sie sind", False),  # a list
+        ("Hallo! Ich heiße Anna.", False),  # two sentences
+        ("ein Hund, ein Buch, eine Katze", False),
+        ("Ja.", False),  # too short
+    ],
+)
+def test_only_single_sentences_become_word_order(text, ok):
+    assert exercises.is_one_sentence(text) is ok
+
+
+@pytest.mark.parametrize(
+    "text, body, ending",
+    [
+        ("Das ist mein Vater.", "Das ist mein Vater", "."),
+        ("Hast du Zeit?", "Hast du Zeit", "?"),
+        ("Wo wohnst du", "Wo wohnst du", "?"),  # saved without "?": a W-word opens it
+        ("Er fährt nach Berlin", "Er fährt nach Berlin", "."),
+    ],
+)
+def test_ending_is_split_off(text, body, ending):
+    assert exercises.split_ending(text) == (body, ending)
+
+
+def test_reorder_tiles_carry_no_final_punctuation():
+    w = word(9, "wohnen", "to live", pos="verb", reps=1, example="Wo wohnst du?", cloze="wohnst")
+    for seed in range(40):
+        ex = word_exercise(w, POOL, rng(seed))
+        if ex.type == "reorder":
+            assert ex.ending == "?" and ex.answer == "Wo wohnst du?"
+            assert sorted(ex.tiles) == sorted(["Wo", "wohnst", "du"])
+            return
+    pytest.fail("no reorder exercise in 40 seeds")

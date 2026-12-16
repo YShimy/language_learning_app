@@ -182,13 +182,15 @@ function reorderBody(ex: Exercise, finish: Finish) {
   const item = ex.items[0];
   const placed: number[] = [];
   const line = h("div", { class: "tiles line", "aria-label": "Your sentence" });
+  // The final . or ? stays put at the end, so the sentence's shape is clear.
+  const ending = ex.ending ? h("span", { class: "ending", "aria-label": ex.ending === "?" ? "question mark" : "full stop" }, ex.ending) : null;
   const bank = h("div", { class: "tiles" });
   const fb = h("div", {});
   const check = h("button", { class: "primary", type: "button", onclick: () => submit() }, "Check");
   check.setAttribute("disabled", "");
   const tileEls = ex.tiles.map((t, i) => ({ t, i, el: h("button", { class: "tile", type: "button" }, t) }));
   const draw = () => {
-    render(line, ...placed.map((i) => tileEls[i].el));
+    render(line, ...placed.map((i) => tileEls[i].el), ending);
     render(bank, ...tileEls.filter((_, i) => !placed.includes(i)).map((x) => x.el));
     if (placed.length === tileEls.length) check.removeAttribute("disabled");
     else check.setAttribute("disabled", "");
@@ -203,7 +205,9 @@ function reorderBody(ex: Exercise, finish: Finish) {
     }),
   );
   const submit = () => {
-    const v = checkSentence(placed.map((i) => tileEls[i].t), ex.answer);
+    const words = placed.map((i) => tileEls[i].t);
+    if (ex.ending && words.length) words[words.length - 1] += ex.ending;
+    const v = checkSentence(words, ex.answer);
     check.hidden = true;
     render(fb, feedback({ outcome: v.outcome, correct: ex.answer, onContinue: () => finish([{ item, outcome: v.outcome }]) }));
   };

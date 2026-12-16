@@ -103,6 +103,8 @@ def save_session(
     """Save a study session's new vocabulary and the learner's mistakes. Safe to
     repeat: an existing word is updated, not duplicated; a mistake already
     logged is counted as made again and scheduled for review now.
+    Give each word its type in `pos` (noun, verb, adj, adv, pron, num, phrase,
+    other) so the vocab book groups it.
     For nouns give article (der/die/das) and lemma separately, e.g.
     article="der", lemma="Vater", plural="Väter", translation="father"."""
     data = ImportIn(words=words or [], mistakes=mistakes or [])

@@ -239,6 +239,9 @@ class Exercise(BaseModel):
     accept: list[str] = Field(default_factory=list)  # other accepted typed answers
     pairs: list[Pair] = Field(default_factory=list)
     tiles: list[str] = Field(default_factory=list)
+    # Reorder: the sentence's final punctuation, shown fixed after the tiles so
+    # the learner can tell a statement from a question and where it ends.
+    ending: str | None = None
     hint: str | None = None
     explanation: str | None = None
     chapter: ChapterRef | None = None  # the grammar chapter behind a mistake
