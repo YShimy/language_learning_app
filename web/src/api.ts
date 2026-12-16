@@ -33,6 +33,7 @@ export type Exercise = {
   accept: string[];
   pairs: { item: ItemRef; left: string; right: string }[];
   tiles: string[];
+  ending: string | null;
   hint: string | null;
   explanation: string | null;
   chapter: { slug: string; title: string } | null;

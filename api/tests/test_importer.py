@@ -82,3 +82,40 @@ def test_examples_file_matches_the_backfill_words_and_validates():
     assert [key(w) for w in base] == [key(w) for w in extra]
     parsed = [WordIn(**w) for w in extra]  # raises if any cloze is not in its sentence
     assert all(w.pos and w.example and w.example_translation for w in parsed)
+
+
+def test_word_type_is_guessed_when_missing_and_never_overwrites(client):
+    from app.models import Word  # noqa: F401
+
+    body = {"words": [
+        {"lemma": "können", "translation": "can / to be able to"},
+        {"lemma": "spielen", "translation": "to play"},
+        {"article": "der", "lemma": "Tisch", "translation": "table"},
+        {"lemma": "Gitarre spielen", "translation": "to play guitar"},
+        {"lemma": "schnell", "translation": "fast"},
+        {"lemma": "gern", "translation": "gladly", "pos": "adv"},
+    ]}  # fmt: skip
+    assert client.post("/api/import", json=body).status_code == 200
+    types = {w["lemma"]: w["pos"] for w in client.get("/api/words").json()}
+    assert types == {
+        "können": "verb", "spielen": "verb", "Tisch": "noun",
+        "Gitarre spielen": "phrase", "schnell": None, "gern": "adv",
+    }  # fmt: skip
+    # Re-saving without a type keeps the type that was given.
+    client.post("/api/import", json={"words": [{"lemma": "gern", "translation": "gladly"}]})
+    assert {w["lemma"]: w["pos"] for w in client.get("/api/words").json()}["gern"] == "adv"
+
+
+def test_word_type_migration_covers_the_vocabulary():
+    import importlib.util
+    import os
+
+    here = os.path.dirname(__file__)
+    path = os.path.join(here, "..", "migrations", "versions", "0009_word_types.py")
+    spec = importlib.util.spec_from_file_location("word_types", path)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    allowed = {"noun", "verb", "adj", "adv", "pron", "num", "phrase", "other"}
+    assert len(m.TYPES) == 184 and all(pos in allowed for _, _, pos in m.TYPES)
+    verbs = {lemma for _, lemma, pos in m.TYPES if pos == "verb"}
+    assert {"können", "möchten", "müssen"} <= verbs
