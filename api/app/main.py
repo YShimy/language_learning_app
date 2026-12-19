@@ -8,13 +8,16 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
+from sqlalchemy.orm import sessionmaker
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from app import connector
+from app import connector, service
 from app.auth import BearerKeyMiddleware
 from app.config import Settings, get_settings
 from app.db import get_engine
 from app.routes import router
+
+WIDGET_CARDS = 30  # enough to flip through for a day; the widget reloads every few hours
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("api")
@@ -67,6 +70,14 @@ def create_app(settings: Settings) -> FastAPI:
             return JSONResponse({"status": "db_unavailable"}, status_code=503)
         return {"status": "ok"}
 
+    @app.get("/widget/cards")
+    def widget_cards():
+        """Flashcards for the iPhone widget, which cannot hold an API key, so
+        this is open. Vocabulary only (word, article, plural, type, translation,
+        example): no schedule, progress or mistakes."""
+        with sessionmaker(bind=get_engine())() as db:
+            return service.widget_cards(db, WIDGET_CARDS)
+
     app.include_router(router)
     app.mount("/mcp", connector.build_app(settings.host))
 
@@ -74,7 +85,7 @@ def create_app(settings: Settings) -> FastAPI:
     app.add_middleware(
         BearerKeyMiddleware,
         api_keys=[settings.api_key, settings.connector_api_key or ""],
-        open_paths={"/healthz", "/readyz"},
+        open_paths={"/healthz", "/readyz", "/widget/cards"},
         # OAuth discovery probes get a plain 404 ("no OAuth here") instead of
         # a 401, which would tell Claude to start an OAuth flow.
         open_prefixes=("/.well-known/",),

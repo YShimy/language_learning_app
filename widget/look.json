@@ -1,0 +1,15 @@
+{
+  "level": 2,
+  "use": "personal",
+  "core": "a German word with its article, its meaning and an example sentence with its English; next card",
+  "asked": "vocab flashcards showing words with their articles and an example sentence",
+  "theme": false,
+  "build": "word",
+  "things": ["index card", "card box with tabs", "der/die/das color code", "dictionary headword", "ruled notebook line", "sticky note"],
+  "ideas": [
+    {"name": "Gender band", "body": "the whole ground takes the article's color: deep blue for der, deep rose for die, deep green for das; white ink", "holds": "ground = article, hero = article + word, line below = example", "detail": "no box, no ruling", "own": true, "ground": "#1F4FA8 #A3245C #146B4A, dark twin #163A7A #7A1B45 #0F5038", "type": "rounded", "rows": "none, one card", "fit": 5, "calm": false},
+    {"name": "Index card", "body": "pale card, the article as a colored tab before the word, example in a box", "holds": "tab color = article, hero = word", "detail": "no box border", "own": false, "ground": "#F5F7FB #E6EAF2, dark twin #14171D #20242C", "type": "default", "rows": "none", "fit": 4, "calm": false},
+    {"name": "Headword", "body": "dictionary entry: bold headword, plural in gray, example under a hairline", "holds": "headword = word, gray = plural, example line", "detail": "no color but the article", "own": false, "ground": "#FAFAF7 #EDEDE8, dark twin #17171A", "type": "default", "rows": "none", "fit": 4, "calm": false},
+    {"name": "Plain card", "body": "white card, ink text, the article in its color, one book icon", "holds": "article color, word, example", "detail": "no motif", "own": false, "ground": "#FFFFFF, dark twin #121419", "type": "default", "rows": "none", "fit": 4, "calm": true}
+  ]
+}
