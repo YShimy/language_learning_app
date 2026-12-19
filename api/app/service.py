@@ -185,3 +185,30 @@ def progress(db: Session, days: int) -> list[dict]:
     return [
         {"day": r.day.isoformat(), "reviews": r.reviews, "passed": int(r.passed or 0)} for r in rows
     ]
+
+
+def widget_cards(db: Session, limit: int) -> dict:
+    """Cards for the home-screen widget: due words first, then the shakiest,
+    words with an example sentence before those without."""
+    has_example = Word.example.is_not(None)
+    order = (
+        (Word.due_at > now()).asc(),  # due now first
+        has_example.desc(),
+        Word.ease.asc(),
+        Word.due_at.asc(),
+    )
+    words = db.scalars(select(Word).order_by(*order).limit(limit))
+    return {
+        "cards": [
+            {
+                "article": w.article,
+                "lemma": w.lemma,
+                "plural": w.plural,
+                "pos": w.pos,
+                "translation": w.translation,
+                "example": w.example,
+                "example_translation": w.example_translation,
+            }
+            for w in words
+        ]
+    }

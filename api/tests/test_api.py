@@ -340,3 +340,23 @@ def test_session_can_practise_one_lesson(client):
     ids = {i["id"] for e in session["exercises"] for i in e["items"]}
     topics = {w["id"]: w["topic"] for w in client.get("/api/words").json()}
     assert ids and all(topics[i] == "Lesson 2: Numbers" for i in ids)
+
+
+def test_widget_cards_are_open_and_vocabulary_only(anon):
+    from tests.conftest import API_KEY
+
+    key = {"authorization": f"Bearer {API_KEY}"}
+    words = [
+        {"article": "der", "lemma": "Tisch", "plural": "Tische", "translation": "table",
+         "example": "Der Tisch ist groß.", "example_translation": "The table is big."},
+        {"lemma": "gehen", "translation": "to go"},
+    ]  # fmt: skip
+    assert anon.post("/api/import", json={"words": words}, headers=key).status_code == 200
+    r = anon.get("/widget/cards")  # no key: the widget can't hold one
+    assert r.status_code == 200
+    cards = r.json()["cards"]
+    assert cards[0]["lemma"] == "Tisch"  # a word with an example sentence comes first
+    fields = {"article", "lemma", "plural", "pos", "translation", "example", "example_translation"}
+    assert set(cards[0]) == fields
+    # Everything else still needs the key.
+    assert anon.get("/api/words").status_code == 401
