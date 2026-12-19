@@ -1,4 +1,7 @@
-# Checker scratch files: round counter, scaffold and sample replies (local vocabulary)
+# Checker output and sample replies (local vocabulary)
 .rounds.json
 start.js
 replies.json
+index.html
+preview.json
+*.svg
