@@ -355,8 +355,30 @@ def test_widget_cards_are_open_and_vocabulary_only(anon):
     r = anon.get("/widget/cards")  # no key: the widget can't hold one
     assert r.status_code == 200
     cards = r.json()["cards"]
-    assert cards[0]["lemma"] == "Tisch"  # a word with an example sentence comes first
+    assert {c["lemma"] for c in cards} == {"Tisch", "gehen"}
     fields = {"article", "lemma", "plural", "pos", "translation", "example", "example_translation"}
     assert set(cards[0]) == fields
     # Everything else still needs the key.
     assert anon.get("/api/words").status_code == 401
+
+
+def test_widget_cards_rotate_every_few_hours():
+    from sqlalchemy.orm import Session
+
+    from app import service
+    from app.db import get_engine
+    from app.models import Word
+
+    with Session(get_engine()) as db:
+        db.add_all(Word(lemma=f"wort{i}", translation=f"word {i}") for i in range(60))
+        db.commit()
+        _check_rotation(db, service)
+
+
+def _check_rotation(db, service):
+    first = [c["lemma"] for c in service.widget_cards(db, 30, slot=1)["cards"]]
+    again = [c["lemma"] for c in service.widget_cards(db, 30, slot=1)["cards"]]
+    later = [c["lemma"] for c in service.widget_cards(db, 30, slot=2)["cards"]]
+    assert first == again  # stable within one window, so a reload doesn't jump
+    assert first != later  # a new window brings a different set
+    assert len(set(first) | set(later)) > 30
