@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import Integer, cast, func, select
+from sqlalchemy import Integer, String, cast, func, select
 from sqlalchemy.orm import Session
 
 from app import srs
@@ -187,15 +187,23 @@ def progress(db: Session, days: int) -> list[dict]:
     ]
 
 
-def widget_cards(db: Session, limit: int) -> dict:
-    """Cards for the home-screen widget: due words first, then the shakiest,
-    words with an example sentence before those without."""
-    has_example = Word.example.is_not(None)
+WIDGET_ROTATION = timedelta(hours=3)  # the widget reloads about this often
+
+
+def widget_slot(at: datetime) -> int:
+    """Which 3-hour window `at` falls in: the seed of the widget's shuffle."""
+    return int(at.timestamp() // WIDGET_ROTATION.total_seconds())
+
+
+def widget_cards(db: Session, limit: int, slot: int | None = None) -> dict:
+    """Cards for the home-screen widget: due words first, then the rest,
+    each group shuffled with a seed that changes every 3 hours. A fixed sort
+    returned the same 30 cards whenever more than 30 words were due."""
+    seed = widget_slot(now()) if slot is None else slot
+    shuffle = func.md5(func.concat(cast(Word.id, String), "-", str(seed)))
     order = (
         (Word.due_at > now()).asc(),  # due now first
-        has_example.desc(),
-        Word.ease.asc(),
-        Word.due_at.asc(),
+        shuffle,
     )
     words = db.scalars(select(Word).order_by(*order).limit(limit))
     return {
