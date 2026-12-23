@@ -37,7 +37,7 @@ mcp = MCPServer(
     "deutsch",
     instructions=(
         "Personal German study log and course. The app holds the learner's course plan "
-        "(levels, units, lessons 1-35, Pre-A1 to A1.2) and which lessons are learned; "
+        "(levels, units, lessons 1-74, Pre-A1 to A2.2) and which lessons are learned; "
         "get_course lists it. Call get_today_plan at the start of a study session and quiz "
         "the learner on its due items first. At the end, call save_session once with every "
         "new word (article, plural, English translation) and every mistake (learner's "

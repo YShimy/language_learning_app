@@ -93,11 +93,11 @@ def anon(_test_client):
     return _test_client
 
 
-def load_course_migration():
-    """The 0008 migration module, whose LESSONS list is the seeded course plan."""
+def load_course_migration(name="0008_course_syllabus"):
+    """A course migration module; its LESSONS list is seeded into the plan."""
     import importlib.util
 
-    path = os.path.join(HERE, "..", "migrations", "versions", "0008_course_syllabus.py")
+    path = os.path.join(HERE, "..", "migrations", "versions", f"{name}.py")
     spec = importlib.util.spec_from_file_location("course_syllabus", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -106,7 +106,7 @@ def load_course_migration():
 
 @pytest.fixture
 def course():
-    """The real course plan, as the migration seeds it: lessons 1-23 learned."""
+    """The real course plan, as the migrations seed it: lessons 1-23 learned."""
     from datetime import UTC, datetime
 
     from sqlalchemy.orm import Session
@@ -114,6 +114,8 @@ def course():
     from app.models import Unit
 
     m = load_course_migration()
+    a2 = load_course_migration("0011_a2_course")
+    m.LESSONS, m.UNITS = m.LESSONS + a2.LESSONS, m.UNITS | a2.UNITS
     with Session(get_engine()) as db:
         for n, unit, title, grammar, goals, kind, rf, rt in m.LESSONS:
             level, unit_title = m.UNITS[unit]
