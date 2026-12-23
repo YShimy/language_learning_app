@@ -15,13 +15,15 @@ from pydantic import Field
 from sqlalchemy.orm import Session, sessionmaker
 from starlette.applications import Starlette
 
-from app import grammar, service, units
+from app import drills, grammar, service, units
 from app.db import get_engine
 from app.importer import apply_import
 from app.schemas import (
     ChapterIn,
     ChapterSaved,
     ChapterSummary,
+    DrillTopicIn,
+    DrillTopicSaved,
     ImportIn,
     ImportResult,
     MistakeIn,
@@ -42,7 +44,8 @@ mcp = MCPServer(
         "version, correct version, one-line rule, and the `chapter` slug that explains it). "
         "New lessons are learned in the app: get_today_plan's `next_to_prepare` names the "
         "next lesson to write. Prepare it with save_grammar_chapter (lesson = its number) "
-        "if it has grammar, then save_unit (position = its number) with its new words. "
+        "if it has grammar, save_grammar_practice with exercises for that grammar, then "
+        "save_unit (position = its number) with its new words. "
         "Write only grammar the course has taught up to that lesson."
     ),
 )
@@ -83,6 +86,7 @@ def get_today_plan() -> dict:
                 {"wrong": m.wrong, "correct": m.correct, "rule": m.rule, "times": m.times_seen}
                 for m in weak
             ],
+            "weak_grammar_topics": drills.weak_topics(db, service.now()),
         }
 
 
@@ -123,6 +127,20 @@ def save_grammar_chapter(chapter: ChapterIn) -> ChapterSaved:
     learner's course has already taught."""
     with _db() as db:
         return grammar.save_chapter(db, chapter)
+
+
+@mcp.tool()
+def save_grammar_practice(topic: DrillTopicIn) -> DrillTopicSaved:
+    """Create or replace one topic of the app's grammar practice (matched by
+    slug): the rule in brief (1-4 blocks, as in save_grammar_chapter) and 10-15
+    exercises ordered easy to hard, mixing the types: fill_choose, fill_type,
+    reorder, fix_type (correct a typical mistake) and translate. Answers are
+    judged strictly on endings, so put every other correct answer in `accept`.
+    `lesson` is the lesson by which all of this grammar was taught. Use words the
+    learner knows. Saving again keeps the progress of unchanged exercises and
+    deletes the ones left out."""
+    with _db() as db:
+        return drills.save_topic(db, topic)
 
 
 def _lesson_brief(unit) -> dict | None:

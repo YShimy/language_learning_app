@@ -5,7 +5,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app import exercises, grammar, push, service, units
+from app import drills, exercises, grammar, push, service, units
 from app import progress as goal
 from app.config import Settings, get_settings, vapid_subject_ok
 from app.db import get_session
@@ -16,6 +16,10 @@ from app.schemas import (
     ChapterOut,
     ChapterSaved,
     ChapterSummary,
+    DrillTopicIn,
+    DrillTopicOut,
+    DrillTopicSaved,
+    DrillTopicSummary,
     EndpointIn,
     GradeIn,
     GradeOut,
@@ -75,13 +79,20 @@ def session(
     topic: str | None = Query(None, max_length=100),
     chapter: str | None = Query(None, max_length=80),
     lesson: int | None = Query(None, ge=1, le=200),
+    drill: str | None = Query(None, max_length=80),
 ):
     """A varied exercise session. ``extra=true`` serves the shakiest items even
     when nothing is due ("keep going"); ``topic`` practises one lesson's words;
     ``chapter`` practises the mistakes linked to one grammar chapter; ``lesson``
-    revises one lesson of the course (a checkpoint revises its whole range)."""
+    revises one lesson of the course (a checkpoint revises its whole range);
+    ``drill`` practises one grammar topic, or all learned ones with "mixed"."""
     t = service.now()
     due_total = service.stats(db).due_now
+    if drill is not None:
+        built = drills.practice(db, drill, limit, t, random.Random())
+        if built is None:
+            raise HTTPException(404, "No such grammar topic")
+        return SessionOut(exercises=built, due_total=due_total)
     if lesson is not None:
         words, mistakes = units.lesson_items(db, lesson, limit)
     elif chapter:
@@ -117,7 +128,7 @@ def session_results(body: ResultsIn, db: DbSession):
         if (r.kind, r.id) in seen:
             continue
         seen.add((r.kind, r.id))
-        item = db.get(MODELS[r.kind], r.id, with_for_update=True)
+        item = db.get(service.GRADED[r.kind], r.id, with_for_update=True)
         if item is None:
             missing += 1
             continue
@@ -255,6 +266,26 @@ def put_grammar(slug: str, body: ChapterIn, db: DbSession):
     if body.slug != slug:
         raise HTTPException(422, "Slug in the URL and in the body must match")
     return grammar.save_chapter(db, body)
+
+
+@router.get("/drills", response_model=list[DrillTopicSummary])
+def list_drill_topics(db: DbSession):
+    return drills.list_topics(db, service.now())
+
+
+@router.get("/drills/{slug}", response_model=DrillTopicOut)
+def get_drill_topic(slug: str, db: DbSession):
+    topic = drills.get_topic(db, slug, service.now())
+    if topic is None:
+        raise HTTPException(404, "No such grammar topic")
+    return topic
+
+
+@router.put("/drills/{slug}", response_model=DrillTopicSaved)
+def put_drill_topic(slug: str, body: DrillTopicIn, db: DbSession):
+    if body.slug != slug:
+        raise HTTPException(422, "Slug in the URL and in the body must match")
+    return drills.save_topic(db, body)
 
 
 @router.get("/units", response_model=list[UnitSummary])

@@ -55,7 +55,7 @@ def migrated_db():
     # (the clean_tables fixture truncates after each one); tests that need the
     # plan ask for the `course` fixture.
     with get_engine().begin() as conn:
-        conn.execute(text("TRUNCATE units, unit_words RESTART IDENTITY"))
+        conn.execute(text("TRUNCATE units, unit_words, drill_topics, drills RESTART IDENTITY"))
     yield
 
 
@@ -66,7 +66,8 @@ def clean_tables():
         conn.execute(
             text(
                 "TRUNCATE words, mistakes, review_log, push_subscriptions,"
-                " daily_activity, app_settings, grammar_chapters, units, unit_words"
+                " daily_activity, app_settings, grammar_chapters, units, unit_words,"
+                " drill_topics, drills"
                 " RESTART IDENTITY"
             )
         )

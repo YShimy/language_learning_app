@@ -123,14 +123,73 @@ const RANK: Record<Outcome, number> = { correct: 0, near: 1, wrong: 2 };
 /** Check `typed` against `expected` and any other accepted forms; the best result wins. */
 export function checkTyped(typed: string, expected: string, accept: string[] = []): Verdict {
   const forms = [expected, ...accept.filter((a) => a !== expected)];
-  const verdicts = forms.map((f) => judge(typed, f));
+  return bestOf(forms.map((f) => judge(typed, f)));
+}
+
+function bestOf(verdicts: Verdict[]): Verdict {
   const best = verdicts.reduce((a, b) => (RANK[b.outcome] < RANK[a.outcome] ? b : a));
   // When nothing matched, show the primary answer rather than a short alternative.
   return best.outcome === "wrong" ? verdicts[0] : best;
 }
 
+// --- Grammar practice ------------------------------------------------------------
+//
+// There the ending IS the answer: "einem" for "einen" or "fahrt" for "fährt" is
+// one letter away and completely wrong, so the lenient rules above don't apply.
+
+const spellOut = (s: string) => s.replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss");
+const vowels = (s: string) => s.replace(/[^aeiouäöüy]/g, "");
+// ein, kein, mein, ihr, ihnen, dieser …: small words that differ only by grammar.
+const FUNCTION_WORD = /^(ihnen|(ihr|ihn|m?ein|dein|sein|kein|unser|euer|eur|dies|welch|jed)(e|en|em|er|es)?)$/;
+
+/** A slip that can't be a grammar mistake: one letter off inside a longer word,
+ * with the same start, the same vowels and the same ending. */
+function isHarmlessTypo(typed: string, expected: string): boolean {
+  return (
+    expected.length >= 5 &&
+    !FUNCTION_WORD.test(expected) &&
+    typed[0] === expected[0] &&
+    typed.slice(-2) === expected.slice(-2) &&
+    vowels(typed) === vowels(expected) &&
+    distance(typed, expected) === 1
+  );
+}
+
+function judgeGrammar(typed: string, expected: string, umlautsCount: boolean): Verdict {
+  const marks = diffMarks(typed, expected);
+  const verdict = (outcome: Outcome, note: string | null = null): Verdict => ({ outcome, expected, note, marks });
+  const t = normalize(typed);
+  const e = normalize(expected);
+  if (t === e) return { ...verdict("correct"), marks: marks.map(() => false) };
+
+  const tw = t.split(" ");
+  const ew = e.split(" ");
+  if (tw.length !== ew.length) return verdict("wrong");
+  let note = "Almost: check the spelling";
+  for (let i = 0; i < ew.length; i++) {
+    if (tw[i] === ew[i]) continue;
+    if (spellOut(tw[i]) === spellOut(ew[i])) note = "Mind the umlauts and ß";
+    else if (fold(tw[i]) === fold(ew[i])) {
+      if (umlautsCount) return verdict("wrong", "The umlaut makes the difference here.");
+      note = "Mind the umlauts and ß";
+    } else if (!isHarmlessTypo(tw[i], ew[i])) return verdict("wrong");
+  }
+  return verdict("near", note);
+}
+
+/** Check a grammar exercise. `umlautsCount`: a missing umlaut is wrong (gaps and
+ * corrections, where it is often the point), not just a spelling slip.
+ * `mistake`: the wrong sentence to correct, which must not pass unchanged. */
+export function checkGrammar(typed: string, expected: string, accept: string[] = [], opts: { umlautsCount?: boolean; mistake?: string } = {}): Verdict {
+  if (opts.mistake && normalize(typed) === normalize(opts.mistake)) {
+    return { outcome: "wrong", expected, note: "That is still the sentence with the mistake.", marks: diffMarks(typed, expected) };
+  }
+  return bestOf([expected, ...accept].map((f) => judgeGrammar(typed, f, opts.umlautsCount ?? false)));
+}
+
 /** For tapped sentence tiles: the order must be right; punctuation and case are not judged. */
-export function checkSentence(tiles: string[], expected: string): Verdict {
-  const outcome: Outcome = normalize(tiles.join(" ")) === normalize(expected) ? "correct" : "wrong";
+export function checkSentence(tiles: string[], expected: string, accept: string[] = []): Verdict {
+  const built = normalize(tiles.join(" "));
+  const outcome: Outcome = [expected, ...accept].some((f) => normalize(f) === built) ? "correct" : "wrong";
   return { outcome, expected, note: null, marks: expected.split("").map(() => false) };
 }

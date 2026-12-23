@@ -5,6 +5,7 @@ import { homeView } from "./home";
 import { applyTheme, savedTheme, setTheme, watchSystemTheme, type Theme } from "./theme";
 import { courseView } from "./course";
 import { grammarView } from "./grammar";
+import { practiceView } from "./practice";
 import { vocabView } from "./vocab";
 
 const view = document.getElementById("view")!;
@@ -250,18 +251,20 @@ const routes: Record<string, () => void> = {
   "#/course": () => courseView(view, showError),
   "#/import": importView,
   "#/words": wordsView,
-  "#/grammar": () => grammarView(view, showError),
+  "#/grammar": () => practiceView(view, showError),
   "#/settings": settingsView,
 };
 
 function route() {
   const hash = config.apiKey ? location.hash || "#/review" : "#/settings";
   if (location.hash !== hash) history.replaceState(null, "", hash);
-  // A chapter page (#/grammar/<slug>) belongs to the Grammatik tab.
+  // The Grammatik tab opens on practice (#/grammar, #/grammar-practice/<slug>); the
+  // book is #/grammar-book, and #/grammar/<slug> is one of its chapters.
   const tabHash = hash.startsWith("#/grammar") ? "#/grammar" : hash;
   const tabs = [...document.querySelectorAll<HTMLAnchorElement>(".tabs a")];
   tabs.forEach((a) => a.classList.toggle("active", a.getAttribute("href") === tabHash));
   document.querySelector<HTMLElement>(".tabs")!.style.setProperty("--tab", String(Math.max(0, tabs.findIndex((a) => a.getAttribute("href") === tabHash))));
+  if (hash === "#/grammar-book" || hash.startsWith("#/grammar/")) return void grammarView(view, showError);
   (routes[tabHash] ?? reviewView)();
 }
 
