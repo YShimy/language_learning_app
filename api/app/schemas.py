@@ -5,6 +5,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 ItemKind = Literal["word", "mistake"]
+GradedKind = Literal["word", "mistake", "drill"]  # what an exercise can grade
 Pos = Literal["noun", "verb", "adj", "adv", "pron", "num", "phrase", "other"]
 
 
@@ -208,12 +209,13 @@ ExerciseType = Literal[
     "match_pairs",  # match German to English
     "fix_choose",  # which of two sentences is correct
     "fix_type",  # type the corrected sentence
+    "translate",  # English sentence shown, type the German sentence
 ]
 Outcome = Literal["correct", "near", "wrong"]
 
 
 class ItemRef(BaseModel):
-    kind: ItemKind
+    kind: GradedKind
     id: int
 
 
@@ -253,7 +255,7 @@ class SessionOut(BaseModel):
 
 
 class ResultIn(BaseModel):
-    kind: ItemKind
+    kind: GradedKind
     id: int
     exercise_type: ExerciseType
     outcome: Outcome  # from the FIRST attempt at this item in the session
@@ -422,6 +424,88 @@ class ChapterSaved(BaseModel):
     created: bool
     blocks: int
     linked_mistakes: int
+
+
+# --- Grammar practice -----------------------------------------------------------
+
+GAP = "___"
+
+
+class DrillIn(BaseModel):
+    """One grammar exercise. The answer is judged strictly, so list every other
+    correct answer in `accept`."""
+
+    type: Literal["fill_choose", "fill_type", "reorder", "fix_type", "translate"]
+    # fill_*: the German sentence with ___ for the gap, and for fill_type a cue
+    # after it, e.g. "Er ___ (fahren) nach Berlin." fix_type: the wrong German
+    # sentence. reorder and translate: the English sentence.
+    prompt: str = Field(min_length=1, max_length=300)
+    # The missing word, or the whole correct German sentence.
+    answer: str = Field(min_length=1, max_length=300)
+    accept: list[str] = Field(default_factory=list, max_length=12)
+    options: list[str] = Field(default_factory=list, max_length=5)  # fill_choose, answer included
+    translation: str | None = Field(default=None, max_length=300)  # English, for German prompts
+    explanation: str = Field(min_length=1, max_length=300)  # one line: why this is right
+
+    @model_validator(mode="after")
+    def consistent(self):
+        if self.type.startswith("fill_") and self.prompt.count(GAP) != 1:
+            raise ValueError(f"{self.type} needs exactly one {GAP} in the prompt")
+        if self.type == "fill_choose":
+            if len(self.options) < 2 or len(set(self.options)) != len(self.options):
+                raise ValueError("fill_choose needs at least two different options")
+            if self.options.count(self.answer) != 1:
+                raise ValueError(f"the answer {self.answer!r} must be one of the options")
+        elif self.options:
+            raise ValueError(f"{self.type} takes no options")
+        if self.type == "fix_type" and self.answer == self.prompt:
+            raise ValueError("fix_type needs a wrong sentence in the prompt")
+        if self.type == "reorder" and len(self.answer.split()) < 3:
+            raise ValueError("reorder needs a sentence of at least three words")
+        return self
+
+
+class DrillTopicIn(BaseModel):
+    slug: str = Field(pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$", min_length=3, max_length=80)
+    # The lesson by which all of this grammar has been taught.
+    lesson: int | None = Field(default=None, ge=1, le=200)
+    chapter: str | None = Field(default=None, max_length=80)  # slug of the chapter to read
+    title: str = Field(min_length=1, max_length=200)
+    summary: str = Field(min_length=1, max_length=400)
+    blocks: list[Block] = Field(min_length=1, max_length=8)  # the rule in brief
+    drills: list[DrillIn] = Field(min_length=6, max_length=40)  # easy to hard
+
+    @field_validator("slug")
+    @classmethod
+    def not_reserved(cls, slug: str) -> str:
+        if slug == "mixed":
+            raise ValueError('"mixed" is reserved for mixed practice')
+        return slug
+
+
+class DrillTopicSummary(BaseModel):
+    slug: str
+    lesson: int | None
+    title: str
+    summary: str
+    total: int  # exercises in the topic
+    seen: int  # answered at least once
+    right: int  # answered correctly the last time
+    due: int  # seen before and due to be tested again
+    solid: bool  # at least 80% of all exercises right the last time
+    unlocked: bool  # its lesson is learned, so mixed practice includes it
+
+
+class DrillTopicOut(DrillTopicSummary):
+    blocks: list[dict]
+    chapter: ChapterRef | None
+
+
+class DrillTopicSaved(BaseModel):
+    slug: str
+    created: bool
+    drills: int
+    kept: int  # unchanged exercises, which keep their progress
 
 
 class UnitIn(BaseModel):

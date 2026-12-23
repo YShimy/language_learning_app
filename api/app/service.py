@@ -6,8 +6,8 @@ from sqlalchemy import Integer, String, cast, func, select
 from sqlalchemy.orm import Session
 
 from app import srs
-from app.models import Mistake, ReviewLog, Word
-from app.schemas import ItemKind, ReviewCard, Stats, VocabOut, WordOut
+from app.models import Drill, Mistake, ReviewLog, Word
+from app.schemas import GradedKind, ReviewCard, Stats, VocabOut, WordOut
 
 
 def now() -> datetime:
@@ -28,12 +28,14 @@ def mistake_card(m: Mistake) -> ReviewCard:
 
 
 MODELS: dict[str, type[Word] | type[Mistake]] = {"word": Word, "mistake": Mistake}
+# What an exercise session can grade. Drills are not in MODELS: they are never due reviews.
+GRADED: dict[str, type[Word] | type[Mistake] | type[Drill]] = {**MODELS, "drill": Drill}
 
 
 def apply_grade(
     db: Session,
-    kind: ItemKind,
-    item: Word | Mistake,
+    kind: GradedKind,
+    item: Word | Mistake | Drill,
     grade: int,
     exercise_type: str | None = None,
     outcome: str | None = None,

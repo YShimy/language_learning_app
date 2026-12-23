@@ -11,8 +11,8 @@ import random
 import re
 from collections.abc import Mapping, Sequence
 
-from app.models import Mistake, Word
-from app.schemas import ChapterRef, Exercise, ItemRef, Outcome, Pair
+from app.models import Drill, Mistake, Word
+from app.schemas import GAP, ChapterRef, DrillIn, Exercise, ItemRef, Outcome, Pair
 
 OPTION_COUNT = 4
 MATCH_SIZE = 5
@@ -240,6 +240,26 @@ def mistake_exercise(
     return Exercise(
         type="fix_type", items=ref, production=True, prompt=m.wrong, answer=m.correct,
         hint="Fix the mistake", explanation=m.rule, chapter=chapter,
+    )  # fmt: skip
+
+
+def drill_exercise(d: Drill, rng: random.Random, chapter: ChapterRef | None = None) -> Exercise:
+    c = DrillIn.model_validate(d.content)
+    options = list(c.options)
+    rng.shuffle(options)
+    tiles, ending = [], None
+    answer = sentence = c.answer
+    if c.type == "reorder":
+        body, ending = split_ending(c.answer)
+        tiles, answer = _tiles(body, rng), body + ending
+    elif c.type.startswith("fill_"):
+        # Read the whole sentence aloud, without the "(fahren)" cue after the gap.
+        sentence = re.sub(rf"{GAP}(\s*\([^)]*\))?", lambda _: c.answer, c.prompt)
+    return Exercise(
+        type=c.type, items=[ItemRef(kind="drill", id=d.id)], production=c.type != "fill_choose",
+        prompt=c.prompt.replace(GAP, "_____"), audio=sentence, options=options, answer=answer,
+        accept=c.accept, tiles=tiles, ending=ending, hint=c.translation,
+        explanation=c.explanation, chapter=chapter,
     )  # fmt: skip
 
 

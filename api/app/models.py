@@ -84,7 +84,7 @@ class ReviewLog(Base):
     __tablename__ = "review_log"
     __table_args__ = (
         CheckConstraint("grade BETWEEN 0 AND 5", name="grade_range"),
-        CheckConstraint("item_kind IN ('word', 'mistake')", name="item_kind_valid"),
+        CheckConstraint("item_kind IN ('word', 'mistake', 'drill')", name="item_kind_valid"),
         CheckConstraint("outcome IN ('correct', 'near', 'wrong')", name="outcome_valid"),
     )
 
@@ -165,6 +165,38 @@ class GrammarChapter(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+
+
+class DrillTopic(Base):
+    """One grammar topic to practise, e.g. "The accusative": a short rule and a
+    fixed set of exercises (``drills``)."""
+
+    __tablename__ = "drill_topics"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    slug: Mapped[str] = mapped_column(String(80), unique=True)
+    # The lesson by which all of this grammar has been taught. Mixed practice
+    # leaves a topic out until that lesson is learned.
+    lesson: Mapped[int | None] = mapped_column(Integer, index=True)
+    # Grammar chapter to read; null = the chapter of the same lesson, if any.
+    chapter_slug: Mapped[str | None] = mapped_column(String(80))
+    title: Mapped[str] = mapped_column(String(200))
+    summary: Mapped[str] = mapped_column(Text)
+    blocks: Mapped[list] = mapped_column(JSONB)  # the rule in brief, as grammar-chapter blocks
+
+
+class Drill(SrsMixin, Base):
+    """One grammar exercise. It has an SM-2 schedule, which decides what a
+    practice round picks, but it never joins the daily due reviews."""
+
+    __tablename__ = "drills"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    topic_id: Mapped[int] = mapped_column(
+        ForeignKey("drill_topics.id", ondelete="CASCADE"), index=True
+    )
+    position: Mapped[int] = mapped_column(Integer)  # easy to hard within the topic
+    content: Mapped[dict] = mapped_column(JSONB)  # a DrillIn
 
 
 class Unit(Base):

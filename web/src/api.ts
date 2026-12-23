@@ -18,10 +18,10 @@ export type Word = {
   lapses: number;
   difficult: boolean;
 };
-export type ItemRef = { kind: "word" | "mistake"; id: number };
+export type ItemRef = { kind: "word" | "mistake" | "drill"; id: number };
 export type ExerciseType =
   | "choose_de_en" | "choose_en_de" | "listen_choose" | "listen_type" | "pick_article"
-  | "fill_choose" | "fill_type" | "type_german" | "reorder" | "match_pairs" | "fix_choose" | "fix_type";
+  | "fill_choose" | "fill_type" | "type_german" | "reorder" | "match_pairs" | "fix_choose" | "fix_type" | "translate";
 export type Exercise = {
   type: ExerciseType;
   items: ItemRef[];
@@ -90,8 +90,22 @@ export type UnitSummary = {
   review_from: number | null;
   review_to: number | null;
 };
-// What a practice session covers: a vocab-book topic, a grammar chapter's mistakes, or a course lesson.
-export type SessionScope = { topic?: string; chapter?: string; lesson?: number };
+// What a practice session covers: a vocab-book topic, a grammar chapter's mistakes,
+// a course lesson, or a grammar-practice topic ("mixed" for all learned ones).
+export type SessionScope = { topic?: string; chapter?: string; lesson?: number; drill?: string; limit?: number };
+export type DrillTopicSummary = {
+  slug: string;
+  lesson: number | null;
+  title: string;
+  summary: string;
+  total: number;
+  seen: number;
+  right: number;
+  due: number;
+  solid: boolean;
+  unlocked: boolean;
+};
+export type DrillTopic = DrillTopicSummary & { blocks: Block[]; chapter: { slug: string; title: string } | null };
 export type UnitWord = { article: string | null; lemma: string; plural: string | null; translation: string; example: string | null; example_translation: string | null };
 export type Unit = UnitSummary & { topic: string; preview: UnitWord[] };
 export type Stats = { due_now: number; words: number; mistakes: number };
@@ -178,6 +192,7 @@ export const api = {
     if (scope.topic) q.set("topic", scope.topic);
     if (scope.chapter) q.set("chapter", scope.chapter);
     if (scope.lesson) q.set("lesson", String(scope.lesson));
+    if (scope.drill) q.set("drill", scope.drill);
     return request<SessionData>(`/api/session?${q}`);
   },
   units: () => request<UnitSummary[]>("/api/units"),
@@ -185,6 +200,8 @@ export const api = {
   learnUnit: (id: number) => request<{ topic: string; words_added: number; words_already_known: number }>(`/api/units/${id}/learn`, { method: "POST" }),
   grammar: () => request<ChapterSummary[]>("/api/grammar"),
   chapter: (slug: string) => request<Chapter>(`/api/grammar/${encodeURIComponent(slug)}`),
+  drillTopics: () => request<DrillTopicSummary[]>("/api/drills"),
+  drillTopic: (slug: string) => request<DrillTopic>(`/api/drills/${encodeURIComponent(slug)}`),
   results: (results: ExerciseResult[]) =>
     request<{ graded: number; missing: number; progress: Progress }>("/api/session/results", json({ results })),
   progress: () => request<Progress>("/api/progress"),

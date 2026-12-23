@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkSentence, checkTyped, distance, fold, normalize } from "./check";
+import { checkGrammar, checkSentence, checkTyped, distance, fold, normalize } from "./check";
 
 const outcome = (typed: string, expected: string, accept: string[] = []) => checkTyped(typed, expected, accept).outcome;
 
@@ -69,5 +69,47 @@ describe("checkSentence", () => {
   it("judges the order of tiles only", () => {
     expect(checkSentence(["Ich", "habe", "einen", "Bruder."], "Ich habe einen Bruder.").outcome).toBe("correct");
     expect(checkSentence(["Bruder.", "Ich", "habe", "einen"], "Ich habe einen Bruder.").outcome).toBe("wrong");
+  });
+});
+
+describe("checkGrammar", () => {
+  const strict = (typed: string, expected: string) => checkGrammar(typed, expected, [], { umlautsCount: true }).outcome;
+
+  it("fails a wrong ending that is only one letter away", () => {
+    expect(strict("einem", "einen")).toBe("wrong");
+    expect(strict("ihnen", "ihren")).toBe("wrong");
+    expect(strict("keinen", "einen")).toBe("wrong");
+    expect(strict("arbeitt", "arbeitet")).toBe("wrong");
+    expect(checkGrammar("Ich gehe mit meinen Bruder ins Kino.", "Ich gehe mit meinem Bruder ins Kino.").outcome).toBe("wrong");
+  });
+  it("fails a wrong stem vowel", () => {
+    expect(strict("sprechst", "sprichst")).toBe("wrong");
+    expect(strict("fahrt", "fährt")).toBe("wrong");
+    expect(checkGrammar("fahrt", "fährt", [], { umlautsCount: true }).note).toMatch(/umlaut/i);
+  });
+  it("accepts ae, oe, ue and ss spellings", () => {
+    expect(strict("faehrt", "fährt")).toBe("near");
+    expect(strict("Fuss", "Fuß")).toBe("near");
+  });
+  it("lets a missing umlaut pass in a whole translated sentence", () => {
+    expect(checkGrammar("Wir sind mude, aber glucklich", "Wir sind müde, aber glücklich.").outcome).toBe("near");
+  });
+  it("lets a harmless slip inside a longer word pass", () => {
+    expect(strict("gegesen", "gegessen")).toBe("near");
+    expect(strict("nimt", "nimmt")).toBe("near");
+  });
+  it("fails a missing or extra word, and accepts listed alternatives", () => {
+    expect(checkGrammar("Ich habe Hund", "Ich habe einen Hund.").outcome).toBe("wrong");
+    expect(checkGrammar("Heute spielen wir", "Wir spielen heute.", ["Heute spielen wir."]).outcome).toBe("correct");
+  });
+  it("does not accept the mistake unchanged", () => {
+    const v = checkGrammar("Wir haben gegesen", "Wir haben gegessen.", [], { mistake: "Wir haben gegesen." });
+    expect(v.outcome).toBe("wrong");
+  });
+});
+
+describe("checkSentence with alternatives", () => {
+  it("accepts another correct word order", () => {
+    expect(checkSentence(["Ich", "fahre", "morgen."], "Morgen fahre ich.", ["Ich fahre morgen."]).outcome).toBe("correct");
   });
 });

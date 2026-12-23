@@ -1,0 +1,469 @@
+[
+ {"slug": "sein-and-haben", "lesson": 5, "chapter": "pronouns-and-sein", "title": "sein and haben", "summary": "The two verbs you use most. Both are irregular, so the forms must come without thinking.",
+  "blocks": [
+   {"type": "table", "title": "Forms", "columns": ["", "sein", "haben"], "rows": [["ich", "bin", "habe"], ["du", "bist", "hast"], ["er / sie / es / man", "ist", "hat"], ["wir", "sind", "haben"], ["ihr", "seid", "habt"], ["sie / Sie", "sind", "haben"]]},
+   {"type": "cue", "kind": "warning", "text": "Age uses sein, not haben: Ich bin 21 Jahre alt."}
+  ],
+  "drills": [
+   {"type": "fill_choose", "prompt": "Ich ___ müde.", "answer": "bin", "options": ["bin", "habe", "ist", "bist"], "translation": "I am tired.", "explanation": "ich takes bin."},
+   {"type": "fill_choose", "prompt": "Wir ___ zwei Katzen.", "answer": "haben", "options": ["haben", "hat", "sind", "habt"], "translation": "We have two cats.", "explanation": "Owning something is haben; wir takes haben."},
+   {"type": "fill_choose", "prompt": "___ ihr heute zu Hause?", "answer": "Seid", "options": ["Seid", "Sind", "Seit", "Habt"], "translation": "Are you all at home today?", "explanation": "ihr takes seid. seit (with t) means \"since\"."},
+   {"type": "fill_choose", "prompt": "Mein Bruder ___ 25 Jahre alt.", "answer": "ist", "options": ["ist", "hat", "bist", "sind"], "translation": "My brother is 25 years old.", "explanation": "German uses sein for age: \"is 25 years old\"."},
+   {"type": "fill_type", "prompt": "Du ___ (haben) ein Auto.", "answer": "hast", "translation": "You have a car.", "explanation": "du hast: the b of haben disappears."},
+   {"type": "fill_type", "prompt": "Anna ___ (haben) heute Geburtstag.", "answer": "hat", "translation": "It's Anna's birthday today.", "explanation": "er/sie/es hat: the b disappears."},
+   {"type": "fill_type", "prompt": "___ (sein) Sie Frau Müller?", "answer": "Sind", "translation": "Are you Ms Müller?", "explanation": "Formal Sie takes the same form as \"they\": sind."},
+   {"type": "fill_type", "prompt": "___ (haben) ihr Zeit?", "answer": "Habt", "translation": "Do you all have time?", "explanation": "ihr habt."},
+   {"type": "fix_type", "prompt": "Ich habe 21 Jahre alt.", "answer": "Ich bin 21 Jahre alt.", "translation": "I am 21 years old.", "explanation": "Age uses sein in German."},
+   {"type": "fix_type", "prompt": "Meine Eltern ist sehr nett.", "answer": "Meine Eltern sind sehr nett.", "translation": "My parents are very nice.", "explanation": "Eltern is plural, so the verb is sind."},
+   {"type": "translate", "prompt": "We are tired, but happy.", "answer": "Wir sind müde, aber glücklich.", "explanation": "wir sind. Adjectives after sein take no ending."},
+   {"type": "translate", "prompt": "Do you have a dog? (du)", "answer": "Hast du einen Hund?", "explanation": "Verb first in a yes/no question; the dog is the direct object, so einen."}
+  ]
+ },
+ {"slug": "articles-ein-kein", "lesson": 7, "chapter": null, "title": "der, die, das and ein, kein", "summary": "The gender of the noun decides the article. ein and kein follow the same pattern.",
+  "blocks": [
+   {"type": "table", "title": "Nominative (the subject)", "columns": ["", "masculine", "feminine", "neuter", "plural"], "rows": [["the", "der", "die", "das", "die"], ["a", "ein", "eine", "ein", "–"], ["no / not a", "kein", "keine", "kein", "keine"]]},
+   {"type": "rule", "text": "Nouns ending in -ung, -heit, -keit and -schaft are feminine. Little-form nouns in -chen (Mädchen, Brötchen) are neuter, but watch out for der Kuchen."},
+   {"type": "cue", "kind": "warning", "text": "Learn every noun together with its article. The gender rarely follows from the meaning: das Mädchen is neuter."}
+  ],
+  "drills": [
+   {"type": "fill_choose", "prompt": "___ Tisch ist neu.", "answer": "Der", "options": ["Der", "Die", "Das"], "translation": "The table is new.", "explanation": "Tisch is masculine: der Tisch."},
+   {"type": "fill_choose", "prompt": "___ Mädchen ist sieben Jahre alt.", "answer": "Das", "options": ["Das", "Die", "Der"], "translation": "The girl is seven years old.", "explanation": "The little-form ending -chen makes a noun neuter: das Mädchen."},
+   {"type": "fill_choose", "prompt": "Das ist ___ Küche.", "answer": "eine", "options": ["eine", "ein", "einen"], "translation": "That is a kitchen.", "explanation": "die Küche is feminine: eine."},
+   {"type": "fill_choose", "prompt": "___ Rechnung ist falsch.", "answer": "Die", "options": ["Die", "Der", "Das"], "translation": "The bill is wrong.", "explanation": "-ung is always feminine."},
+   {"type": "fill_choose", "prompt": "Das ist ___ Hund, das ist eine Katze.", "answer": "kein", "options": ["kein", "keine", "nicht"], "translation": "That's not a dog, that's a cat.", "explanation": "der Hund: ein becomes kein."},
+   {"type": "fill_type", "prompt": "Ist das ___ (a) Fenster?", "answer": "ein", "translation": "Is that a window?", "explanation": "das Fenster is neuter: ein."},
+   {"type": "fill_type", "prompt": "Das ist ___ (not a) Jacke, das ist ein Hemd.", "answer": "keine", "translation": "That's not a jacket, that's a shirt.", "explanation": "die Jacke: eine becomes keine."},
+   {"type": "fill_type", "prompt": "Das sind ___ (no) Äpfel.", "answer": "keine", "translation": "Those are not apples.", "explanation": "Plural has no ein, but it does have keine."},
+   {"type": "fix_type", "prompt": "Die Auto ist rot.", "answer": "Das Auto ist rot.", "translation": "The car is red.", "explanation": "Auto is neuter: das Auto."},
+   {"type": "fix_type", "prompt": "Das ist ein Tasse.", "answer": "Das ist eine Tasse.", "translation": "That is a cup.", "explanation": "die Tasse is feminine: eine Tasse."},
+   {"type": "translate", "prompt": "The bread is good.", "answer": "Das Brot ist gut.", "explanation": "das Brot. The adjective after ist has no ending."},
+   {"type": "translate", "prompt": "That is a hospital.", "answer": "Das ist ein Krankenhaus.", "explanation": "das Krankenhaus: ein."}
+  ]
+ },
+ {"slug": "plurals", "lesson": 8, "chapter": null, "title": "Plurals", "summary": "Five plural patterns, and one article for all of them: die.",
+  "blocks": [
+   {"type": "table", "title": "The patterns", "columns": ["Pattern", "Singular", "Plural"], "rows": [["-e (often + umlaut)", "der Tisch, der Zug", "die Tische, die Züge"], ["-er (+ umlaut if possible)", "das Kind, das Buch", "die Kinder, die Bücher"], ["-(e)n", "die Frau, die Tasse", "die Frauen, die Tassen"], ["-s", "das Auto, das Hobby", "die Autos, die Hobbys"], ["no ending (sometimes umlaut)", "das Fenster, der Vater", "die Fenster, die Väter"]]},
+   {"type": "rule", "text": "Most feminine nouns take -(e)n. Nouns ending in -in double the n: die Ärztin, die Ärztinnen."},
+   {"type": "cue", "kind": "warning", "text": "A plural subject needs a plural verb: Die Kinder spielen."}
+  ],
+  "drills": [
+   {"type": "fill_choose", "prompt": "Ich habe zwei ___.", "answer": "Kinder", "options": ["Kinder", "Kinds", "Kinden", "Kind"], "translation": "I have two children.", "explanation": "das Kind, die Kinder."},
+   {"type": "fill_choose", "prompt": "___ Bücher sind teuer.", "answer": "Die", "options": ["Die", "Das", "Der", "Den"], "translation": "The books are expensive.", "explanation": "Every plural takes die, whatever the singular was."},
+   {"type": "fill_choose", "prompt": "Wir haben vier ___.", "answer": "Tassen", "options": ["Tassen", "Tasses", "Tasse", "Tässer"], "translation": "We have four cups.", "explanation": "Feminine nouns in -e add -n."},
+   {"type": "fill_choose", "prompt": "In der Stadt sind viele ___.", "answer": "Autos", "options": ["Autos", "Autoen", "Autoe", "Auto"], "translation": "There are many cars in the city.", "explanation": "Nouns ending in a full vowel like o usually add -s."},
+   {"type": "fill_type", "prompt": "Die ___ (Mann) arbeiten heute.", "answer": "Männer", "translation": "The men are working today.", "explanation": "der Mann, die Männer: umlaut + -er."},
+   {"type": "fill_type", "prompt": "Meine ___ (Bruder) wohnen in Berlin.", "answer": "Brüder", "translation": "My brothers live in Berlin.", "explanation": "der Bruder, die Brüder: only an umlaut."},
+   {"type": "fill_type", "prompt": "Ich kaufe drei ___ (Apfel).", "answer": "Äpfel", "translation": "I'm buying three apples.", "explanation": "der Apfel, die Äpfel: only an umlaut."},
+   {"type": "fill_type", "prompt": "Die ___ (Schwester) sind nett.", "answer": "Schwestern", "translation": "The sisters are nice.", "explanation": "Feminine: add -n."},
+   {"type": "fill_type", "prompt": "Das Zimmer hat zwei ___ (Fenster).", "answer": "Fenster", "translation": "The room has two windows.", "explanation": "das Fenster does not change in the plural."},
+   {"type": "fix_type", "prompt": "Die Kinder spielt Fußball.", "answer": "Die Kinder spielen Fußball.", "translation": "The children are playing football.", "explanation": "A plural subject needs the plural verb form -en."},
+   {"type": "fix_type", "prompt": "Der Schuhe sind schwarz.", "answer": "Die Schuhe sind schwarz.", "translation": "The shoes are black.", "explanation": "The plural article is always die."},
+   {"type": "translate", "prompt": "The women are doctors.", "answer": "Die Frauen sind Ärztinnen.", "explanation": "Ärztin doubles its n: Ärztinnen. Jobs take no article."}
+  ]
+ },
+ {"slug": "present-regular", "lesson": 10, "chapter": null, "title": "Present tense: regular verbs", "summary": "Take -en off the infinitive and add the ending for the person.",
+  "blocks": [
+   {"type": "table", "title": "spielen and arbeiten", "columns": ["", "spielen", "arbeiten"], "rows": [["ich", "spiele", "arbeite"], ["du", "spielst", "arbeitest"], ["er / sie / es", "spielt", "arbeitet"], ["wir", "spielen", "arbeiten"], ["ihr", "spielt", "arbeitet"], ["sie / Sie", "spielen", "arbeiten"]]},
+   {"type": "rule", "text": "If the stem ends in -t or -d, add an extra e before -st and -t: du arbeitest, es kostet."},
+   {"type": "cue", "kind": "warning", "text": "German has no -ing form. \"I am learning\" and \"I learn\" are both Ich lerne."}
+  ],
+  "drills": [
+   {"type": "fill_choose", "prompt": "Ich ___ Deutsch.", "answer": "lerne", "options": ["lerne", "lernst", "lernt", "lernen"], "translation": "I am learning German.", "explanation": "ich takes -e."},
+   {"type": "fill_choose", "prompt": "Wo ___ du?", "answer": "wohnst", "options": ["wohnst", "wohnt", "wohne", "wohnen"], "translation": "Where do you live?", "explanation": "du takes -st."},
+   {"type": "fill_choose", "prompt": "Ihr ___ sehr gut.", "answer": "kocht", "options": ["kocht", "kochen", "kochst", "koche"], "translation": "You all cook very well.", "explanation": "ihr takes -t."},
+   {"type": "fill_choose", "prompt": "Das Buch ___ zehn Euro.", "answer": "kostet", "options": ["kostet", "kostt", "kosten", "kostest"], "translation": "The book costs ten euros.", "explanation": "The stem ends in -t, so an extra e goes in: kost-et."},
+   {"type": "fill_type", "prompt": "Meine Schwester ___ (arbeiten) in Berlin.", "answer": "arbeitet", "translation": "My sister works in Berlin.", "explanation": "Stem in -t: arbeit-et."},
+   {"type": "fill_type", "prompt": "___ (trinken) du Kaffee?", "answer": "Trinkst", "translation": "Do you drink coffee?", "explanation": "du takes -st."},
+   {"type": "fill_type", "prompt": "Wir ___ (kaufen) heute Brot.", "answer": "kaufen", "translation": "We are buying bread today.", "explanation": "wir uses the same form as the infinitive."},
+   {"type": "fill_type", "prompt": "Du ___ (tanzen) sehr gut.", "answer": "tanzt", "translation": "You dance very well.", "explanation": "After s, ß or z, du adds only -t."},
+   {"type": "fix_type", "prompt": "Ich bin lernen Deutsch.", "answer": "Ich lerne Deutsch.", "translation": "I am learning German.", "explanation": "German has no \"am learning\". One verb is enough."},
+   {"type": "fix_type", "prompt": "Er spielen Gitarre.", "answer": "Er spielt Gitarre.", "translation": "He plays guitar.", "explanation": "er takes -t."},
+   {"type": "translate", "prompt": "She lives in Berlin.", "answer": "Sie wohnt in Berlin.", "accept": ["Sie lebt in Berlin."], "explanation": "sie (she) takes -t."},
+   {"type": "translate", "prompt": "We are playing football today.", "answer": "Wir spielen heute Fußball.", "accept": ["Heute spielen wir Fußball."], "explanation": "One verb only, and time goes before the object."}
+  ]
+ },
+ {"slug": "present-stem-change", "lesson": 11, "chapter": null, "title": "Verbs that change their vowel", "summary": "Some verbs change the stem vowel, but only for du and er/sie/es.",
+  "blocks": [
+   {"type": "table", "title": "The three changes", "columns": ["", "a → ä", "e → i", "e → ie"], "rows": [["infinitive", "fahren", "sprechen", "sehen"], ["ich", "fahre", "spreche", "sehe"], ["du", "fährst", "sprichst", "siehst"], ["er / sie / es", "fährt", "spricht", "sieht"], ["wir / sie", "fahren", "sprechen", "sehen"], ["ihr", "fahrt", "sprecht", "seht"]]},
+   {"type": "rule", "text": "a → ä: fahren, schlafen, laufen (läuft). e → i: essen, geben, nehmen, sprechen, helfen, treffen, vergessen. e → ie: lesen, sehen."},
+   {"type": "cue", "kind": "warning", "text": "The vowel never changes for ich, wir, ihr or sie: ihr fahrt, not ihr fährt."}
+  ],
+  "drills": [
+   {"type": "fill_choose", "prompt": "Er ___ nach Hamburg.", "answer": "fährt", "options": ["fährt", "fahrt", "fahre", "fähren"], "translation": "He is driving to Hamburg.", "explanation": "fahren: a → ä for du and er."},
+   {"type": "fill_choose", "prompt": "___ du Deutsch?", "answer": "Sprichst", "options": ["Sprichst", "Sprechst", "Spricht", "Sprecht"], "translation": "Do you speak German?", "explanation": "sprechen: e → i for du and er."},
+   {"type": "fill_choose", "prompt": "Meine Mutter ___ ein Buch.", "answer": "liest", "options": ["liest", "lest", "lesst", "lese"], "translation": "My mother is reading a book.", "explanation": "lesen: e → ie."},
+   {"type": "fill_choose", "prompt": "Ihr ___ zu schnell.", "answer": "fahrt", "options": ["fahrt", "fährt", "fährst", "fahren"], "translation": "You all drive too fast.", "explanation": "ihr keeps the normal vowel."},
+   {"type": "fill_type", "prompt": "Was ___ (essen) du heute?", "answer": "isst", "translation": "What are you eating today?", "explanation": "essen: du isst, er isst."},
+   {"type": "fill_type", "prompt": "Das Kind ___ (schlafen) schon.", "answer": "schläft", "translation": "The child is already asleep.", "explanation": "schlafen: a → ä."},
+   {"type": "fill_type", "prompt": "Er ___ (nehmen) den Bus.", "answer": "nimmt", "translation": "He takes the bus.", "explanation": "nehmen: er nimmt, with double m."},
+   {"type": "fill_type", "prompt": "___ (sehen) du den Hund?", "answer": "Siehst", "translation": "Do you see the dog?", "explanation": "sehen: e → ie."},
+   {"type": "fill_type", "prompt": "Ihr ___ (sprechen) sehr leise.", "answer": "sprecht", "translation": "You all speak very quietly.", "explanation": "ihr: no vowel change."},
+   {"type": "fix_type", "prompt": "Er gebt Anna das Buch.", "answer": "Er gibt Anna das Buch.", "translation": "He gives Anna the book.", "explanation": "geben: e → i for er."},
+   {"type": "fix_type", "prompt": "Du lauft sehr schnell.", "answer": "Du läufst sehr schnell.", "translation": "You run very fast.", "explanation": "laufen: du läufst, with ä and -st."},
+   {"type": "translate", "prompt": "He eats bread and drinks milk.", "answer": "Er isst Brot und trinkt Milch.", "explanation": "essen changes (isst), trinken does not (trinkt)."}
+  ]
+ },
+ {"slug": "questions", "lesson": 13, "chapter": null, "title": "Asking questions", "summary": "W-word first, then the verb. Without a W-word, the verb goes first.",
+  "blocks": [
+   {"type": "table", "title": "Word order", "columns": ["Type", "1", "2", "3"], "rows": [["W-question", "Wo", "wohnst", "du?"], ["yes/no question", "Wohnst", "du", "in Berlin?"], ["statement", "Du", "wohnst", "in Berlin."]]},
+   {"type": "rule", "text": "wo = where, wohin = where to, woher = where from. wer = who (subject), wen = whom (direct object), wem = to whom."},
+   {"type": "cue", "kind": "warning", "text": "Answer a negative question with doch when the real answer is yes: Hast du keine Zeit? Doch!"}
+  ],
+  "drills": [
+   {"type": "fill_choose", "prompt": "___ kommst du? – Aus Ägypten.", "answer": "Woher", "options": ["Woher", "Wohin", "Wo", "Wie"], "translation": "Where are you from? – From Egypt.", "explanation": "Coming from a place: woher."},
+   {"type": "fill_choose", "prompt": "___ wohnt deine Familie? – In Kairo.", "answer": "Wo", "options": ["Wo", "Wohin", "Woher", "Wer"], "translation": "Where does your family live? – In Cairo.", "explanation": "A fixed location: wo."},
+   {"type": "fill_choose", "prompt": "___ fahrt ihr morgen? – Nach Hamburg.", "answer": "Wohin", "options": ["Wohin", "Wo", "Woher", "Wann"], "translation": "Where are you all going tomorrow? – To Hamburg.", "explanation": "Movement to a place: wohin."},
+   {"type": "fill_choose", "prompt": "Hast du keinen Hunger? – ___, ich habe Hunger!", "answer": "Doch", "options": ["Doch", "Ja", "Nein", "Nicht"], "translation": "Aren't you hungry? – Yes, I am!", "explanation": "doch contradicts a negative question."},
+   {"type": "fill_choose", "prompt": "___ ist das? – Das ist mein Bruder.", "answer": "Wer", "options": ["Wer", "Wo", "Wen", "Wie"], "translation": "Who is that? – That is my brother.", "explanation": "Asking for a person as the subject: wer."},
+   {"type": "fill_type", "prompt": "___ (when) beginnt der Film?", "answer": "Wann", "translation": "When does the film start?", "explanation": "wann = when."},
+   {"type": "fill_type", "prompt": "___ (why) lernst du Deutsch?", "answer": "Warum", "accept": ["Wieso", "Weshalb"], "translation": "Why are you learning German?", "explanation": "warum = why."},
+   {"type": "reorder", "prompt": "What are you doing at the weekend?", "answer": "Was machst du am Wochenende?", "explanation": "W-word, then verb, then subject."},
+   {"type": "reorder", "prompt": "Does your sister live in Berlin?", "answer": "Wohnt deine Schwester in Berlin?", "explanation": "A yes/no question starts with the verb."},
+   {"type": "fix_type", "prompt": "Wo du wohnst?", "answer": "Wo wohnst du?", "translation": "Where do you live?", "explanation": "The verb is second, right after the W-word."},
+   {"type": "translate", "prompt": "Do you drink coffee? (du)", "answer": "Trinkst du Kaffee?", "explanation": "No word for \"do\": the verb simply goes first."},
+   {"type": "translate", "prompt": "What does the book cost?", "answer": "Was kostet das Buch?", "accept": ["Wie viel kostet das Buch?", "Wieviel kostet das Buch?"], "explanation": "W-word, verb, subject. No word for \"does\"."}
+  ]
+ },
+ {"slug": "negation", "lesson": 14, "chapter": null, "title": "nicht or kein?", "summary": "kein negates a noun with ein or no article. nicht negates everything else.",
+  "blocks": [
+   {"type": "decision", "title": "What are you negating?", "steps": [{"ask": "A noun with ein, or with no article?", "answer": "Use kein: Ich habe kein Auto. Ich trinke keinen Kaffee."}, {"ask": "A noun with der/die/das or mein?", "answer": "Use nicht: Das ist nicht mein Auto."}, {"ask": "A verb, an adjective, a place or a time?", "answer": "Use nicht: Ich bin nicht müde."}]},
+   {"type": "rule", "text": "nicht goes before the word it negates (nicht müde, nicht in Berlin). If it negates the whole sentence, it goes to the end: Ich verstehe das nicht."},
+   {"type": "cue", "kind": "warning", "text": "kein takes the same endings as ein: Ich habe keinen Bruder."}
+  ],
+  "drills": [
+   {"type": "fill_choose", "prompt": "Ich habe ___ Zeit.", "answer": "keine", "options": ["keine", "nicht", "kein", "keinen"], "translation": "I have no time.", "explanation": "Zeit has no article, so kein; die Zeit is feminine: keine."},
+   {"type": "fill_choose", "prompt": "Das Essen ist ___ gut.", "answer": "nicht", "options": ["nicht", "kein", "keine", "nichts"], "translation": "The food is not good.", "explanation": "An adjective is negated with nicht."},
+   {"type": "fill_choose", "prompt": "Das ist ___ mein Schlüssel.", "answer": "nicht", "options": ["nicht", "kein", "keinen", "keine"], "translation": "That is not my key.", "explanation": "With mein, use nicht."},
+   {"type": "fill_choose", "prompt": "Er trinkt ___ Kaffee.", "answer": "keinen", "options": ["keinen", "kein", "nicht", "keine"], "translation": "He doesn't drink coffee.", "explanation": "No article, so kein; der Kaffee is the direct object: keinen."},
+   {"type": "fill_choose", "prompt": "Wir wohnen ___ in Berlin.", "answer": "nicht", "options": ["nicht", "kein", "keine", "nein"], "translation": "We don't live in Berlin.", "explanation": "A place is negated with nicht."},
+   {"type": "fill_type", "prompt": "Ich habe ___ Auto.", "answer": "kein", "translation": "I don't have a car.", "explanation": "das Auto: ein Auto becomes kein Auto."},
+   {"type": "fill_type", "prompt": "Ich verstehe das ___.", "answer": "nicht", "translation": "I don't understand that.", "explanation": "nicht negates the whole sentence, at the end."},
+   {"type": "fill_type", "prompt": "Sie hat ___ Bruder.", "answer": "keinen", "translation": "She doesn't have a brother.", "explanation": "Masculine direct object: einen becomes keinen."},
+   {"type": "reorder", "prompt": "I'm not coming today.", "answer": "Ich komme heute nicht.", "accept": ["Heute komme ich nicht."], "explanation": "nicht goes at the end when it negates the whole sentence."},
+   {"type": "fix_type", "prompt": "Ich habe nicht Geschwister.", "answer": "Ich habe keine Geschwister.", "translation": "I have no siblings.", "explanation": "A noun without an article is negated with kein; plural: keine."},
+   {"type": "fix_type", "prompt": "Ich nicht bin müde.", "answer": "Ich bin nicht müde.", "translation": "I am not tired.", "explanation": "The verb stays second; nicht comes before the adjective."},
+   {"type": "translate", "prompt": "We don't have a dog.", "answer": "Wir haben keinen Hund.", "explanation": "ein Hund becomes kein Hund, and as direct object keinen Hund."}
+  ]
+ },
+ {"slug": "accusative", "lesson": 15, "chapter": "accusative-case", "title": "The accusative", "summary": "The direct object takes the accusative. Only masculine words change.",
+  "blocks": [
+   {"type": "table", "title": "Articles", "columns": ["", "masculine", "feminine", "neuter", "plural"], "rows": [["nominative", "der / ein", "die / eine", "das / ein", "die / –"], ["accusative", "den / einen", "die / eine", "das / ein", "die / –"]]},
+   {"type": "table", "title": "Pronouns", "columns": ["nominative", "accusative"], "rows": [["ich, du", "mich, dich"], ["er, sie, es", "ihn, sie, es"], ["wir, ihr", "uns, euch"], ["sie / Sie", "sie / Sie"]]},
+   {"type": "rule", "text": "Ask \"wen oder was?\" after the verb. The answer is the direct object. es gibt, für and ohne always take the accusative."},
+   {"type": "cue", "kind": "warning", "text": "sein has no object: Das ist ein Hund, not einen Hund."}
+  ],
+  "drills": [
+   {"type": "fill_choose", "prompt": "Ich sehe ___ Mann.", "answer": "den", "options": ["den", "der", "dem", "das"], "translation": "I see the man.", "explanation": "The man is the direct object; der becomes den."},
+   {"type": "fill_choose", "prompt": "Hast du ___ Schwester?", "answer": "eine", "options": ["eine", "einen", "einer", "ein"], "translation": "Do you have a sister?", "explanation": "Feminine does not change: eine."},
+   {"type": "fill_choose", "prompt": "Das ist ___ Tisch.", "answer": "ein", "options": ["ein", "einen", "eine", "einem"], "translation": "That is a table.", "explanation": "After sein there is no object, so it stays ein."},
+   {"type": "fill_choose", "prompt": "Kennst du Paul? – Ja, ich kenne ___.", "answer": "ihn", "options": ["ihn", "er", "ihm", "sie"], "translation": "Do you know Paul? – Yes, I know him.", "explanation": "er becomes ihn as a direct object."},
+   {"type": "fill_choose", "prompt": "Es gibt hier ___ Supermarkt.", "answer": "einen", "options": ["einen", "ein", "einem", "eine"], "translation": "There is a supermarket here.", "explanation": "es gibt always takes the accusative."},
+   {"type": "fill_type", "prompt": "Ich möchte ___ (a) Kaffee.", "answer": "einen", "translation": "I'd like a coffee.", "explanation": "der Kaffee, direct object: einen."},
+   {"type": "fill_type", "prompt": "Liebst du ___ (me)?", "answer": "mich", "translation": "Do you love me?", "explanation": "ich becomes mich."},
+   {"type": "fill_type", "prompt": "Er kauft ___ (the) Hemd.", "answer": "das", "translation": "He is buying the shirt.", "explanation": "das Hemd is neuter and does not change."},
+   {"type": "fill_type", "prompt": "Das Geschenk ist für ___ (you, informal).", "answer": "dich", "translation": "The present is for you.", "explanation": "für always takes the accusative: dich."},
+   {"type": "fix_type", "prompt": "Ich habe ein Bruder.", "answer": "Ich habe einen Bruder.", "translation": "I have a brother.", "explanation": "Masculine direct object: einen."},
+   {"type": "fix_type", "prompt": "Der Hund sieht der Mann.", "answer": "Der Hund sieht den Mann.", "translation": "The dog sees the man.", "explanation": "The man is the object, so den."},
+   {"type": "translate", "prompt": "We are looking for the train station.", "answer": "Wir suchen den Bahnhof.", "explanation": "suchen takes a direct object. There is no word for \"for\"."}
+  ]
+ },
+ {"slug": "moechten-moegen-gern", "lesson": 30, "chapter": "verb-second-word-order", "title": "möchten, mögen and gern", "summary": "Wanting something now, liking something, and liking to do something.",
+  "blocks": [
+   {"type": "decision", "title": "What do you want to say?", "steps": [{"ask": "I would like something (now)?", "answer": "ich möchte: Ich möchte einen Tee."}, {"ask": "I like a thing or a person?", "answer": "ich mag + noun: Ich mag Tee."}, {"ask": "I like doing something?", "answer": "verb + gern: Ich trinke gern Tee."}]},
+   {"type": "table", "title": "Forms", "columns": ["", "möchten", "mögen"], "rows": [["ich", "möchte", "mag"], ["du", "möchtest", "magst"], ["er / sie / es", "möchte", "mag"], ["wir / sie / Sie", "möchten", "mögen"], ["ihr", "möchtet", "mögt"]]},
+   {"type": "rule", "text": "gern → lieber → am liebsten: like, prefer, like most."},
+   {"type": "cue", "kind": "warning", "text": "The er form has no -t: er mag, er möchte."}
+  ],
+  "drills": [
+   {"type": "fill_choose", "prompt": "Ich ___ einen Kaffee, bitte.", "answer": "möchte", "options": ["möchte", "mag", "möchten", "gern"], "translation": "I'd like a coffee, please.", "explanation": "A polite order now: möchte."},
+   {"type": "fill_choose", "prompt": "___ du Katzen?", "answer": "Magst", "options": ["Magst", "Möchte", "Mögst", "Mag"], "translation": "Do you like cats?", "explanation": "Liking something in general: mögen, du magst."},
+   {"type": "fill_choose", "prompt": "Ich spiele ___ Fußball.", "answer": "gern", "options": ["gern", "mag", "möchte", "gut an"], "translation": "I like playing football.", "explanation": "Liking an activity: verb + gern."},
+   {"type": "fill_choose", "prompt": "Ich trinke gern Tee, aber ich trinke ___ Kaffee.", "answer": "lieber", "options": ["lieber", "gern", "liebsten", "mehr gern"], "translation": "I like tea, but I prefer coffee.", "explanation": "lieber compares two things."},
+   {"type": "fill_choose", "prompt": "Er ___ heute Pizza essen.", "answer": "möchte", "options": ["möchte", "möchtet", "möchtest", "mögt"], "translation": "He would like to eat pizza today.", "explanation": "er möchte: no -t."},
+   {"type": "fill_type", "prompt": "Wir ___ (möchten) bezahlen, bitte.", "answer": "möchten", "translation": "We would like to pay, please.", "explanation": "wir möchten."},
+   {"type": "fill_type", "prompt": "Meine Schwester ___ (mögen) Hunde.", "answer": "mag", "translation": "My sister likes dogs.", "explanation": "er/sie/es mag: no -t."},
+   {"type": "fill_type", "prompt": "Was ___ (möchten) ihr trinken?", "answer": "möchtet", "translation": "What would you all like to drink?", "explanation": "ihr möchtet."},
+   {"type": "reorder", "prompt": "Most of all I like eating fish.", "answer": "Am liebsten esse ich Fisch.", "accept": ["Ich esse am liebsten Fisch.", "Fisch esse ich am liebsten."], "explanation": "am liebsten is in first position, so the verb comes second and ich third."},
+   {"type": "fix_type", "prompt": "Ich mag schwimmen gern.", "answer": "Ich schwimme gern.", "translation": "I like swimming.", "accept": ["Ich schwimme gerne."], "explanation": "For activities, conjugate the verb and add gern."},
+   {"type": "fix_type", "prompt": "Er möchtet einen Tee.", "answer": "Er möchte einen Tee.", "translation": "He would like a tea.", "explanation": "er möchte has no -t."},
+   {"type": "translate", "prompt": "I like cooking.", "answer": "Ich koche gern.", "accept": ["Ich koche gerne."], "explanation": "Verb + gern, not mögen."}
+  ]
+ },
+ {"slug": "possessives", "lesson": 17, "chapter": null, "title": "my, your, his, her", "summary": "Pick the word by the owner, then the ending by the noun that follows.",
+  "blocks": [
+   {"type": "table", "title": "Owner", "columns": ["Owner", "Word", "Owner", "Word"], "rows": [["ich", "mein", "wir", "unser"], ["du", "dein", "ihr", "euer / eure"], ["er, es", "sein", "sie (they)", "ihr"], ["sie (she)", "ihr", "Sie", "Ihr"]]},
+   {"type": "table", "title": "Endings (same as ein)", "columns": ["", "masculine", "feminine / plural", "neuter"], "rows": [["nominative", "mein", "meine", "mein"], ["accusative", "meinen", "meine", "mein"]]},
+   {"type": "rule", "text": "Two steps: who owns it (sein or ihr)? Then what gender is the thing (ending)?"},
+   {"type": "cue", "kind": "warning", "text": "euer loses an e when it gets an ending: eure Eltern."}
+  ],
+  "drills": [
+   {"type": "fill_choose", "prompt": "Das ist Anna und das ist ___ Bruder.", "answer": "ihr", "options": ["ihr", "sein", "ihre", "seine"], "translation": "That's Anna and that's her brother.", "explanation": "The owner is Anna (she): ihr. Bruder is masculine: no ending."},
+   {"type": "fill_choose", "prompt": "Paul besucht ___ Mutter.", "answer": "seine", "options": ["seine", "ihre", "sein", "seinen"], "translation": "Paul is visiting his mother.", "explanation": "Owner Paul: sein. Mutter is feminine: seine."},
+   {"type": "fill_choose", "prompt": "Wo sind ___ Schlüssel? Ich suche sie.", "answer": "meine", "options": ["meine", "mein", "meinen", "meiner"], "translation": "Where are my keys? I'm looking for them.", "explanation": "Plural: meine."},
+   {"type": "fill_choose", "prompt": "Ich liebe ___ Hund.", "answer": "meinen", "options": ["meinen", "mein", "meine", "meinem"], "translation": "I love my dog.", "explanation": "Masculine direct object: meinen."},
+   {"type": "fill_choose", "prompt": "Kinder, wo sind ___ Schuhe?", "answer": "eure", "options": ["eure", "euer", "eures", "ihr"], "translation": "Children, where are your shoes?", "explanation": "Owner ihr: euer, and with an ending eure."},
+   {"type": "fill_type", "prompt": "Ist das ___ (your, informal) Auto?", "answer": "dein", "translation": "Is that your car?", "explanation": "das Auto is neuter: dein, no ending."},
+   {"type": "fill_type", "prompt": "___ (our) Tochter ist drei Jahre alt.", "answer": "Unsere", "translation": "Our daughter is three years old.", "explanation": "Tochter is feminine: unsere."},
+   {"type": "fill_type", "prompt": "Frau Weber, ist das ___ (your, formal) Jacke?", "answer": "Ihre", "translation": "Ms Weber, is that your jacket?", "explanation": "Formal \"your\" is Ihr; feminine: Ihre."},
+   {"type": "fill_type", "prompt": "Die Kinder suchen ___ (their) Vater.", "answer": "ihren", "translation": "The children are looking for their father.", "explanation": "Owner \"they\": ihr. Masculine direct object: ihren."},
+   {"type": "fix_type", "prompt": "Mein Schwester heißt Sara.", "answer": "Meine Schwester heißt Sara.", "translation": "My sister is called Sara.", "explanation": "Schwester is feminine: meine."},
+   {"type": "fix_type", "prompt": "Maria liebt seinen Mann.", "answer": "Maria liebt ihren Mann.", "translation": "Maria loves her husband.", "explanation": "The owner is Maria (she): ihr-, not sein-."},
+   {"type": "translate", "prompt": "His parents live in Hamburg.", "answer": "Seine Eltern wohnen in Hamburg.", "accept": ["Seine Eltern leben in Hamburg."], "explanation": "Eltern is plural: seine, and the verb is wohnen."}
+  ]
+ },
+ {"slug": "time-um-am-im", "lesson": 29, "chapter": "weather-and-dates", "title": "um, am, im: saying when", "summary": "um for clock times, am for days and dates, im for months and seasons.",
+  "blocks": [
+   {"type": "table", "title": "Which word?", "columns": ["Word", "Used for", "Example"], "rows": [["um", "clock times", "um acht Uhr"], ["am", "days, dates, parts of the day", "am Montag, am dritten Mai, am Abend"], ["im", "months, seasons", "im Juli, im Winter"], ["no word", "years", "Ich bin 2004 geboren."]]},
+   {"type": "rule", "text": "Dates: up to 19 add -te (der dritte, der siebte), from 20 add -ste (der zwanzigste). After am the ending is -ten / -sten."},
+   {"type": "cue", "kind": "warning", "text": "halb counts towards the next hour: halb acht is 7:30, not 8:30. And at night is in der Nacht."}
+  ],
+  "drills": [
+   {"type": "fill_choose", "prompt": "Der Film beginnt ___ acht Uhr.", "answer": "um", "options": ["um", "am", "im", "an"], "translation": "The film starts at eight o'clock.", "explanation": "Clock time: um."},
+   {"type": "fill_choose", "prompt": "___ Montag arbeite ich nicht.", "answer": "Am", "options": ["Am", "Im", "Um", "In"], "translation": "On Monday I'm not working.", "explanation": "Days take am."},
+   {"type": "fill_choose", "prompt": "Mein Geburtstag ist ___ Juli.", "answer": "im", "options": ["im", "am", "um", "in"], "translation": "My birthday is in July.", "explanation": "Months take im."},
+   {"type": "fill_choose", "prompt": "Es ist 7:30 Uhr. Es ist ___.", "answer": "halb acht", "options": ["halb acht", "halb sieben", "acht halb", "halb nach sieben"], "translation": "It is 7:30.", "explanation": "halb counts towards the next hour: half to eight."},
+   {"type": "fill_choose", "prompt": "Heute ist der ___ Mai.", "answer": "dritte", "options": ["dritte", "dreite", "dritten", "drei"], "translation": "Today is the third of May.", "explanation": "drei is irregular: dritte. After der the ending is -e."},
+   {"type": "fill_choose", "prompt": "___ Winter ist es kalt.", "answer": "Im", "options": ["Im", "Am", "Um", "In"], "translation": "In winter it is cold.", "explanation": "Seasons take im."},
+   {"type": "fill_type", "prompt": "Ich habe ___ zwanzigsten März Geburtstag.", "answer": "am", "translation": "My birthday is on the twentieth of March.", "explanation": "Dates take am."},
+   {"type": "fill_type", "prompt": "___ Abend sehe ich fern.", "answer": "Am", "translation": "In the evening I watch TV.", "explanation": "Parts of the day take am."},
+   {"type": "fill_type", "prompt": "Heute ist der ___ (7.) Oktober.", "answer": "siebte", "accept": ["siebente"], "translation": "Today is the seventh of October.", "explanation": "sieben is irregular: siebte."},
+   {"type": "fix_type", "prompt": "Der Kurs beginnt am neun Uhr.", "answer": "Der Kurs beginnt um neun Uhr.", "translation": "The course starts at nine o'clock.", "explanation": "Clock times take um."},
+   {"type": "fix_type", "prompt": "Ich bin in 2004 geboren.", "answer": "Ich bin 2004 geboren.", "translation": "I was born in 2004.", "explanation": "German uses no preposition before a year."},
+   {"type": "translate", "prompt": "On Friday I'm going to the cinema.", "answer": "Am Freitag gehe ich ins Kino.", "accept": ["Ich gehe am Freitag ins Kino."], "explanation": "Days take am; the verb stays in second place."}
+  ]
+ },
+ {"slug": "modal-verbs", "lesson": 23, "chapter": null, "title": "Modal verbs", "summary": "The modal verb goes second. The main verb goes to the very end as an infinitive.",
+  "blocks": [
+   {"type": "table", "title": "Forms", "columns": ["", "können", "müssen", "dürfen", "wollen", "sollen"], "rows": [["ich / er", "kann", "muss", "darf", "will", "soll"], ["du", "kannst", "musst", "darfst", "willst", "sollst"], ["wir / sie", "können", "müssen", "dürfen", "wollen", "sollen"], ["ihr", "könnt", "müsst", "dürft", "wollt", "sollt"]]},
+   {"type": "rule", "text": "ich and er are always the same, and neither has an ending: ich kann, er kann."},
+   {"type": "cue", "kind": "warning", "text": "nicht müssen = don't have to. nicht dürfen = must not. ich will = I want, not the future."}
+  ],
+  "drills": [
+   {"type": "fill_choose", "prompt": "Ich ___ gut schwimmen.", "answer": "kann", "options": ["kann", "könne", "kannt", "können"], "translation": "I can swim well.", "explanation": "ich kann: no ending."},
+   {"type": "fill_choose", "prompt": "Hier ___ man nicht rauchen.", "answer": "darf", "options": ["darf", "muss", "dürft", "darft"], "translation": "You must not smoke here.", "explanation": "Not allowed: nicht dürfen."},
+   {"type": "fill_choose", "prompt": "Morgen ist Sonntag. Du ___ nicht arbeiten.", "answer": "musst", "options": ["musst", "darfst", "müsst", "willst"], "translation": "Tomorrow is Sunday. You don't have to work.", "explanation": "Not necessary: nicht müssen."},
+   {"type": "fill_choose", "prompt": "Er ___ heute nicht kommen. Er hat keine Lust.", "answer": "will", "options": ["will", "wille", "willt", "wollt"], "translation": "He doesn't want to come today. He doesn't feel like it.", "explanation": "er will = he wants. No -t."},
+   {"type": "fill_choose", "prompt": "Der Arzt sagt, ich ___ viel Wasser trinken.", "answer": "soll", "options": ["soll", "sollt", "darf", "solle"], "translation": "The doctor says I should drink a lot of water.", "explanation": "Passing on someone's advice: sollen."},
+   {"type": "fill_type", "prompt": "___ (können) du mir helfen?", "answer": "Kannst", "translation": "Can you help me?", "explanation": "du kannst."},
+   {"type": "fill_type", "prompt": "Meine Schwester ___ (müssen) heute arbeiten.", "answer": "muss", "translation": "My sister has to work today.", "explanation": "er/sie/es muss: no ending."},
+   {"type": "fill_type", "prompt": "___ (dürfen) ich hier sitzen?", "answer": "Darf", "translation": "May I sit here?", "explanation": "Asking permission: ich darf."},
+   {"type": "reorder", "prompt": "We have to buy bread today.", "answer": "Wir müssen heute Brot kaufen.", "accept": ["Heute müssen wir Brot kaufen."], "explanation": "Modal second, infinitive at the end."},
+   {"type": "fix_type", "prompt": "Ich kann spreche Deutsch.", "answer": "Ich kann Deutsch sprechen.", "translation": "I can speak German.", "explanation": "The main verb goes to the end as an infinitive."},
+   {"type": "fix_type", "prompt": "Er musst nach Hause gehen.", "answer": "Er muss nach Hause gehen.", "translation": "He has to go home.", "explanation": "er muss: no ending."},
+   {"type": "translate", "prompt": "Do you want to play football? (du)", "answer": "Willst du Fußball spielen?", "accept": ["Möchtest du Fußball spielen?"], "explanation": "willst first, the infinitive spielen at the end."}
+  ]
+ },
+ {"slug": "dative", "lesson": 24, "chapter": "dative-case", "title": "The dative", "summary": "The receiver takes the dative. So do verbs like helfen, danken and gehören.",
+  "blocks": [
+   {"type": "table", "title": "Articles", "columns": ["", "masculine", "feminine", "neuter", "plural"], "rows": [["nominative", "der", "die", "das", "die"], ["dative", "dem / einem", "der / einer", "dem / einem", "den + -n"]]},
+   {"type": "table", "title": "Pronouns", "columns": ["nominative", "dative"], "rows": [["ich, du", "mir, dir"], ["er, sie, es", "ihm, ihr, ihm"], ["wir, ihr", "uns, euch"], ["sie / Sie", "ihnen / Ihnen"]]},
+   {"type": "rule", "text": "Giving something: the person is dative, the thing is accusative. Ich gebe dem Mann den Schlüssel."},
+   {"type": "cue", "kind": "warning", "text": "In the dative plural the noun adds -n too: mit den Kindern."}
+  ],
+  "drills": [
+   {"type": "fill_choose", "prompt": "Ich helfe ___ Mann.", "answer": "dem", "options": ["dem", "den", "der", "das"], "translation": "I am helping the man.", "explanation": "helfen takes the dative: der becomes dem."},
+   {"type": "fill_choose", "prompt": "Er schenkt ___ Frau ein Buch.", "answer": "der", "options": ["der", "die", "dem", "den"], "translation": "He gives the woman a book.", "explanation": "The woman receives it: dative, die becomes der."},
+   {"type": "fill_choose", "prompt": "Das Auto gehört ___.", "answer": "mir", "options": ["mir", "mich", "ich", "mein"], "translation": "The car belongs to me.", "explanation": "gehören takes the dative: mir."},
+   {"type": "fill_choose", "prompt": "Wir danken ___ Kindern.", "answer": "den", "options": ["den", "die", "dem", "der"], "translation": "We thank the children.", "explanation": "Dative plural: den, and the noun gets -n."},
+   {"type": "fill_choose", "prompt": "Ich gebe dir ___ Schlüssel.", "answer": "den", "options": ["den", "dem", "der", "das"], "translation": "I'm giving you the key.", "explanation": "The key is the thing given: accusative."},
+   {"type": "fill_type", "prompt": "Kannst du ___ (me) helfen?", "answer": "mir", "translation": "Can you help me?", "explanation": "helfen takes the dative: mir."},
+   {"type": "fill_type", "prompt": "Wie geht es ___ (him)?", "answer": "ihm", "translation": "How is he?", "explanation": "Wie geht es + dative: ihm."},
+   {"type": "fill_type", "prompt": "Sie zeigt ___ (a) Freund die Stadt.", "answer": "einem", "translation": "She shows a friend the city.", "explanation": "The friend receives: ein becomes einem."},
+   {"type": "fill_type", "prompt": "Das Buch gehört ___ (the) Lehrerin.", "answer": "der", "translation": "The book belongs to the teacher (female).", "explanation": "Feminine dative: die becomes der."},
+   {"type": "fix_type", "prompt": "Ich danke dich.", "answer": "Ich danke dir.", "translation": "I thank you.", "explanation": "danken takes the dative: dir."},
+   {"type": "fix_type", "prompt": "Er hilft seine Mutter.", "answer": "Er hilft seiner Mutter.", "translation": "He helps his mother.", "explanation": "helfen takes the dative; feminine: seiner."},
+   {"type": "translate", "prompt": "I'm giving the child an apple.", "answer": "Ich gebe dem Kind einen Apfel.", "explanation": "The child receives (dem), the apple is given (einen)."}
+  ]
+ },
+ {"slug": "prepositions-fixed-case", "lesson": 24, "chapter": "dative-case", "title": "Prepositions with a fixed case", "summary": "Some prepositions always take the dative, others always the accusative.",
+  "blocks": [
+   {"type": "table", "title": "Learn them as two lists", "columns": ["Always dative", "Always accusative"], "rows": [["aus, bei, mit", "durch, für"], ["nach, seit", "gegen, ohne"], ["von, zu", "um"]]},
+   {"type": "rule", "text": "Short forms: bei dem = beim, von dem = vom, zu dem = zum, zu der = zur."},
+   {"type": "cue", "kind": "warning", "text": "The preposition decides the case, not the verb: mit dem Bus, für den Bus."}
+  ],
+  "drills": [
+   {"type": "fill_choose", "prompt": "Ich fahre mit ___ Bus.", "answer": "dem", "options": ["dem", "den", "der", "das"], "translation": "I go by bus.", "explanation": "mit always takes the dative: dem."},
+   {"type": "fill_choose", "prompt": "Das Geschenk ist für ___ Vater.", "answer": "meinen", "options": ["meinen", "meinem", "mein", "meiner"], "translation": "The present is for my father.", "explanation": "für always takes the accusative: meinen."},
+   {"type": "fill_choose", "prompt": "Sie wohnt bei ___ Eltern.", "answer": "ihren", "options": ["ihren", "ihre", "ihrem", "ihr"], "translation": "She lives with her parents.", "explanation": "bei takes the dative; plural: ihren."},
+   {"type": "fill_choose", "prompt": "Ohne ___ Jacke gehe ich nicht.", "answer": "meine", "options": ["meine", "meiner", "meinen", "mein"], "translation": "I'm not going without my jacket.", "explanation": "ohne takes the accusative; feminine: meine."},
+   {"type": "fill_choose", "prompt": "Wir lernen seit ___ Jahr Deutsch.", "answer": "einem", "options": ["einem", "ein", "einen", "einer"], "translation": "We have been learning German for a year.", "explanation": "seit takes the dative: ein Jahr becomes einem Jahr."},
+   {"type": "fill_type", "prompt": "Ich gehe ___ (to the) Arzt.", "answer": "zum", "accept": ["zu dem"], "translation": "I'm going to the doctor.", "explanation": "zu + dem = zum."},
+   {"type": "fill_type", "prompt": "Kommst du mit ___ (me)?", "answer": "mir", "translation": "Are you coming with me?", "explanation": "mit takes the dative: mir."},
+   {"type": "fill_type", "prompt": "Ohne ___ (you, informal) gehe ich nicht.", "answer": "dich", "translation": "I'm not going without you.", "explanation": "ohne takes the accusative: dich."},
+   {"type": "fill_type", "prompt": "Er kommt aus ___ (the) Haus.", "answer": "dem", "translation": "He is coming out of the house.", "explanation": "aus takes the dative: dem."},
+   {"type": "fix_type", "prompt": "Ich spiele mit meine Schwester.", "answer": "Ich spiele mit meiner Schwester.", "translation": "I'm playing with my sister.", "explanation": "mit takes the dative; feminine: meiner."},
+   {"type": "fix_type", "prompt": "Das ist ein Geschenk für dir.", "answer": "Das ist ein Geschenk für dich.", "translation": "That is a present for you.", "explanation": "für takes the accusative: dich."},
+   {"type": "translate", "prompt": "I'm going to the cinema with my brother.", "answer": "Ich gehe mit meinem Bruder ins Kino.", "accept": ["Ich gehe ins Kino mit meinem Bruder.", "Ich gehe mit meinem Bruder in das Kino."], "explanation": "mit + dative: meinem Bruder."}
+  ]
+ },
+ {"slug": "two-way-prepositions", "lesson": 25, "chapter": "two-way-prepositions", "title": "Wo? or Wohin?", "summary": "in, an, auf, über, unter, vor, hinter, neben, zwischen: dative for a place, accusative for a movement to it.",
+  "blocks": [
+   {"type": "decision", "title": "Is something already there, or going there?", "steps": [{"ask": "Wo? It is already there.", "answer": "Dative: Das Buch liegt auf dem Tisch.", "case": "dat"}, {"ask": "Wohin? It moves there.", "answer": "Accusative: Ich lege das Buch auf den Tisch.", "case": "akk"}]},
+   {"type": "table", "title": "Verb pairs", "columns": ["Wohin? (accusative)", "Wo? (dative)"], "rows": [["legen (lay flat)", "liegen (be lying)"], ["stellen (put upright)", "stehen (be standing)"]]},
+   {"type": "rule", "text": "Short forms: in dem = im, an dem = am, in das = ins, an das = ans."},
+   {"type": "cue", "kind": "warning", "text": "Moving around inside one place is still Wo?: Die Kinder spielen im Zimmer."}
+  ],
+  "drills": [
+   {"type": "fill_choose", "prompt": "Das Buch liegt auf ___ Tisch.", "answer": "dem", "options": ["dem", "den", "der", "das"], "translation": "The book is lying on the table.", "explanation": "Wo? It is already there: dative."},
+   {"type": "fill_choose", "prompt": "Ich lege das Buch auf ___ Tisch.", "answer": "den", "options": ["den", "dem", "der", "das"], "translation": "I'm putting the book on the table.", "explanation": "Wohin? It moves there: accusative."},
+   {"type": "fill_choose", "prompt": "Wir gehen heute ___ Kino.", "answer": "ins", "options": ["ins", "im", "in", "am"], "translation": "We're going to the cinema today.", "explanation": "Wohin? in + das = ins."},
+   {"type": "fill_choose", "prompt": "Wir sind schon ___ Kino.", "answer": "im", "options": ["im", "ins", "in", "ans"], "translation": "We are already at the cinema.", "explanation": "Wo? in + dem = im."},
+   {"type": "fill_choose", "prompt": "Ich ___ die Tasse auf den Tisch.", "answer": "stelle", "options": ["stelle", "stehe", "liege", "stehen"], "translation": "I'm putting the cup on the table.", "explanation": "You move it there: stellen."},
+   {"type": "fill_type", "prompt": "Die Katze schläft unter ___ (the) Bett.", "answer": "dem", "translation": "The cat is sleeping under the bed.", "explanation": "Wo? das Bett becomes dem Bett."},
+   {"type": "fill_type", "prompt": "Er stellt die Milch in ___ (the) Kühlschrank.", "answer": "den", "translation": "He puts the milk in the fridge.", "explanation": "Wohin? Masculine accusative: den."},
+   {"type": "fill_type", "prompt": "Die Jacke liegt neben ___ (the) Tür.", "answer": "der", "translation": "The jacket is lying next to the door.", "explanation": "Wo? Feminine dative: der."},
+   {"type": "fill_type", "prompt": "Die Flasche ___ (stehen) auf dem Tisch.", "answer": "steht", "translation": "The bottle is on the table.", "explanation": "Already there and upright: stehen."},
+   {"type": "fix_type", "prompt": "Ich wohne in die Stadt.", "answer": "Ich wohne in der Stadt.", "translation": "I live in the city.", "explanation": "wohnen answers Wo?, so dative: in der Stadt."},
+   {"type": "fix_type", "prompt": "Das Kind liegt in das Bett.", "answer": "Das Kind liegt im Bett.", "translation": "The child is lying in bed.", "accept": ["Das Kind liegt in dem Bett."], "explanation": "liegen answers Wo?: in dem = im."},
+   {"type": "translate", "prompt": "The key is on the table.", "answer": "Der Schlüssel liegt auf dem Tisch.", "accept": ["Der Schlüssel ist auf dem Tisch."], "explanation": "Wo? auf + dative: auf dem Tisch."}
+  ]
+ },
+ {"slug": "pronouns-for-things", "lesson": 27, "chapter": "pronouns-for-things", "title": "it: er, sie, es, ihn", "summary": "\"It\" follows the gender of the noun. Verbs like passen and gefallen put the person in the dative.",
+  "blocks": [
+   {"type": "table", "title": "\"it\" and \"them\"", "columns": ["", "der", "die", "das", "plural"], "rows": [["subject", "er", "sie", "es", "sie"], ["direct object", "ihn", "sie", "es", "sie"]]},
+   {"type": "rule", "text": "passen, gefallen, stehen and schmecken: the thing is the subject, the person is dative. Die Hose passt mir."},
+   {"type": "cue", "kind": "warning", "text": "\"It\" is not always es. Der Pullover ist schön. Er ist aus Italien."}
+  ],
+  "drills": [
+   {"type": "fill_choose", "prompt": "Wo ist der Schlüssel? – ___ ist hier.", "answer": "Er", "options": ["Er", "Es", "Sie", "Ihn"], "translation": "Where is the key? – It is here.", "explanation": "der Schlüssel as subject: er."},
+   {"type": "fill_choose", "prompt": "Die Jacke ist schön. Ich nehme ___.", "answer": "sie", "options": ["sie", "es", "ihn", "ihr"], "translation": "The jacket is nice. I'll take it.", "explanation": "die Jacke: sie."},
+   {"type": "fill_choose", "prompt": "Der Pullover ist billig. Ich kaufe ___.", "answer": "ihn", "options": ["ihn", "er", "es", "ihm"], "translation": "The jumper is cheap. I'm buying it.", "explanation": "der Pullover as direct object: ihn."},
+   {"type": "fill_choose", "prompt": "Die Schuhe passen ___ nicht.", "answer": "mir", "options": ["mir", "mich", "ich", "meine"], "translation": "The shoes don't fit me.", "explanation": "passen takes the person in the dative: mir."},
+   {"type": "fill_choose", "prompt": "Wie ___ dir das Kleid?", "answer": "gefällt", "options": ["gefällt", "gefallt", "gefallen", "gefällst"], "translation": "How do you like the dress?", "explanation": "The dress is the subject: das Kleid gefällt."},
+   {"type": "fill_type", "prompt": "Das Hemd ist zu klein. ___ (it) passt nicht.", "answer": "Es", "translation": "The shirt is too small. It doesn't fit.", "explanation": "das Hemd: es."},
+   {"type": "fill_type", "prompt": "Wo ist mein Kaffee? Ich sehe ___ (it) nicht.", "answer": "ihn", "translation": "Where is my coffee? I don't see it.", "explanation": "der Kaffee as direct object: ihn."},
+   {"type": "fill_type", "prompt": "Schmeckt ___ (you, informal) die Suppe?", "answer": "dir", "translation": "Do you like the soup?", "explanation": "schmecken takes the person in the dative: dir."},
+   {"type": "fill_type", "prompt": "Die Schuhe ___ (gefallen) mir.", "answer": "gefallen", "translation": "I like the shoes.", "explanation": "The shoes are the subject: plural verb."},
+   {"type": "fix_type", "prompt": "Der Tisch ist neu. Es ist teuer.", "answer": "Der Tisch ist neu. Er ist teuer.", "translation": "The table is new. It is expensive.", "explanation": "der Tisch: er."},
+   {"type": "fix_type", "prompt": "Das Kleid steht dich gut.", "answer": "Das Kleid steht dir gut.", "translation": "The dress suits you.", "explanation": "stehen (to suit) takes the dative: dir."},
+   {"type": "translate", "prompt": "The trousers fit me.", "answer": "Die Hose passt mir.", "accept": ["Mir passt die Hose."], "explanation": "die Hose is singular in German: passt. The person is dative: mir."}
+  ]
+ },
+ {"slug": "destinations", "lesson": 28, "chapter": "destinations-nach-zu-in", "title": "nach, zu or in?", "summary": "Three ways to say \"to\", depending on where you are going.",
+  "blocks": [
+   {"type": "table", "title": "Which word?", "columns": ["Word", "Used for", "Example"], "rows": [["nach", "cities, countries without an article, home", "nach Berlin, nach Hause"], ["zu + dative", "people, buildings, places", "zum Arzt, zur Post"], ["in + accusative", "going inside, countries with an article", "ins Kino, in die Schweiz"]]},
+   {"type": "rule", "text": "Transport: mit + dative. mit dem Bus, mit der U-Bahn, but zu Fuß."},
+   {"type": "cue", "kind": "warning", "text": "nach Hause = going home. zu Hause = being at home."}
+  ],
+  "drills": [
+   {"type": "fill_choose", "prompt": "Wir fahren morgen ___ Berlin.", "answer": "nach", "options": ["nach", "zu", "in", "zum"], "translation": "We're going to Berlin tomorrow.", "explanation": "Cities take nach."},
+   {"type": "fill_choose", "prompt": "Ich gehe ___ Post.", "answer": "zur", "options": ["zur", "zum", "nach", "ins"], "translation": "I'm going to the post office.", "explanation": "die Post: zu + der = zur."},
+   {"type": "fill_choose", "prompt": "Er geht jetzt ___ Hause.", "answer": "nach", "options": ["nach", "zu", "in", "am"], "translation": "He is going home now.", "explanation": "Movement home: nach Hause."},
+   {"type": "fill_choose", "prompt": "Bist du ___ Hause?", "answer": "zu", "options": ["zu", "nach", "im", "bei"], "translation": "Are you at home?", "explanation": "Being at home: zu Hause."},
+   {"type": "fill_choose", "prompt": "Im Sommer fahren wir ___ Schweiz.", "answer": "in die", "options": ["in die", "nach", "zur", "in der"], "translation": "In summer we're going to Switzerland.", "explanation": "A country with an article: in + accusative."},
+   {"type": "fill_type", "prompt": "Wie komme ich ___ (to the) Bahnhof?", "answer": "zum", "accept": ["zu dem"], "translation": "How do I get to the train station?", "explanation": "der Bahnhof: zu + dem = zum."},
+   {"type": "fill_type", "prompt": "Ich fahre ___ (by) dem Zug.", "answer": "mit", "translation": "I'm going by train.", "explanation": "Transport: mit + dative."},
+   {"type": "fill_type", "prompt": "Fliegst du ___ (to) Deutschland?", "answer": "nach", "translation": "Are you flying to Germany?", "explanation": "A country without an article: nach."},
+   {"type": "fill_type", "prompt": "Wir gehen zu ___ (foot).", "answer": "Fuß", "translation": "We are walking.", "explanation": "On foot: zu Fuß."},
+   {"type": "fix_type", "prompt": "Ich gehe nach den Supermarkt.", "answer": "Ich gehe zum Supermarkt.", "translation": "I'm going to the supermarket.", "accept": ["Ich gehe in den Supermarkt."], "explanation": "A place or shop: zu + dem = zum."},
+   {"type": "fix_type", "prompt": "Gibt es hier ein Bäckerei?", "answer": "Gibt es hier eine Bäckerei?", "translation": "Is there a bakery here?", "explanation": "die Bäckerei: eine."},
+   {"type": "translate", "prompt": "I'm going home by bus.", "answer": "Ich fahre mit dem Bus nach Hause.", "accept": ["Ich fahre nach Hause mit dem Bus."], "explanation": "mit + dative (dem Bus), then nach Hause."}
+  ]
+ },
+ {"slug": "verb-second", "lesson": 30, "chapter": "verb-second-word-order", "title": "Verb in second place", "summary": "Something else can come first, but the verb stays second. Then the subject follows.",
+  "blocks": [
+   {"type": "table", "title": "The verb does not move", "columns": ["1", "2 (verb)", "3", "rest"], "rows": [["Ich", "spiele", "heute", "Fußball."], ["Heute", "spiele", "ich", "Fußball."], ["Am Montag", "muss", "ich", "arbeiten."]]},
+   {"type": "rule", "text": "Second place means second element, not second word: Am Montag is one element."},
+   {"type": "cue", "kind": "warning", "text": "und, aber, oder and denn don't count as a place: Ich bin müde, aber ich arbeite."}
+  ],
+  "drills": [
+   {"type": "fill_choose", "prompt": "Heute ___ Fußball.", "answer": "spiele ich", "options": ["spiele ich", "ich spiele", "spielen ich", "ich spielen"], "translation": "Today I'm playing football.", "explanation": "Heute is first, so the verb comes next, then ich."},
+   {"type": "fill_choose", "prompt": "Am Wochenende ___ nicht.", "answer": "arbeiten wir", "options": ["arbeiten wir", "wir arbeiten", "arbeitet wir", "wir arbeitet"], "translation": "At the weekend we don't work.", "explanation": "Am Wochenende is one element; the verb is second."},
+   {"type": "fill_choose", "prompt": "Ich bin müde, aber ___ heute.", "answer": "ich arbeite", "options": ["ich arbeite", "arbeite ich", "ich arbeiten", "arbeiten ich"], "translation": "I'm tired, but I'm working today.", "explanation": "aber takes no place, so subject then verb."},
+   {"type": "reorder", "prompt": "Tomorrow I'm going to Berlin.", "answer": "Morgen fahre ich nach Berlin.", "accept": ["Ich fahre morgen nach Berlin.", "Nach Berlin fahre ich morgen."], "explanation": "Morgen first, verb second, subject third."},
+   {"type": "reorder", "prompt": "In summer we often swim.", "answer": "Im Sommer schwimmen wir oft.", "accept": ["Wir schwimmen oft im Sommer.", "Wir schwimmen im Sommer oft.", "Oft schwimmen wir im Sommer."], "explanation": "Im Sommer is one element; then the verb."},
+   {"type": "reorder", "prompt": "Then he drinks a coffee.", "answer": "Dann trinkt er einen Kaffee.", "accept": ["Er trinkt dann einen Kaffee.", "Einen Kaffee trinkt er dann."], "explanation": "dann is first, so the verb comes before er."},
+   {"type": "reorder", "prompt": "In the evening Anna has to study.", "answer": "Am Abend muss Anna lernen.", "accept": ["Anna muss am Abend lernen."], "explanation": "Modal second, infinitive at the end."},
+   {"type": "fix_type", "prompt": "Heute ich gehe ins Kino.", "answer": "Heute gehe ich ins Kino.", "translation": "Today I'm going to the cinema.", "accept": ["Ich gehe heute ins Kino."], "explanation": "The verb must be second."},
+   {"type": "fix_type", "prompt": "Manchmal wir kochen zusammen.", "answer": "Manchmal kochen wir zusammen.", "translation": "Sometimes we cook together.", "accept": ["Wir kochen manchmal zusammen."], "explanation": "manchmal is first, so the verb comes next."},
+   {"type": "fix_type", "prompt": "Am Montag Paul arbeitet nicht.", "answer": "Am Montag arbeitet Paul nicht.", "translation": "On Monday Paul isn't working.", "accept": ["Paul arbeitet am Montag nicht."], "explanation": "Am Montag is one element; the verb is second."},
+   {"type": "translate", "prompt": "Today it's cold. (start with Heute)", "answer": "Heute ist es kalt.", "explanation": "Heute, then the verb, then es."},
+   {"type": "translate", "prompt": "Tomorrow I have to work. (start with Morgen)", "answer": "Morgen muss ich arbeiten.", "explanation": "Morgen, then the modal, then ich, infinitive at the end."}
+  ]
+ },
+ {"slug": "separable-verbs", "lesson": 31, "chapter": "separable-verbs", "title": "Separable verbs", "summary": "The prefix breaks off and goes to the end of the sentence.",
+  "blocks": [
+   {"type": "table", "title": "aufstehen", "columns": ["", "Position 2", "End"], "rows": [["normal sentence", "Ich stehe um sieben Uhr", "auf."], ["with a modal", "Ich muss um sieben Uhr", "aufstehen."], ["yes/no question", "Stehst du um sieben Uhr", "auf?"]]},
+   {"type": "rule", "text": "Separable: ab-, an-, auf-, aus-, ein-, mit-, zu-, fern-, zurück-. Never separable: be-, ver-, er-, ent-."},
+   {"type": "cue", "kind": "warning", "text": "Don't forget the prefix. Ich rufe dich an, not Ich rufe dich."}
+  ],
+  "drills": [
+   {"type": "fill_choose", "prompt": "Ich stehe um sieben Uhr ___.", "answer": "auf", "options": ["auf", "an", "aus", "ein"], "translation": "I get up at seven o'clock.", "explanation": "aufstehen: the prefix auf goes to the end."},
+   {"type": "fill_choose", "prompt": "Der Zug ___ um acht Uhr an.", "answer": "kommt", "options": ["kommt", "ankommt", "kommen", "kommst"], "translation": "The train arrives at eight o'clock.", "explanation": "ankommen splits: kommt … an."},
+   {"type": "fill_choose", "prompt": "Ich muss heute ___.", "answer": "einkaufen", "options": ["einkaufen", "kaufen ein", "einkaufe", "kaufe ein"], "translation": "I have to go shopping today.", "explanation": "After a modal the verb stays together."},
+   {"type": "fill_choose", "prompt": "Er ___ seine Oma.", "answer": "besucht", "options": ["besucht", "sucht be", "besuche", "besuchen"], "translation": "He is visiting his grandma.", "explanation": "be- never separates."},
+   {"type": "fill_type", "prompt": "Ich rufe dich morgen ___ (anrufen).", "answer": "an", "translation": "I'll call you tomorrow.", "explanation": "anrufen: an goes to the end."},
+   {"type": "fill_type", "prompt": "Am Abend sieht er ___ (fernsehen).", "answer": "fern", "translation": "In the evening he watches TV.", "explanation": "fernsehen: sieht … fern."},
+   {"type": "fill_type", "prompt": "Wann ___ (anfangen) der Film an?", "answer": "fängt", "translation": "When does the film start?", "explanation": "anfangen splits and changes a → ä: fängt … an."},
+   {"type": "reorder", "prompt": "We go shopping on Saturday.", "answer": "Wir kaufen am Samstag ein.", "accept": ["Am Samstag kaufen wir ein."], "explanation": "einkaufen splits: kaufen second, ein at the end."},
+   {"type": "reorder", "prompt": "Are you coming along today?", "answer": "Kommst du heute mit?", "explanation": "mitkommen splits; the verb is first in the question."},
+   {"type": "fix_type", "prompt": "Ich aufstehe um sechs Uhr.", "answer": "Ich stehe um sechs Uhr auf.", "translation": "I get up at six o'clock.", "accept": ["Um sechs Uhr stehe ich auf."], "explanation": "The verb goes second, the prefix to the end."},
+   {"type": "fix_type", "prompt": "Kannst du die Tür machen zu?", "answer": "Kannst du die Tür zumachen?", "translation": "Can you close the door?", "explanation": "After a modal, zumachen stays together at the end."},
+   {"type": "translate", "prompt": "I'm tidying up my room.", "answer": "Ich räume mein Zimmer auf.", "explanation": "aufräumen: räume second, auf at the very end."}
+  ]
+ },
+ {"slug": "imperative", "lesson": 32, "chapter": "imperative", "title": "Commands and requests", "summary": "One form each for du, ihr and Sie.",
+  "blocks": [
+   {"type": "table", "title": "Forms", "columns": ["", "du", "ihr", "Sie"], "rows": [["kommen", "Komm!", "Kommt!", "Kommen Sie!"], ["nehmen", "Nimm!", "Nehmt!", "Nehmen Sie!"], ["fahren", "Fahr!", "Fahrt!", "Fahren Sie!"], ["sein", "Sei!", "Seid!", "Seien Sie!"]]},
+   {"type": "rule", "text": "du: take the du form and drop du and -st. e → i stays (Nimm!), a → ä goes back (Fahr!)."},
+   {"type": "cue", "kind": "warning", "text": "Add bitte or mal to sound friendly: Komm mal her, bitte."}
+  ],
+  "drills": [
+   {"type": "fill_choose", "prompt": "Paul, ___ bitte langsam!", "answer": "sprich", "options": ["sprich", "sprech", "sprichst", "sprechen"], "translation": "Paul, please speak slowly!", "explanation": "sprechen keeps e → i in the du form: sprich."},
+   {"type": "fill_choose", "prompt": "Kinder, ___ leise!", "answer": "seid", "options": ["seid", "sei", "sind", "seien"], "translation": "Children, be quiet!", "explanation": "Talking to several people: ihr form, seid."},
+   {"type": "fill_choose", "prompt": "___ Sie bitte hier!", "answer": "Warten", "options": ["Warten", "Wartet", "Warte", "Wartest"], "translation": "Please wait here!", "explanation": "Formal: verb + Sie."},
+   {"type": "fill_choose", "prompt": "___ nicht so schnell, Anna!", "answer": "Fahr", "options": ["Fahr", "Fähr", "Fährst", "Fahrst"], "translation": "Don't drive so fast, Anna!", "explanation": "In the command, a → ä goes back: Fahr!"},
+   {"type": "fill_type", "prompt": "___ (nehmen) den Bus, Lisa!", "answer": "Nimm", "translation": "Take the bus, Lisa!", "explanation": "du nimmst becomes Nimm!"},
+   {"type": "fill_type", "prompt": "___ (kommen) Sie bitte mit!", "answer": "Kommen", "translation": "Please come along!", "explanation": "Formal: Kommen Sie."},
+   {"type": "fill_type", "prompt": "Tom und Lena, ___ (essen) das Gemüse!", "answer": "esst", "translation": "Tom and Lena, eat the vegetables!", "explanation": "Two people: ihr esst becomes Esst!"},
+   {"type": "fill_type", "prompt": "___ (sein) nicht traurig, Anna!", "answer": "Sei", "translation": "Don't be sad, Anna!", "explanation": "sein is irregular: Sei!"},
+   {"type": "reorder", "prompt": "Please close the window!", "answer": "Machen Sie bitte das Fenster zu!", "accept": ["Machen Sie das Fenster bitte zu!"], "explanation": "Verb, Sie, and the separable prefix at the end."},
+   {"type": "fix_type", "prompt": "Du komm bitte!", "answer": "Komm bitte!", "translation": "Please come!", "accept": ["Bitte komm!"], "explanation": "The du command has no du."},
+   {"type": "fix_type", "prompt": "Helf mir, bitte!", "answer": "Hilf mir, bitte!", "translation": "Help me, please!", "explanation": "helfen keeps e → i: Hilf!"},
+   {"type": "translate", "prompt": "Please open the window. (Sie)", "answer": "Öffnen Sie bitte das Fenster.", "accept": ["Bitte öffnen Sie das Fenster.", "Öffnen Sie das Fenster bitte.", "Machen Sie bitte das Fenster auf.", "Bitte machen Sie das Fenster auf."], "explanation": "Formal: verb + Sie."}
+  ]
+ },
+ {"slug": "perfekt-haben", "lesson": 33, "chapter": "perfekt-haben", "title": "Perfekt with haben", "summary": "haben in second place, the participle at the end.",
+  "blocks": [
+   {"type": "table", "title": "Regular participles", "columns": ["Verb type", "Pattern", "Example"], "rows": [["normal", "ge- + stem + -t", "machen → gemacht"], ["stem in -t / -d", "ge- + stem + -et", "arbeiten → gearbeitet"], ["separable", "prefix + ge + stem + -t", "einkaufen → eingekauft"], ["be-, ver-, er-", "stem + -t, no ge-", "besuchen → besucht"], ["-ieren", "stem + -t, no ge-", "studieren → studiert"]]},
+   {"type": "rule", "text": "Only haben changes with the person. The participle always stays the same."},
+   {"type": "cue", "kind": "warning", "text": "Never leave out haben: Ich habe gelernt, not Ich gelernt."}
+  ],
+  "drills": [
+   {"type": "fill_choose", "prompt": "Ich habe gestern Fußball ___.", "answer": "gespielt", "options": ["gespielt", "spielen", "gespielen", "spielt"], "translation": "I played football yesterday.", "explanation": "ge- + spiel + -t."},
+   {"type": "fill_choose", "prompt": "Er ___ viel gearbeitet.", "answer": "hat", "options": ["hat", "habt", "ist", "haben"], "translation": "He worked a lot.", "explanation": "er hat; arbeiten takes haben."},
+   {"type": "fill_choose", "prompt": "Wir haben unsere Oma ___.", "answer": "besucht", "options": ["besucht", "gebesucht", "besuchen", "begesucht"], "translation": "We visited our grandma.", "explanation": "be- verbs take no ge-."},
+   {"type": "fill_choose", "prompt": "Sie hat in Berlin ___.", "answer": "studiert", "options": ["studiert", "gestudiert", "studieren", "gestudieren"], "translation": "She studied in Berlin.", "explanation": "-ieren verbs take no ge-."},
+   {"type": "fill_type", "prompt": "Was hast du heute ___ (machen)?", "answer": "gemacht", "translation": "What did you do today?", "explanation": "ge- + mach + -t."},
+   {"type": "fill_type", "prompt": "Ich habe am Samstag ___ (einkaufen).", "answer": "eingekauft", "translation": "I went shopping on Saturday.", "explanation": "ge goes between prefix and stem: ein-ge-kauft."},
+   {"type": "fill_type", "prompt": "Meine Eltern ___ (haben) ein Auto gekauft.", "answer": "haben", "translation": "My parents bought a car.", "explanation": "Plural: haben."},
+   {"type": "fill_type", "prompt": "Das Buch hat zehn Euro ___ (kosten).", "answer": "gekostet", "translation": "The book cost ten euros.", "explanation": "Stem in -t: gekost-et."},
+   {"type": "reorder", "prompt": "Yesterday I studied German.", "answer": "Gestern habe ich Deutsch gelernt.", "accept": ["Ich habe gestern Deutsch gelernt.", "Deutsch habe ich gestern gelernt."], "explanation": "haben second, participle at the end."},
+   {"type": "fix_type", "prompt": "Ich habe gemacht meine Hausaufgaben.", "answer": "Ich habe meine Hausaufgaben gemacht.", "translation": "I did my homework.", "explanation": "The participle goes to the very end."},
+   {"type": "fix_type", "prompt": "Wir haben in Hamburg gewohnen.", "answer": "Wir haben in Hamburg gewohnt.", "translation": "We lived in Hamburg.", "explanation": "wohnen is regular: gewohnt."},
+   {"type": "translate", "prompt": "We listened to music yesterday.", "answer": "Wir haben gestern Musik gehört.", "accept": ["Gestern haben wir Musik gehört."], "explanation": "haben second, gehört at the end."}
+  ]
+ },
+ {"slug": "perfekt-sein-war-hatte", "lesson": 34, "chapter": "perfekt-sein-irregular", "title": "Perfekt with sein, war and hatte", "summary": "Movement and change take sein. For \"was\" and \"had\", use war and hatte.",
+  "blocks": [
+   {"type": "decision", "title": "haben or sein?", "steps": [{"ask": "Movement from A to B?", "answer": "sein: Ich bin nach Berlin gefahren."}, {"ask": "A change of state?", "answer": "sein: Ich bin eingeschlafen."}, {"ask": "bleiben, sein, passieren?", "answer": "sein: Ich bin zu Hause geblieben."}, {"ask": "Anything else?", "answer": "haben: Ich habe geschlafen."}]},
+   {"type": "table", "title": "war and hatte", "columns": ["", "sein", "haben"], "rows": [["ich / er / sie / es", "war", "hatte"], ["du", "warst", "hattest"], ["wir / sie / Sie", "waren", "hatten"], ["ihr", "wart", "hattet"]]},
+   {"type": "rule", "text": "Irregular participles end in -en: gegessen, getrunken, gesehen, gelesen, geschrieben, gefunden, gegangen."},
+   {"type": "cue", "kind": "warning", "text": "In everyday speech, say Ich war krank, not Ich bin krank gewesen."}
+  ],
+  "drills": [
+   {"type": "fill_choose", "prompt": "Wir ___ nach Hamburg gefahren.", "answer": "sind", "options": ["sind", "haben", "seid", "hatten"], "translation": "We went to Hamburg.", "explanation": "Movement from A to B: sein."},
+   {"type": "fill_choose", "prompt": "Ich ___ eine Pizza gegessen.", "answer": "habe", "options": ["habe", "bin", "hat", "ist"], "translation": "I ate a pizza.", "explanation": "essen has an object and no movement: haben."},
+   {"type": "fill_choose", "prompt": "Er ist gestern zu Hause ___.", "answer": "geblieben", "options": ["geblieben", "gebleibt", "bleiben", "geblieb"], "translation": "He stayed at home yesterday.", "explanation": "bleiben is irregular (geblieben) and takes sein."},
+   {"type": "fill_choose", "prompt": "Hast du den Film ___?", "answer": "gesehen", "options": ["gesehen", "geseht", "gesieht", "sehen"], "translation": "Have you seen the film?", "explanation": "sehen is irregular: gesehen."},
+   {"type": "fill_choose", "prompt": "Gestern ___ ich keine Zeit.", "answer": "hatte", "options": ["hatte", "war", "hatten", "hattest"], "translation": "Yesterday I had no time.", "explanation": "\"had\" is hatte in everyday speech."},
+   {"type": "fill_type", "prompt": "Wo ___ (sein, past) du gestern?", "answer": "warst", "translation": "Where were you yesterday?", "explanation": "du warst."},
+   {"type": "fill_type", "prompt": "Ich habe zu viel Kaffee ___ (trinken).", "answer": "getrunken", "translation": "I drank too much coffee.", "explanation": "Irregular: trinken, getrunken."},
+   {"type": "fill_type", "prompt": "Anna ___ (sein or haben) ins Kino gegangen.", "answer": "ist", "translation": "Anna went to the cinema.", "explanation": "gehen is movement: sein."},
+   {"type": "fill_type", "prompt": "Sie hat einen Brief ___ (schreiben).", "answer": "geschrieben", "translation": "She wrote a letter.", "explanation": "Irregular: schreiben, geschrieben."},
+   {"type": "fix_type", "prompt": "Ich habe nach Hause gegangen.", "answer": "Ich bin nach Hause gegangen.", "translation": "I went home.", "explanation": "gehen is movement: sein."},
+   {"type": "fix_type", "prompt": "Wir haben das Brot geesst.", "answer": "Wir haben das Brot gegessen.", "translation": "We ate the bread.", "explanation": "Irregular: essen, gegessen."},
+   {"type": "translate", "prompt": "The weather was good.", "answer": "Das Wetter war gut.", "accept": ["Das Wetter war schön."], "explanation": "\"was\" is war."}
+  ]
+ }
+]

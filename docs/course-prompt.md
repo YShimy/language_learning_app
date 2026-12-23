@@ -28,6 +28,9 @@ When I say "prepare my next lesson" (or at the end of any study session):
    WHEN to use it; include tables, a memory trick, a warning about the usual
    mistake, and at least 6 examples with the key word highlighted. Use only
    grammar the course has taught up to that lesson.
+   Then call save_grammar_practice for the same grammar (same lesson number): the
+   rule in brief plus 12 exercises from easy to hard, mixing all five types.
+   Put every other correct answer in `accept`, because endings are judged strictly.
 3. Call search_words to avoid words I already know, then call save_unit with
    position = the lesson number, chapter = the chapter's slug, and 12-20 new
    words. Give each an article and plural for nouns, a translation, an example

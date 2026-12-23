@@ -7,6 +7,7 @@ import { h, icon, render } from "./dom";
 import { sessionView } from "./session";
 import { canSpeak, speak } from "./speech";
 import { splitHighlight } from "./highlight";
+import { grammarTabs } from "./practice";
 
 const CASE_LABEL: Record<Case, string> = { nom: "Nominativ", akk: "Akkusativ", dat: "Dativ", gen: "Genitiv" };
 
@@ -14,7 +15,7 @@ function caseChip(c: Case) {
   return h("span", { class: `case-chip case-${c}` }, CASE_LABEL[c]);
 }
 
-function blockView(b: Block): Node {
+export function blockView(b: Block): Node {
   switch (b.type) {
     case "decision":
       return h(
@@ -102,6 +103,7 @@ function listPage(view: HTMLElement, chapters: Awaited<ReturnType<typeof api.gra
     return render(
       view,
       h("h1", {}, "Grammatik"),
+      grammarTabs("book"),
       h(
         "div",
         { class: "empty-state" },
@@ -113,6 +115,7 @@ function listPage(view: HTMLElement, chapters: Awaited<ReturnType<typeof api.gra
   render(
     view,
     h("h1", {}, "Grammatik"),
+    grammarTabs("book"),
     h(
       "ul",
       { class: "chapters" },
@@ -134,7 +137,6 @@ function listPage(view: HTMLElement, chapters: Awaited<ReturnType<typeof api.gra
 }
 
 function chapterPage(view: HTMLElement, onError: (e: unknown) => void, c: Chapter) {
-  const back = () => void grammarView(view, onError);
   const practise = c.mistakes.length
     ? h(
         "button",
@@ -144,7 +146,7 @@ function chapterPage(view: HTMLElement, onError: (e: unknown) => void, c: Chapte
     : null;
   render(
     view,
-    h("a", { class: "linklike", href: "#/grammar", onclick: () => setTimeout(back, 0) }, "← All chapters"),
+    h("a", { class: "linklike", href: "#/grammar-book" }, "← All chapters"),
     h("h1", {}, c.title),
     h("p", { class: "muted" }, c.summary),
     h("section", { class: "gblock when" }, h("h2", {}, "When do I use it?"), h("p", {}, c.when_to_use)),

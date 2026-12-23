@@ -2,7 +2,7 @@
 // and graded back to the API one exercise at a time (first attempt only).
 
 import { api, type SessionScope, type Exercise, type ExerciseResult, type ExerciseType, type ItemRef, type Progress } from "./api";
-import { checkSentence, checkTyped, type Outcome } from "./check";
+import { checkGrammar, checkSentence, checkTyped, type Outcome } from "./check";
 import { h, icon, render, svg } from "./dom";
 import { canSpeak, speak } from "./speech";
 
@@ -22,6 +22,7 @@ const INSTRUCTION: Record<ExerciseType, string> = {
   match_pairs: "Match the pairs",
   fix_choose: "Which sentence is correct?",
   fix_type: "Fix the mistake",
+  translate: "Say it in German",
 };
 
 // --- Small pieces --------------------------------------------------------------
@@ -69,6 +70,7 @@ type FeedbackArgs = {
   note?: string | null;
   explanation?: string | null;
   chapter?: { slug: string; title: string } | null;
+  audio?: string | null;
   override?: () => void;
   onContinue: () => void;
 };
@@ -88,6 +90,7 @@ function feedback(a: FeedbackArgs) {
     a.correct && a.outcome !== "correct" ? h("p", { class: "answer" }, "Correct: ", a.correct) : null,
     a.note ? h("p", { class: "small" }, a.note) : null,
     a.explanation ? h("p", { class: "small rule" }, a.explanation) : null,
+    a.audio ? audioButtons(a.audio) : null,
     a.chapter && a.outcome !== "correct"
       ? h("a", { class: "chapter-link", href: `#/grammar/${a.chapter.slug}`, onclick: reopen }, `Read: ${a.chapter.title}`)
       : null,
@@ -105,6 +108,15 @@ function feedback(a: FeedbackArgs) {
 
 // --- Exercise bodies -----------------------------------------------------------
 
+const isDrill = (ex: Exercise) => ex.items[0]?.kind === "drill";
+// Hearing the finished sentence is part of a grammar exercise; word cards have their own audio.
+const audioAfter = (ex: Exercise) => (isDrill(ex) ? ex.audio : null);
+
+function verdictFor(ex: Exercise, typed: string) {
+  if (!isDrill(ex)) return checkTyped(typed, ex.answer, ex.accept);
+  return checkGrammar(typed, ex.answer, ex.accept, { umlautsCount: ex.type !== "translate", mistake: ex.type === "fix_type" ? ex.prompt : undefined });
+}
+
 function choiceBody(ex: Exercise, finish: Finish) {
   const item = ex.items[0];
   const fb = h("div", {});
@@ -119,7 +131,7 @@ function choiceBody(ex: Exercise, finish: Finish) {
       if (b.textContent === ex.answer) b.classList.add("right");
       else if (b.textContent === opt) b.classList.add("bad");
     });
-    render(fb, feedback({ outcome, correct: ex.answer, explanation: ex.explanation, chapter: ex.chapter, onContinue: () => finish([{ item, outcome }]) }));
+    render(fb, feedback({ outcome, correct: ex.answer, explanation: ex.explanation, chapter: ex.chapter, audio: audioAfter(ex), onContinue: () => finish([{ item, outcome }]) }));
   };
   return h("div", { class: "body" }, h("div", { class: "opts" }, ...buttons), fb);
 }
@@ -135,6 +147,8 @@ function typedBody(ex: Exercise, finish: Finish) {
     enterkeyhint: "done",
     "aria-label": "Your answer",
   });
+  // Correcting a sentence should not mean retyping it.
+  if (isDrill(ex) && ex.type === "fix_type") input.value = ex.prompt;
   const insert = (c: string) => {
     const start = input.selectionStart ?? input.value.length;
     input.setRangeText(c, start, input.selectionEnd ?? start, "end");
@@ -153,7 +167,7 @@ function typedBody(ex: Exercise, finish: Finish) {
   const submit = () => {
     if (input.hasAttribute("readonly")) return;
     const typed = input.value;
-    const v = checkTyped(typed, ex.answer, ex.accept);
+    const v = verdictFor(ex, typed);
     input.setAttribute("readonly", "");
     chars.hidden = true;
     check.hidden = true;
@@ -166,6 +180,7 @@ function typedBody(ex: Exercise, finish: Finish) {
         note: v.note,
         explanation: ex.explanation,
         chapter: ex.chapter,
+        audio: audioAfter(ex),
         override: () => finish([{ item, outcome: "correct" }]),
         onContinue: () => finish([{ item, outcome: v.outcome }]),
       }),
@@ -207,9 +222,9 @@ function reorderBody(ex: Exercise, finish: Finish) {
   const submit = () => {
     const words = placed.map((i) => tileEls[i].t);
     if (ex.ending && words.length) words[words.length - 1] += ex.ending;
-    const v = checkSentence(words, ex.answer);
+    const v = checkSentence(words, ex.answer, ex.accept);
     check.hidden = true;
-    render(fb, feedback({ outcome: v.outcome, correct: ex.answer, onContinue: () => finish([{ item, outcome: v.outcome }]) }));
+    render(fb, feedback({ outcome: v.outcome, correct: ex.answer, explanation: ex.explanation, chapter: ex.chapter, audio: audioAfter(ex), onContinue: () => finish([{ item, outcome: v.outcome }]) }));
   };
   draw();
   return h("div", { class: "body" }, line, bank, check, fb);
@@ -279,6 +294,7 @@ function bodyFor(ex: Exercise, finish: Finish) {
     case "listen_type":
     case "fill_type":
     case "fix_type":
+    case "translate":
       return typedBody(ex, finish);
     case "reorder":
       return reorderBody(ex, finish);
@@ -317,8 +333,8 @@ export async function sessionView(
   render(view, h("p", { class: "muted center" }, "Loading…"));
   let data;
   try {
-    const scoped = !!(scope.topic || scope.chapter || scope.lesson);
-    data = await api.session(extra || scoped, 20, scope);
+    const scoped = !!(scope.topic || scope.chapter || scope.lesson || scope.drill);
+    data = await api.session(extra || scoped, scope.limit ?? 20, scope);
   } catch (err) {
     return onError(err);
   }
@@ -367,11 +383,11 @@ export async function sessionView(
       h(
         "div",
         { class: "result" },
-        h("p", {}, none ? "You're all caught up. You can still practise your shakiest words." : "Gut gemacht! Failed items come back tomorrow."),
+        h("p", {}, none ? "You're all caught up. You can still practise your shakiest words." : scope.drill ? "Gut gemacht! What you got wrong is asked first from tomorrow." : "Gut gemacht! Failed items come back tomorrow."),
         goalLine ? h("p", { class: latest?.today.met ? "ok" : "muted" }, goalLine) : null,
       ),
       h("button", { class: "primary", onclick: () => sessionView(view, onError, true, onHome, scope) }, "Keep going"),
-      onHome ? h("button", { class: "secondary", onclick: onHome }, "Home") : h("button", { class: "secondary", onclick: () => sessionView(view, onError, false) }, icon("refresh"), "Check again"),
+      onHome ? h("button", { class: "secondary", onclick: onHome }, scope.drill ? "Back to grammar" : "Home") : h("button", { class: "secondary", onclick: () => sessionView(view, onError, false) }, icon("refresh"), "Check again"),
     );
   };
 
