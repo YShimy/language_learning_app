@@ -232,3 +232,50 @@ class UnitWord(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     unit_id: Mapped[int] = mapped_column(ForeignKey("units.id", ondelete="CASCADE"), index=True)
     payload: Mapped[dict] = mapped_column(JSONB)
+
+
+class TalkContentMixin:
+    """A conversation exercise tied to a lesson. It has no review schedule: it is
+    opened by choice and never joins the daily session."""
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    slug: Mapped[str] = mapped_column(String(80), unique=True)
+    lesson: Mapped[int] = mapped_column(Integer, index=True)
+    title: Mapped[str] = mapped_column(String(200))
+    content: Mapped[dict] = mapped_column(JSONB)  # the rest of the MissionIn or DialogueIn
+    times_done: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    last_done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Mission(TalkContentMixin, Base):
+    """A role-play the learner does with Claude in voice mode."""
+
+    __tablename__ = "missions"
+
+    goals_reached: Mapped[int | None] = mapped_column(Integer)  # null = marked done by hand
+    feedback: Mapped[str | None] = mapped_column(Text)
+
+
+class Dialogue(TalkContentMixin, Base):
+    """A two-person conversation to listen to, with questions."""
+
+    __tablename__ = "dialogues"
+
+    last_correct: Mapped[int | None] = mapped_column(Integer)
+
+
+class AloudAnswer(Base):
+    """The learner's latest self-rating of one say-it-aloud sentence. Kept apart
+    from the word's own SM-2 state, so the drill never moves a daily review."""
+
+    __tablename__ = "aloud_answers"
+    __table_args__ = (
+        CheckConstraint("item_kind IN ('word', 'drill')", name="aloud_kind_valid"),
+        CheckConstraint("rating IN ('said', 'almost', 'missed')", name="aloud_rating_valid"),
+    )
+
+    item_kind: Mapped[str] = mapped_column(String(10), primary_key=True)
+    item_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    rating: Mapped[str] = mapped_column(String(8))
+    streak: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    answered_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

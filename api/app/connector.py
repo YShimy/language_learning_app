@@ -15,19 +15,24 @@ from pydantic import Field
 from sqlalchemy.orm import Session, sessionmaker
 from starlette.applications import Starlette
 
-from app import drills, grammar, service, units
+from app import drills, grammar, service, talk, units
 from app.db import get_engine
 from app.importer import apply_import
 from app.schemas import (
     ChapterIn,
     ChapterSaved,
     ChapterSummary,
+    DialogueIn,
     DrillTopicIn,
     DrillTopicSaved,
     ImportIn,
     ImportResult,
+    MissionFinished,
+    MissionIn,
+    MissionOut,
     MistakeIn,
     ReviewCard,
+    TalkSaved,
     UnitIn,
     UnitSummary,
     WordIn,
@@ -44,8 +49,11 @@ mcp = MCPServer(
         "version, correct version, one-line rule, and the `chapter` slug that explains it). "
         "New lessons are learned in the app: get_today_plan's `next_to_prepare` names the "
         "next lesson to write. Prepare it with save_grammar_chapter (lesson = its number) "
-        "if it has grammar, save_grammar_practice with exercises for that grammar, then "
-        "save_unit (position = its number) with its new words. "
+        "if it has grammar, save_grammar_practice with exercises for that grammar, "
+        "save_unit (position = its number) with its new words, then save_mission and "
+        "save_dialogue with a role-play and a listening dialogue for its topic. "
+        "When the learner asks for a conversation mission, call get_mission and follow its "
+        "`prompt`; when the role-play ends, call finish_mission once with the mistakes. "
         "Write only grammar the course has taught up to that lesson."
     ),
 )
@@ -66,6 +74,7 @@ def get_today_plan() -> dict:
         due = service.due_cards(db, 10)
         weak = service.weak_mistakes(db, 5)
         today = service.progress(db, 1)
+        mission = talk.next_mission(db)
         return {
             "due_now": stats.due_now,
             "known_words": stats.words,
@@ -87,6 +96,7 @@ def get_today_plan() -> dict:
                 for m in weak
             ],
             "weak_grammar_topics": drills.weak_topics(db, service.now()),
+            "suggested_mission": mission.model_dump() if mission else None,
         }
 
 
@@ -224,6 +234,74 @@ def get_progress(days: Annotated[int, Field(ge=1, le=90)] = 7) -> dict:
             "due_now": stats.due_now,
             "days": service.progress(db, days),
         }
+
+
+@mcp.tool()
+def get_mission(
+    slug: str | None = None,
+    lesson: Annotated[int | None, Field(ge=1, le=200)] = None,
+) -> MissionOut:
+    """A conversation mission: a spoken role-play with goals and useful phrases.
+    Give the slug, or a lesson number, or neither for the suggested next one.
+    Then follow its `prompt` as the learner's instructions for the role-play."""
+    with _db() as db:
+        if slug is None and lesson is not None:
+            slug = next((m.slug for m in talk.list_missions(db) if m.lesson == lesson), None)
+            if slug is None:
+                raise ValueError(
+                    f"Lesson {lesson} has no mission yet. Write one with save_mission."
+                )
+        elif slug is None:
+            suggested = talk.next_mission(db)
+            if suggested is None:
+                raise ValueError("Every mission is done. Ask which lesson to repeat.")
+            slug = suggested.slug
+        mission = talk.get_mission(db, slug)
+        if mission is None:
+            raise ValueError(f"No mission {slug!r}.")
+        return mission
+
+
+@mcp.tool()
+def finish_mission(
+    slug: str,
+    goals_reached: Annotated[int, Field(ge=0, le=6)],
+    feedback: Annotated[str, Field(max_length=600)],
+    mistakes: list[MistakeIn] | None = None,
+    words: list[WordIn] | None = None,
+) -> MissionFinished:
+    """Report a finished conversation mission, once per play-through: how many
+    goals the learner managed, one or two sentences of feedback in English, and
+    the most useful mistakes (what they said, the correct German, a one-line
+    rule). Mistakes and words go into the learner's reviews, so do not also send
+    them with save_session. Leave out anything that may be a mishearing."""
+    with _db() as db:
+        done = talk.finish_mission(
+            db, slug, service.now(), goals_reached, feedback, mistakes or [], words or []
+        )
+        if done is None:
+            raise ValueError(f"No mission {slug!r}. get_mission shows the right slug.")
+        return done
+
+
+@mcp.tool()
+def save_mission(mission: MissionIn) -> TalkSaved:
+    """Create or replace a lesson's conversation mission (matched by slug): an
+    everyday situation that needs the lesson's grammar, who you play, your first
+    German line, 2-6 goals and 3-10 useful phrases. Use only grammar taught up to
+    that lesson."""
+    with _db() as db:
+        return talk.save_mission(db, mission)
+
+
+@mcp.tool()
+def save_dialogue(dialogue: DialogueIn) -> TalkSaved:
+    """Create or replace a listening dialogue for a lesson (matched by slug): two
+    speakers, 8-14 short natural lines with English, and 3-4 multiple-choice
+    questions in English about details the learner has to hear. The setting must
+    not give the answers away. Use only grammar taught up to that lesson."""
+    with _db() as db:
+        return talk.save_dialogue(db, dialogue)
 
 
 def build_app(public_host: str) -> Starlette:

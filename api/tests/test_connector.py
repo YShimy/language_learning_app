@@ -48,6 +48,10 @@ def test_lists_tools(mcp_client):
         "list_grammar_chapters",
         "search_words",
         "get_progress",
+        "get_mission",
+        "finish_mission",
+        "save_mission",
+        "save_dialogue",
     }
 
 

@@ -106,6 +106,42 @@ export type DrillTopicSummary = {
   unlocked: boolean;
 };
 export type DrillTopic = DrillTopicSummary & { blocks: Block[]; chapter: { slug: string; title: string } | null };
+export type MissionSummary = {
+  slug: string;
+  lesson: number;
+  title: string;
+  unlocked: boolean;
+  times_done: number;
+  goals_reached: number | null;
+  goals_total: number;
+};
+export type Mission = MissionSummary & {
+  situation: string;
+  partner: string;
+  opener: string;
+  goals: string[];
+  phrases: { de: string; en: string }[];
+  feedback: string | null;
+  prompt: string;
+};
+export type DialogueSummary = {
+  slug: string;
+  lesson: number;
+  title: string;
+  unlocked: boolean;
+  times_done: number;
+  last_correct: number | null;
+  questions_total: number;
+};
+export type Dialogue = DialogueSummary & {
+  setting: string;
+  speakers: { name: string; voice: "female" | "male" }[];
+  lines: { speaker: 0 | 1; de: string; en: string }[];
+  questions: { question: string; options: string[]; answer: string; explanation: string }[];
+};
+export type AloudItem = { kind: "word" | "drill"; id: number; prompt: string; answer: string; seconds: number };
+export type AloudRating = "said" | "almost" | "missed";
+export type AloudAnswer = { kind: AloudItem["kind"]; id: number; rating: AloudRating };
 export type UnitWord = { article: string | null; lemma: string; plural: string | null; translation: string; example: string | null; example_translation: string | null };
 export type Unit = UnitSummary & { topic: string; preview: UnitWord[] };
 export type Stats = { due_now: number; words: number; mistakes: number };
@@ -202,6 +238,15 @@ export const api = {
   chapter: (slug: string) => request<Chapter>(`/api/grammar/${encodeURIComponent(slug)}`),
   drillTopics: () => request<DrillTopicSummary[]>("/api/drills"),
   drillTopic: (slug: string) => request<DrillTopic>(`/api/drills/${encodeURIComponent(slug)}`),
+  missions: () => request<MissionSummary[]>("/api/missions"),
+  mission: (slug: string) => request<Mission>(`/api/missions/${encodeURIComponent(slug)}`),
+  missionDone: (slug: string) => request<{ times_done: number }>(`/api/missions/${encodeURIComponent(slug)}/done`, { method: "POST" }),
+  dialogues: () => request<DialogueSummary[]>("/api/dialogues"),
+  dialogue: (slug: string) => request<Dialogue>(`/api/dialogues/${encodeURIComponent(slug)}`),
+  dialogueResult: (slug: string, correct: number) =>
+    request<DialogueSummary>(`/api/dialogues/${encodeURIComponent(slug)}/result`, json({ correct })),
+  aloud: (limit = 10) => request<AloudItem[]>(`/api/aloud?limit=${limit}`),
+  aloudAnswers: (answers: AloudAnswer[]) => request<void>("/api/aloud/answers", json({ answers })),
   results: (results: ExerciseResult[]) =>
     request<{ graded: number; missing: number; progress: Progress }>("/api/session/results", json({ results })),
   progress: () => request<Progress>("/api/progress"),

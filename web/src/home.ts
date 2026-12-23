@@ -1,9 +1,10 @@
 // Home: streak, today's goal, the last seven days, and the way into practice.
 
-import { api, type Progress } from "./api";
+import { api, type MissionSummary, type Progress } from "./api";
 import { h, icon, render } from "./dom";
 import { learnView } from "./learn";
 import { ring, sessionView } from "./session";
+import { missionLink, suggestedMission } from "./talk";
 
 const DAY = ["S", "M", "T", "W", "T", "F", "S"];
 
@@ -32,8 +33,11 @@ export async function homeView(view: HTMLElement, onError: (e: unknown) => void)
     return onError(err);
   }
 
-  // A failed lookup must not block practice: units are optional.
-  const waiting = await api.units().then((us) => us.find((u) => u.status === "ready"), () => undefined);
+  // A failed lookup must not block practice: units and missions are optional.
+  const [waiting, mission] = await Promise.all([
+    api.units().then((us) => us.find((u) => u.status === "ready"), () => undefined),
+    api.missions().then(suggestedMission, (): MissionSummary | undefined => undefined),
+  ]);
 
   const change = async (delta: number) => {
     const next = Math.min(100, Math.max(5, p.today.goal + delta));
@@ -88,6 +92,14 @@ export async function homeView(view: HTMLElement, onError: (e: unknown) => void)
             { class: "group new-lesson" },
             h("div", {}, h("b", {}, `New: Lesson ${waiting.position}`), h("p", { class: "muted small" }, `${waiting.title} · ${waiting.words} new words`)),
             h("button", { class: "secondary", type: "button", onclick: () => void learnView(view, onError, waiting.id, () => void homeView(view, onError)) }, "Learn"),
+          )
+        : null,
+      mission
+        ? h(
+            "div",
+            { class: "group new-lesson" },
+            h("div", {}, h("b", {}, "Conversation mission"), h("p", { class: "muted small" }, `${mission.title} · Lesson ${mission.lesson}`)),
+            h("a", { class: "button secondary", href: missionLink(mission.slug) }, "Talk"),
           )
         : null,
       p.best_streak > p.streak ? h("p", { class: "muted small center" }, `Best streak: ${p.best_streak} days`) : null,
