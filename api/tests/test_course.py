@@ -14,9 +14,13 @@ def words(*items):
 
 def test_seeded_plan_is_valid_and_complete(course):
     nums = [row[0] for row in course.LESSONS]
-    assert nums == list(range(1, 36))
+    assert nums == list(range(1, 75))
     kinds = {row[0]: row[5] for row in course.LESSONS}
     assert kinds[9] == kinds[21] == "checkpoint" and kinds[35] == "assessment"
+    assert [n for n in nums if n > 35 and kinds[n] != "lesson"] == [41, 47, 53, 59, 65, 71, 74]
+    assert kinds[74] == "assessment"
+    for n, *_, kind, rf, rt in course.LESSONS:
+        assert (rf is None and rt is None) if kind == "lesson" else 1 <= rf < rt == n - 1
     assert all(len(row[2]) <= 200 for row in course.LESSONS)
 
 
@@ -27,6 +31,8 @@ def test_statuses_and_grouping(client, course):
     assert u[21]["status"] == "learned" and (u[21]["review_from"], u[21]["review_to"]) == (10, 20)
     assert u[24]["status"] == "planned" and u[24]["words"] == 0
     assert u[35]["status"] == "review"
+    assert u[36]["level"] == "A2.1" and u[36]["status"] == "planned"
+    assert u[74]["level"] == "A2.2" and u[74]["status"] == "review"
 
 
 def test_learned_lesson_counts_its_words_by_number_not_title(client, course):
@@ -84,4 +90,4 @@ def test_connector_names_next_lesson_and_lists_course(mcp_client, course):  # no
     assert nxt["position"] == 24 and "dative" in nxt["grammar"]
     lessons = call(mcp_client, "get_course")
     items = lessons["result"] if isinstance(lessons, dict) else lessons
-    assert len(items) == 35 and items[23]["status"] == "planned"
+    assert len(items) == 74 and items[23]["status"] == "planned"

@@ -1,6 +1,6 @@
 # Letting the Deutsch chat prepare lessons
 
-The app holds the course plan (Pre-A1 to A1.2, lessons 1-35) and shows it in the
+The app holds the course plan (Pre-A1 to A2.2, lessons 1-74) and shows it in the
 **Kurs** tab. New lessons are written by the Deutsch chat (the Claude project)
 through the connector, at no cost beyond the Claude subscription. Nothing is
 pasted by hand: the chat writes straight into the app.
@@ -13,7 +13,8 @@ A lesson moves through three states:
 | ready | the chat saved its words (and grammar chapter) | "New", Learn button, Home card |
 | learned | you learned it in the app (or in the chat, lessons 1-23) | Revise button |
 
-Checkpoints (9, 21) and the final assessment (35) have no new words: their
+Checkpoints (9, 21, then the last lesson of each A2 unit) and the final
+assessments (35, 74) have no new words: their
 Revise button practises their whole lesson range.
 
 ## One-time setup: add this to the Claude project's instructions
