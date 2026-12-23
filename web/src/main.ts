@@ -6,6 +6,7 @@ import { applyTheme, savedTheme, setTheme, watchSystemTheme, type Theme } from "
 import { courseView } from "./course";
 import { grammarView } from "./grammar";
 import { practiceView } from "./practice";
+import { talkView } from "./talk";
 import { vocabView } from "./vocab";
 
 const view = document.getElementById("view")!;
@@ -252,6 +253,7 @@ const routes: Record<string, () => void> = {
   "#/import": importView,
   "#/words": wordsView,
   "#/grammar": () => practiceView(view, showError),
+  "#/talk": () => talkView(view, showError),
   "#/settings": settingsView,
 };
 
@@ -260,7 +262,8 @@ function route() {
   if (location.hash !== hash) history.replaceState(null, "", hash);
   // The Grammatik tab opens on practice (#/grammar, #/grammar-practice/<slug>); the
   // book is #/grammar-book, and #/grammar/<slug> is one of its chapters.
-  const tabHash = hash.startsWith("#/grammar") ? "#/grammar" : hash;
+  // Likewise the Sprechen tab: #/talk (missions), #/talk/aloud, #/talk/listen/<slug>, …
+  const tabHash = ["#/grammar", "#/talk"].find((t) => hash.startsWith(t)) ?? hash;
   const tabs = [...document.querySelectorAll<HTMLAnchorElement>(".tabs a")];
   tabs.forEach((a) => a.classList.toggle("active", a.getAttribute("href") === tabHash));
   document.querySelector<HTMLElement>(".tabs")!.style.setProperty("--tab", String(Math.max(0, tabs.findIndex((a) => a.getAttribute("href") === tabHash))));

@@ -37,11 +37,17 @@ When I say "prepare my next lesson" (or at the end of any study session):
    words. Give each an article and plural for nouns, a translation, an example
    sentence using only grammar I know, its English translation, and `cloze` =
    the exact form of the word in the example.
-4. Tell me in one line that the lesson is ready in the app.
+4. Call save_mission and save_dialogue for the same lesson number: a role-play in an
+   everyday situation that needs the new grammar, and an 8-14 line dialogue with
+   3-4 questions. Use only grammar the course has taught up to that lesson.
+5. Tell me in one line that the lesson is ready in the app.
 
 When I say "fill the grammar book": call get_course, and for each learned lesson
 whose `chapter` is null and whose grammar is not "none", write its chapter as in
 step 2, three lessons per reply, oldest first.
+
+When I ask for a conversation mission, call get_mission and follow its prompt. When
+the role-play ends, call finish_mission once with my mistakes.
 
 When you log my mistakes with save_session, set each mistake's `chapter` to the
 slug of the chapter that explains it.

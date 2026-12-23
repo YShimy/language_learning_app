@@ -550,3 +550,137 @@ class UnitLearned(BaseModel):
     topic: str
     words_added: int
     words_already_known: int
+
+
+# --- Conversation practice ---------------------------------------------------------
+
+Slug = Annotated[str, Field(pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$", min_length=3, max_length=80)]
+ShortText = Annotated[str, Field(min_length=1, max_length=300)]
+
+
+class Phrase(BaseModel):
+    de: ShortText
+    en: ShortText
+
+
+class MissionIn(BaseModel):
+    """A role-play for one lesson. English, except `opener` and the phrases."""
+
+    slug: Slug
+    lesson: int = Field(ge=1, le=200)
+    title: str = Field(min_length=1, max_length=200)
+    situation: str = Field(min_length=1, max_length=600)  # told to the learner as "you"
+    partner: ShortText  # who Claude plays
+    opener: ShortText  # the partner's first line, in German
+    goals: list[ShortText] = Field(min_length=2, max_length=6)  # what the learner has to get done
+    phrases: list[Phrase] = Field(min_length=3, max_length=10)  # only grammar taught by `lesson`
+
+
+class MissionSummary(BaseModel):
+    slug: str
+    lesson: int
+    title: str
+    unlocked: bool  # its lesson (or a checkpoint's whole range) is learned
+    times_done: int
+    goals_reached: int | None  # last time; null if never judged by Claude
+    goals_total: int
+
+
+class MissionOut(MissionSummary):
+    situation: str
+    partner: str
+    opener: str
+    goals: list[str]
+    phrases: list[Phrase]
+    feedback: str | None
+    prompt: str  # what to paste into Claude to start the role-play
+
+
+class MissionFinished(BaseModel):
+    slug: str
+    times_done: int
+    saved: ImportResult
+
+
+class Speaker(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+    voice: Literal["female", "male"]
+
+
+class DialogueLine(BaseModel):
+    speaker: Literal[0, 1]  # index into `speakers`
+    de: ShortText
+    en: ShortText
+
+
+class DialogueQuestion(BaseModel):
+    question: ShortText
+    options: list[ShortText] = Field(min_length=2, max_length=4)
+    answer: ShortText  # one of the options
+    explanation: ShortText  # the line that gives it away
+
+    @model_validator(mode="after")
+    def answer_is_an_option(self):
+        if len(set(self.options)) != len(self.options):
+            raise ValueError("the options must differ")
+        if self.answer not in self.options:
+            raise ValueError(f"the answer {self.answer!r} must be one of the options")
+        return self
+
+
+class DialogueIn(BaseModel):
+    slug: Slug
+    lesson: int = Field(ge=1, le=200)
+    title: str = Field(min_length=1, max_length=200)
+    setting: ShortText  # one English sentence that gives nothing away
+    speakers: list[Speaker] = Field(min_length=2, max_length=2)
+    lines: list[DialogueLine] = Field(min_length=4, max_length=30)
+    questions: list[DialogueQuestion] = Field(min_length=2, max_length=8)
+
+
+class DialogueSummary(BaseModel):
+    slug: str
+    lesson: int
+    title: str
+    unlocked: bool
+    times_done: int
+    last_correct: int | None
+    questions_total: int
+
+
+class DialogueOut(DialogueSummary):
+    setting: str
+    speakers: list[Speaker]
+    lines: list[DialogueLine]
+    questions: list[DialogueQuestion]
+
+
+class TalkSaved(BaseModel):
+    slug: str
+    created: bool
+
+
+class DialogueResultIn(BaseModel):
+    correct: int = Field(ge=0, le=8)
+
+
+AloudKind = Literal["word", "drill"]
+AloudRating = Literal["said", "almost", "missed"]
+
+
+class AloudItem(BaseModel):
+    kind: AloudKind
+    id: int
+    prompt: str  # English
+    answer: str  # German
+    seconds: int  # time to start and finish saying it
+
+
+class AloudAnswerIn(BaseModel):
+    kind: AloudKind
+    id: int
+    rating: AloudRating
+
+
+class AloudAnswersIn(BaseModel):
+    answers: list[AloudAnswerIn] = Field(min_length=1, max_length=50)

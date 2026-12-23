@@ -5,17 +5,23 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app import drills, exercises, grammar, push, service, units
+from app import drills, exercises, grammar, push, service, talk, units
 from app import progress as goal
 from app.config import Settings, get_settings, vapid_subject_ok
 from app.db import get_session
 from app.importer import apply_import, parse_text
 from app.models import Mistake, PushSubscription, Word
 from app.schemas import (
+    AloudAnswersIn,
+    AloudItem,
     ChapterIn,
     ChapterOut,
     ChapterSaved,
     ChapterSummary,
+    DialogueIn,
+    DialogueOut,
+    DialogueResultIn,
+    DialogueSummary,
     DrillTopicIn,
     DrillTopicOut,
     DrillTopicSaved,
@@ -26,6 +32,10 @@ from app.schemas import (
     ImportIn,
     ImportResult,
     ItemKind,
+    MissionFinished,
+    MissionIn,
+    MissionOut,
+    MissionSummary,
     MistakeOut,
     ProgressOut,
     PushSubscriptionIn,
@@ -37,6 +47,7 @@ from app.schemas import (
     SettingsIn,
     StarIn,
     Stats,
+    TalkSaved,
     UnitIn,
     UnitLearned,
     UnitOut,
@@ -318,3 +329,73 @@ def learn_unit(unit_id: int, db: DbSession):
     if done is None:
         raise HTTPException(404, "No such unit")
     return done
+
+
+# --- Conversation practice (opened by choice, never part of the daily session) ----
+
+
+@router.get("/missions", response_model=list[MissionSummary])
+def list_missions(db: DbSession):
+    return talk.list_missions(db)
+
+
+@router.get("/missions/{slug}", response_model=MissionOut)
+def get_mission(slug: str, db: DbSession):
+    mission = talk.get_mission(db, slug)
+    if mission is None:
+        raise HTTPException(404, "No such mission")
+    return mission
+
+
+@router.put("/missions/{slug}", response_model=TalkSaved)
+def put_mission(slug: str, body: MissionIn, db: DbSession):
+    if body.slug != slug:
+        raise HTTPException(422, "Slug in the URL and in the body must match")
+    return talk.save_mission(db, body)
+
+
+@router.post("/missions/{slug}/done", response_model=MissionFinished)
+def mission_done(slug: str, db: DbSession):
+    """Marked done by hand, for when Claude could not report it."""
+    done = talk.finish_mission(db, slug, service.now())
+    if done is None:
+        raise HTTPException(404, "No such mission")
+    return done
+
+
+@router.get("/dialogues", response_model=list[DialogueSummary])
+def list_dialogues(db: DbSession):
+    return talk.list_dialogues(db)
+
+
+@router.get("/dialogues/{slug}", response_model=DialogueOut)
+def get_dialogue(slug: str, db: DbSession):
+    dialogue = talk.get_dialogue(db, slug)
+    if dialogue is None:
+        raise HTTPException(404, "No such dialogue")
+    return dialogue
+
+
+@router.put("/dialogues/{slug}", response_model=TalkSaved)
+def put_dialogue(slug: str, body: DialogueIn, db: DbSession):
+    if body.slug != slug:
+        raise HTTPException(422, "Slug in the URL and in the body must match")
+    return talk.save_dialogue(db, body)
+
+
+@router.post("/dialogues/{slug}/result", response_model=DialogueSummary)
+def dialogue_result(slug: str, body: DialogueResultIn, db: DbSession):
+    done = talk.record_dialogue(db, slug, body.correct, service.now())
+    if done is None:
+        raise HTTPException(404, "No such dialogue")
+    return done
+
+
+@router.get("/aloud", response_model=list[AloudItem])
+def aloud_round(db: DbSession, limit: int = Query(10, ge=1, le=50)):
+    return talk.aloud_round(db, limit, random.Random())
+
+
+@router.post("/aloud/answers", status_code=204)
+def aloud_answers(body: AloudAnswersIn, db: DbSession):
+    talk.record_aloud(db, body.answers, service.now())

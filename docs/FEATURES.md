@@ -10,12 +10,15 @@ Deutsch is a personal, single-user app that keeps the words and mistakes from Ge
 
 ## Features
 
-Seven features are live. Each is covered by automated tests; all but grammar practice were checked on the live app on 2026-12-14, except push delivery to a real phone.
+Each feature is covered by automated tests; all but grammar and conversation practice were checked on the live app on 2026-12-14, except push delivery to a real phone.
 
 | Feature | What it does | Where |
 |---|---|---|
 | Practice | A mixed session of exercises for what is due: multiple choice, listening, der/die/das, fill the gap, typing, sentence building, matching, and fixing your own mistakes. The app checks answers (typos and missing umlauts pass but are shown; wrong articles fail) and turns the first attempt into the SM-2 grade. Wrong answers repeat once at the end. "Keep going" practises your shakiest items. | App, Üben tab |
 | Grammar practice | 22 A1 grammar topics with 12 exercises each: gaps, sentence order, fixing mistakes, translation. Practise one topic or a mixed round across all of them; the app shows which topics are solid. Endings are judged strictly. | App, Grammatik tab |
+| Conversation missions | A spoken role-play per lesson, done with Claude in voice mode; the mistakes come back into your reviews. | App, Sprechen tab |
+| Say it aloud | An English prompt and a countdown: say the German, hear it, grade yourself. Optional; never in the daily session. | App, Sprechen tab |
+| Listening | 12 two-person dialogues with questions first and the transcript after. Optional; never in the daily session. | App, Sprechen tab |
 | Import | Paste a lesson report. Lines under `WORTSCHATZ` (`der Vater, die Väter = father \| example`) become words; lines under `FEHLER` (`wrong -> correct -> rule`) become mistakes. Re-importing never duplicates a word; a repeated mistake counts as made again and comes back right away. Unreadable lines are listed with the reason. | App, Import tab |
 | Vocab book | Every word grouped by lesson, type, article or strength; search; Starred and Difficult filters; 🔊, plural, example with translation, how well you know each word; practise one lesson. | App, Wörter tab |
 | Listen | 🔊 reads the German aloud with the device's built-in speech. (Speaking practice was removed: it didn't work on iPhone.) | Practice exercises |
