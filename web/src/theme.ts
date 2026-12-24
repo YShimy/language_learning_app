@@ -5,8 +5,8 @@
 export type Theme = "system" | "light" | "dark";
 
 const KEY = "deutsch.theme";
-// Must match --bg in style.css for each palette (the iOS status bar area).
-const BAR = { light: "#eef2f7", dark: "#0c0f14" };
+// Must match --background in style.css for each palette (the iOS status bar area).
+const BAR = { light: "#f6f7f9", dark: "#0a0d12" };
 
 export function savedTheme(): Theme {
   const t = localStorage.getItem(KEY);

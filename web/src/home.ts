@@ -2,6 +2,7 @@
 
 import { api, type MissionSummary, type Progress } from "./api";
 import { h, icon, render } from "./dom";
+import { ticker } from "./fx";
 import { learnView } from "./learn";
 import { ring, sessionView } from "./session";
 import { missionLink, suggestedMission } from "./talk";
@@ -50,8 +51,11 @@ export async function homeView(view: HTMLElement, onError: (e: unknown) => void)
     show();
   };
 
+  let shown = { streak: 0, done: 0 }; // numbers count up from what was last on screen
   const show = () => {
     const done = p.today.done;
+    const streakNum = h("b", { class: "streak-num" }, String(p.streak));
+    const doneNum = h("b", {}, String(done));
     render(
       view,
       h("h1", {}, "Üben"),
@@ -59,37 +63,38 @@ export async function homeView(view: HTMLElement, onError: (e: unknown) => void)
         "div",
         { class: "streak-card" },
         h("div", { class: `flame ${p.streak ? "lit" : ""}` }, icon("flame")),
-        h("div", {}, h("b", { class: "streak-num" }, String(p.streak)), h("p", { class: "muted" }, "day streak")),
+        h("div", {}, streakNum, h("p", { class: "muted" }, "day streak")),
         p.freezes ? h("span", { class: "freeze", title: "Freezes protect your streak when you miss a day" }, `❄ ${p.freezes}`) : null,
       ),
       weekStrip(p),
       h(
         "div",
         { class: "group goal-card" },
-        h("div", { class: "ring-wrap" }, ring(Math.min(1, done / p.today.goal)), h("b", {}, String(done))),
+        h("div", { class: "ring-wrap" }, ring(Math.min(1, done / p.today.goal)), doneNum),
         h(
           "div",
           { class: "goal-text" },
           h("b", {}, p.today.met ? "Goal reached!" : "Daily goal"),
           h("p", { class: "muted small" }, p.today.met ? "Everything now is a bonus." : `${p.today.goal - done} more answers today`),
-        ),
-        h(
-          "div",
-          { class: "stepper" },
-          h("button", { type: "button", "aria-label": "Lower the goal", onclick: () => change(-5) }, "−"),
-          h("b", { class: "goal-num", "aria-live": "polite" }, String(p.today.goal)),
-          h("button", { type: "button", "aria-label": "Raise the goal", onclick: () => change(5) }, "+"),
+          h(
+            "div",
+            { class: "stepper" },
+            h("button", { type: "button", "aria-label": "Lower the goal", onclick: () => change(-5) }, "−"),
+            h("b", { class: "goal-num", "aria-live": "polite" }, String(p.today.goal)),
+            h("button", { type: "button", "aria-label": "Raise the goal", onclick: () => change(5) }, "+"),
+            h("span", { class: "muted small" }, "a day"),
+          ),
         ),
       ),
       h(
         "button",
-        { class: "primary", onclick: () => sessionView(view, onError, false, () => void homeView(view, onError)) },
+        { class: `primary${p.due_now ? " shimmer" : ""}`, onclick: () => sessionView(view, onError, false, () => void homeView(view, onError)) },
         p.due_now ? `Start (${p.due_now} due)` : "Practise",
       ),
       waiting
         ? h(
             "div",
-            { class: "group new-lesson" },
+            { class: "group new-lesson beam" },
             h("div", {}, h("b", {}, `New: Lesson ${waiting.position}`), h("p", { class: "muted small" }, `${waiting.title} · ${waiting.words} new words`)),
             h("button", { class: "secondary", type: "button", onclick: () => void learnView(view, onError, waiting.id, () => void homeView(view, onError)) }, "Learn"),
           )
@@ -104,6 +109,9 @@ export async function homeView(view: HTMLElement, onError: (e: unknown) => void)
         : null,
       p.best_streak > p.streak ? h("p", { class: "muted small center" }, `Best streak: ${p.best_streak} days`) : null,
     );
+    ticker(streakNum, p.streak, shown.streak);
+    ticker(doneNum, done, shown.done);
+    shown = { streak: p.streak, done };
   };
   show();
 }

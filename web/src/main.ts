@@ -1,3 +1,4 @@
+import "@fontsource-variable/inter";
 import "./style.css";
 import { ApiError, api, config, setSlowHandler } from "./api";
 import { h, icon, render } from "./dom";
@@ -8,6 +9,7 @@ import { grammarView } from "./grammar";
 import { practiceView } from "./practice";
 import { talkView } from "./talk";
 import { vocabView } from "./vocab";
+import { animateScreens, moveTabPill } from "./fx";
 
 const view = document.getElementById("view")!;
 
@@ -257,6 +259,8 @@ const routes: Record<string, () => void> = {
   "#/settings": settingsView,
 };
 
+let firstRoute = true;
+
 function route() {
   const hash = config.apiKey ? location.hash || "#/review" : "#/settings";
   if (location.hash !== hash) history.replaceState(null, "", hash);
@@ -266,12 +270,14 @@ function route() {
   const tabHash = ["#/grammar", "#/talk"].find((t) => hash.startsWith(t)) ?? hash;
   const tabs = [...document.querySelectorAll<HTMLAnchorElement>(".tabs a")];
   tabs.forEach((a) => a.classList.toggle("active", a.getAttribute("href") === tabHash));
-  document.querySelector<HTMLElement>(".tabs")!.style.setProperty("--tab", String(Math.max(0, tabs.findIndex((a) => a.getAttribute("href") === tabHash))));
+  moveTabPill(document.querySelector<HTMLElement>(".tabs .pill")!, Math.max(0, tabs.findIndex((a) => a.getAttribute("href") === tabHash)), firstRoute);
+  firstRoute = false;
   if (hash === "#/grammar-book" || hash.startsWith("#/grammar/")) return void grammarView(view, showError);
   (routes[tabHash] ?? reviewView)();
 }
 
 applyTheme();
 watchSystemTheme();
+animateScreens(view);
 window.addEventListener("hashchange", route);
 route();
