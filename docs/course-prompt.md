@@ -17,6 +17,11 @@ Checkpoints (9, 21, then the last lesson of each A2 unit) and the final
 assessments (35, 74) have no new words: their
 Revise button practises their whole lesson range.
 
+The A2 lessons (36-74) were written in one go and loaded by migration `0013`, so
+they start as "ready" and `next_to_prepare` is empty. To change one before you
+learn it, ask the chat to re-save it: same position for the words, same slug for
+the chapter, practice topic, mission or dialogue.
+
 ## One-time setup: add this to the Claude project's instructions
 
 ```text

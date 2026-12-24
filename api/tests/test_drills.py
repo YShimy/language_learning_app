@@ -240,9 +240,10 @@ def test_migration_seeds_all_topics():
 
     cfg = Config(f"{HERE}/../alembic.ini")
     command.downgrade(cfg, "0009")
-    command.upgrade(cfg, "head")
+    command.upgrade(cfg, "0010")
     with get_engine().begin() as conn:
         counts = conn.execute(
             text("SELECT (SELECT count(*) FROM drill_topics), (SELECT count(*) FROM drills)")
         ).one()
+    command.upgrade(cfg, "head")  # later migrations add the A2 topics
     assert tuple(counts) == (22, 264)
