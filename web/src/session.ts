@@ -4,6 +4,7 @@
 import { api, type SessionScope, type Exercise, type ExerciseResult, type ExerciseType, type ItemRef, type Progress } from "./api";
 import { checkGrammar, checkSentence, checkTyped, type Outcome } from "./check";
 import { h, icon, render, svg } from "./dom";
+import { celebrateOnce, pop, shake } from "./fx";
 import { canSpeak, speak } from "./speech";
 
 type ItemOutcome = { item: ItemRef; outcome: Outcome };
@@ -100,6 +101,7 @@ function feedback(a: FeedbackArgs) {
     cont,
   );
   requestAnimationFrame(() => {
+    pop(panel);
     cont.focus({ preventScroll: true });
     panel.scrollIntoView({ block: "nearest", behavior: "smooth" });
   });
@@ -129,7 +131,10 @@ function choiceBody(ex: Exercise, finish: Finish) {
     buttons.forEach((b) => {
       b.setAttribute("disabled", "");
       if (b.textContent === ex.answer) b.classList.add("right");
-      else if (b.textContent === opt) b.classList.add("bad");
+      else if (b.textContent === opt) {
+        b.classList.add("bad");
+        shake(b);
+      }
     });
     render(fb, feedback({ outcome, correct: ex.answer, explanation: ex.explanation, chapter: ex.chapter, audio: audioAfter(ex), onContinue: () => finish([{ item, outcome }]) }));
   };
@@ -276,6 +281,7 @@ function matchBody(ex: Exercise, finish: Finish) {
         missed.add(selected);
         missed.add(i);
         el.classList.add("bad");
+        shake(el);
         setTimeout(() => el.classList.remove("bad"), 450);
       }
     }),
@@ -371,6 +377,7 @@ export async function sessionView(
     } catch (err) {
       return onError(err);
     }
+    if (latest?.today.met) celebrateOnce(new Date().toDateString());
     const none = total === 0;
     const goalLine = latest
       ? latest.today.met
