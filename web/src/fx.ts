@@ -7,6 +7,7 @@
 
 import { animate, stagger } from "motion";
 import confetti from "canvas-confetti";
+import { accentHex } from "./theme";
 
 export const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -15,13 +16,23 @@ export const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: r
 const SPRING = { type: "spring", stiffness: 380, damping: 32 } as const;
 const OUT = [0.2, 0, 0, 1] as const;
 
-/** BlurFade: each top-level block of a new screen rises out of a light blur, one after another. */
+// Which side the next screen comes from: set by a tab change (fx.slideFrom),
+// used once by the next enter(), then back to a plain rise.
+let fromX = 0;
+export function slideFrom(direction: -1 | 0 | 1) {
+  fromX = direction * 28;
+}
+
+/** BlurFade: each top-level block of a new screen rises out of a light blur, one
+ *  after another. After a tab change it glides in from the side of that tab. */
 export function enter(blocks: Element[]) {
+  const x = fromX;
+  fromX = 0;
   if (reducedMotion() || !blocks.length) return;
   animate(
     blocks,
-    { opacity: [0, 1], y: [10, 0], filter: ["blur(6px)", "blur(0px)"] },
-    { duration: 0.4, ease: OUT, delay: stagger(0.05) },
+    x ? { opacity: [0, 1], x: [x, 0], filter: ["blur(6px)", "blur(0px)"] } : { opacity: [0, 1], y: [10, 0], filter: ["blur(6px)", "blur(0px)"] },
+    { duration: 0.42, ease: OUT, delay: stagger(0.04) },
   );
 }
 
@@ -64,20 +75,29 @@ export function shake(el: Element) {
   animate(el, { x: [0, -7, 7, -4, 4, 0] }, { duration: 0.4, ease: "easeInOut" });
 }
 
-/** Slide the tab bar's highlight under the active tab. */
-export function moveTabPill(pill: HTMLElement, index: number, first: boolean) {
+/** Slide the tab bar's glass highlight under the active tab. On the way it
+ *  stretches along the bar and flattens a little, more for a longer jump, then
+ *  springs back into shape: the "liquid glass" feel. The tapped icon hops. */
+let pillAt = 0;
+export function moveTabPill(pill: HTMLElement, index: number, first: boolean, icon?: Element | null) {
   const x = `${index * 100}%`;
+  const jump = Math.abs(index - pillAt);
+  pillAt = index;
   if (first || reducedMotion()) {
     pill.style.transform = `translateX(${x})`;
     return;
   }
-  animate(pill, { x }, { type: "spring", stiffness: 420, damping: 34 });
+  if (!jump) return;
+  const stretch = 1 + Math.min(jump, 3) * 0.16;
+  animate(pill, { x }, { type: "spring", stiffness: 380, damping: 30 });
+  animate(pill, { scaleX: [1, stretch, 0.96, 1], scaleY: [1, 0.86, 1.04, 1] }, { duration: 0.5, ease: "easeOut", times: [0, 0.35, 0.75, 1] });
+  if (icon) animate(icon, { y: [0, -5, 0], scale: [1, 1.18, 1] }, { duration: 0.42, ease: OUT });
 }
 
 /** Confetti: a short burst in the brand colours, for a goal reached. */
 export function celebrate() {
   if (reducedMotion()) return;
-  const colors = ["#34d399", "#10b981", "#f59e0b", "#60a5fa", "#f472b6"];
+  const colors = [accentHex(), "#f59e0b", "#60a5fa", "#f472b6", "#34d399"];
   const burst = (x: number, angle: number) =>
     confetti({ particleCount: 70, spread: 70, startVelocity: 45, angle, origin: { x, y: 0.7 }, colors, disableForReducedMotion: true, zIndex: 50 });
   burst(0.1, 60);

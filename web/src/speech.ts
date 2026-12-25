@@ -3,6 +3,28 @@
 
 const LANG = "de-DE";
 
+// Speeds are relative: callers say NORMAL or SLOW, and the speed chosen in
+// Settings scales both. The device voice at rate 1 is a fast, clipped pace for a
+// learner, so the default sits a little below it.
+export const NORMAL = 1;
+export const SLOW = 0.72;
+const SPEED_KEY = "deutsch.speechSpeed";
+export const SPEED_DEFAULT = 0.85;
+export const SPEED_MIN = 0.6;
+export const SPEED_MAX = 1.1;
+
+export function savedSpeed(): number {
+  const v = Number(localStorage.getItem(SPEED_KEY));
+  return v >= SPEED_MIN && v <= SPEED_MAX ? v : SPEED_DEFAULT;
+}
+
+export function setSpeed(v: number) {
+  localStorage.setItem(SPEED_KEY, String(Math.min(SPEED_MAX, Math.max(SPEED_MIN, v))));
+}
+
+/** The rate the device voice gets for a relative speed. */
+export const deviceRate = (speed: number) => +(speed * savedSpeed()).toFixed(2);
+
 type Gender = "female" | "male";
 type VoiceLike = { name: string; lang: string };
 
@@ -13,6 +35,23 @@ const KNOWN: Record<Gender, string[]> = {
   female: ["Anna", "Petra", "Helena", "Katja", "Amala", "Hedda", "Google Deutsch", "Sandy", "Shelley", "Flo"],
   male: ["Markus", "Martin", "Viktor", "Yannick", "Conrad", "Killian", "Stefan", "Reed", "Eddy", "Rocko"],
 };
+
+// Apple marks its better voices in the voice URI: "enhanced", "premium".
+const quality = (v: { voiceURI?: string; name: string }) => {
+  const id = `${v.voiceURI ?? ""} ${v.name}`.toLowerCase();
+  return id.includes("premium") ? 2 : id.includes("enhanced") ? 1 : 0;
+};
+
+/** The most natural German voice the device offers. */
+export function bestVoice<V extends VoiceLike & { voiceURI?: string }>(voices: readonly V[]): V | undefined {
+  const german = voices.filter((v) => v.lang.toLowerCase().startsWith("de"));
+  const order = [...KNOWN.female, ...KNOWN.male];
+  const rank = (v: V) => {
+    const i = order.findIndex((n) => new RegExp(`\\b${n}\\b`).test(v.name));
+    return quality(v) * 100 - (i === -1 ? order.length : i);
+  };
+  return [...german].sort((a, b) => rank(b) - rank(a))[0];
+}
 
 /** A German voice for each speaker. They are different voices if the device has two. */
 export function pickVoices<V extends VoiceLike>(voices: readonly V[], genders: readonly Gender[]): (V | undefined)[] {
@@ -39,10 +78,10 @@ function utterance(text: string, rate: number, voice?: SpeechSynthesisVoice) {
   return u;
 }
 
-export function speak(text: string, rate = 0.9) {
+export function speak(text: string, speed = NORMAL) {
   if (!canSpeak) return;
   speechSynthesis.cancel();
-  speechSynthesis.speak(utterance(text, rate, speechSynthesis.getVoices().find((v) => v.lang.startsWith("de"))));
+  speechSynthesis.speak(utterance(text, deviceRate(speed), bestVoice(speechSynthesis.getVoices())));
 }
 
 export function stopSpeaking() {
@@ -52,7 +91,8 @@ export function stopSpeaking() {
 export type Line = { speaker: number; de: string };
 
 /** Play a conversation line by line. Returns a function that stops it (onDone is then not called). */
-export function speakLines(lines: readonly Line[], genders: readonly Gender[], rate: number, onLine: (i: number) => void, onDone: () => void): () => void {
+export function speakLines(lines: readonly Line[], genders: readonly Gender[], speed: number, onLine: (i: number) => void, onDone: () => void): () => void {
+  const rate = deviceRate(speed);
   const voices = pickVoices(speechSynthesis.getVoices(), genders);
   const shared = voices.length > 1 && voices[0] === voices[1];
   let stopped = false;

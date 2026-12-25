@@ -5,7 +5,7 @@ import { api, type SessionScope, type Exercise, type ExerciseResult, type Exerci
 import { checkGrammar, checkSentence, checkTyped, type Outcome } from "./check";
 import { h, icon, render, svg } from "./dom";
 import { celebrateOnce, pop, shake } from "./fx";
-import { canSpeak, speak } from "./speech";
+import { canSpeak, SLOW, speak } from "./speech";
 
 type ItemOutcome = { item: ItemRef; outcome: Outcome };
 type Finish = (outcomes: ItemOutcome[]) => void;
@@ -40,7 +40,7 @@ function audioButtons(text: string) {
     "div",
     { class: "audio" },
     h("button", { class: "chip", type: "button", onclick: () => speak(text) }, icon("speaker"), "Listen"),
-    h("button", { class: "chip", type: "button", onclick: () => speak(text, 0.55) }, "Slow"),
+    h("button", { class: "chip", type: "button", onclick: () => speak(text, SLOW) }, "Slow"),
   );
 }
 
