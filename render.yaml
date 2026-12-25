@@ -32,6 +32,8 @@ services:
         sync: false
       - key: VAPID_SUBJECT
         sync: false
+      - key: GOOGLE_TTS_API_KEY # optional: natural voice (docs/deploy.md §5); unset = phone's voice
+        sync: false
 
   - type: web
     name: deutsch-web

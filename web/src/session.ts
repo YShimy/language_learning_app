@@ -5,7 +5,7 @@ import { api, type SessionScope, type Exercise, type ExerciseResult, type Exerci
 import { checkGrammar, checkSentence, checkTyped, type Outcome } from "./check";
 import { h, icon, render, svg } from "./dom";
 import { celebrateOnce, pop, shake } from "./fx";
-import { canSpeak, SLOW, speak } from "./speech";
+import { canSpeak, prefetch, SLOW, speak } from "./speech";
 
 type ItemOutcome = { item: ItemRef; outcome: Outcome };
 type Finish = (outcomes: ItemOutcome[]) => void;
@@ -345,6 +345,8 @@ export async function sessionView(
     return onError(err);
   }
   const queue: Entry[] = data.exercises.map((ex) => ({ ex, retry: false }));
+  // Listening clips are fetched ahead, so they play the moment their card shows.
+  prefetch(data.exercises.filter((ex) => ex.audio && ex.type.startsWith("listen")).map((ex) => ex.audio!));
   let total = queue.length;
   let done = 0;
   const tally = { correct: 0, near: 0, wrong: 0 };

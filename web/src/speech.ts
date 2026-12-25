@@ -1,5 +1,9 @@
-// Read German aloud with the browser's built-in speech synthesis. Free and
-// on-device. (Speech recognition was removed: it is unreliable on iPhone.)
+// Read German aloud. With the natural voice set up on the server (Google's
+// neural voices, cached there: see api/app/tts.py) every Listen button plays
+// that; otherwise, or if it fails, the phone's built-in voice reads instead.
+// (Speech recognition was removed: it is unreliable on iPhone.)
+
+import { config } from "./api";
 
 const LANG = "de-DE";
 
@@ -78,20 +82,179 @@ function utterance(text: string, rate: number, voice?: SpeechSynthesisVoice) {
   return u;
 }
 
-export function speak(text: string, speed = NORMAL) {
+// ---- Natural voice ------------------------------------------------------
+
+let natural: boolean | null = null; // null: not asked yet
+let naturalCheck: Promise<boolean> | null = null;
+
+/** Ask the API once whether the natural voice is set up. */
+export function naturalVoice(): Promise<boolean> {
+  if (natural !== null) return Promise.resolve(natural);
+  if (!config.apiKey || typeof fetch === "undefined") return Promise.resolve(false);
+  naturalCheck ??= fetch(`${config.apiUrl}/api/tts/status`, { headers: { authorization: `Bearer ${config.apiKey}` } })
+    .then((r) => (r.ok ? r.json() : { enabled: false }))
+    .then((b: { enabled: boolean }) => (natural = !!b.enabled))
+    .catch(() => {
+      naturalCheck = null; // offline: ask again next time
+      return false;
+    });
+  return naturalCheck;
+}
+
+/** The speaking rate both voices get for a relative speed. */
+const rateFor = (speed: number) => Math.min(1.5, Math.max(0.5, +(speed * savedSpeed()).toFixed(2)));
+
+type Clip = { url: string; rateApplied: boolean };
+const clips = new Map<string, Promise<Clip>>();
+
+/** Fetch (once per app run) the natural-voice clip of a text. */
+function clip(text: string, gender: Gender, rate: number): Promise<Clip> {
+  const key = `${gender}|${rate}|${text}`;
+  let p = clips.get(key);
+  if (!p) {
+    p = fetch(`${config.apiUrl}/api/tts`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${config.apiKey}`, "content-type": "application/json" },
+      body: JSON.stringify({ text, gender, rate }),
+      signal: AbortSignal.timeout(20000),
+    }).then(async (r) => {
+      if (!r.ok) throw new Error(`tts ${r.status}`);
+      return { url: URL.createObjectURL(await r.blob()), rateApplied: r.headers.get("X-Tts-Rate-Applied") !== "0" };
+    });
+    p.catch(() => clips.delete(key)); // a failure is not remembered
+    clips.set(key, p);
+  }
+  return p;
+}
+
+/** Start fetching clips that will be needed soon (the next listening exercise). */
+export function prefetch(texts: readonly string[], speed = NORMAL) {
+  void naturalVoice().then((on) => {
+    if (on) texts.forEach((t) => clip(t, "female", rateFor(speed)).catch(() => undefined));
+  });
+}
+
+// iPhone plays sound only from a tap. A clip arrives after a network wait, when
+// the tap is over, so the app keeps ONE audio element and "unlocks" it with a
+// moment of silence on the first tap; after that it may play at any time.
+const player = typeof Audio !== "undefined" ? new Audio() : null;
+function silentWav(): string {
+  const samples = 800; // 0.1 s at 8 kHz, 8-bit mono
+  const b = new DataView(new ArrayBuffer(44 + samples));
+  const str = (o: number, t: string) => [...t].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
+  str(0, "RIFF"); b.setUint32(4, 36 + samples, true); str(8, "WAVE"); str(12, "fmt ");
+  b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
+  b.setUint32(24, 8000, true); b.setUint32(28, 8000, true); b.setUint16(32, 1, true); b.setUint16(34, 8, true);
+  str(36, "data"); b.setUint32(40, samples, true);
+  for (let i = 0; i < samples; i++) b.setUint8(44 + i, 128);
+  return URL.createObjectURL(new Blob([b], { type: "audio/wav" }));
+}
+if (player && typeof window !== "undefined") {
+  const unlock = () => {
+    player.src = silentWav();
+    player.play().catch(() => undefined);
+  };
+  window.addEventListener("pointerdown", unlock, { once: true, capture: true });
+  // Let clips play with the ring/silent switch on, like other media.
+  const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+  if (session) session.type = "playback";
+}
+
+let playing = 0; // bumps on every new speak/stop, so a late clip never plays over a newer one
+
+function playClip(c: Clip, rate: number): Promise<void> {
+  if (!player) return Promise.reject(new Error("no audio"));
+  player.src = c.url;
+  // Voices that ignored the speaking rate are slowed here, keeping their pitch.
+  player.playbackRate = c.rateApplied ? 1 : rate;
+  (player as HTMLAudioElement & { webkitPreservesPitch?: boolean }).webkitPreservesPitch = true;
+  player.preservesPitch = true;
+  return new Promise((resolve, reject) => {
+    player.onended = () => resolve();
+    player.onerror = () => reject(new Error("audio error"));
+    player.play().catch(reject);
+  });
+}
+
+function stopAll() {
+  playing++;
+  if (player) {
+    player.onended = player.onerror = null;
+    player.pause();
+  }
+  if (canSpeak) speechSynthesis.cancel();
+}
+
+function speakDevice(text: string, speed: number) {
   if (!canSpeak) return;
-  speechSynthesis.cancel();
   speechSynthesis.speak(utterance(text, deviceRate(speed), bestVoice(speechSynthesis.getVoices())));
 }
 
+/** Read one text aloud: the natural voice if it is set up, else the phone's. */
+export function speak(text: string, speed = NORMAL) {
+  stopAll();
+  const run = playing;
+  void (async () => {
+    if (await naturalVoice()) {
+      try {
+        const rate = rateFor(speed);
+        const c = await clip(text, "female", rate);
+        if (run === playing) await playClip(c, rate);
+        return;
+      } catch {
+        if (run !== playing) return;
+      }
+    }
+    if (run === playing) speakDevice(text, speed);
+  })();
+}
+
 export function stopSpeaking() {
-  if (canSpeak) speechSynthesis.cancel();
+  stopAll();
 }
 
 export type Line = { speaker: number; de: string };
 
-/** Play a conversation line by line. Returns a function that stops it (onDone is then not called). */
+/** Play a conversation line by line, each speaker in their own voice. Returns a
+ *  function that stops it (onDone is then not called). */
 export function speakLines(lines: readonly Line[], genders: readonly Gender[], speed: number, onLine: (i: number) => void, onDone: () => void): () => void {
+  stopAll();
+  const run = playing;
+  let device: (() => void) | null = null;
+  void (async () => {
+    if (await naturalVoice()) {
+      const rate = rateFor(speed);
+      // Ask for every line at once; each usually arrives while the one before plays.
+      const pending = lines.map((l) => clip(l.de, genders[l.speaker] ?? "female", rate));
+      pending.forEach((p) => p.catch(() => undefined));
+      try {
+        for (let i = 0; i < lines.length; i++) {
+          const c = await pending[i];
+          if (run !== playing) return;
+          onLine(i);
+          await playClip(c, rate);
+          if (run !== playing) return;
+          await new Promise((r) => setTimeout(r, 250));
+        }
+        if (run === playing) onDone();
+        return;
+      } catch {
+        if (run !== playing) return;
+      }
+    }
+    if (run === playing) device = speakLinesDevice(lines, genders, speed, onLine, onDone);
+  })();
+  return () => {
+    device?.();
+    stopAll();
+  };
+}
+
+function speakLinesDevice(lines: readonly Line[], genders: readonly Gender[], speed: number, onLine: (i: number) => void, onDone: () => void): () => void {
+  if (!canSpeak) {
+    onDone();
+    return () => undefined;
+  }
   const rate = deviceRate(speed);
   const voices = pickVoices(speechSynthesis.getVoices(), genders);
   const shared = voices.length > 1 && voices[0] === voices[1];

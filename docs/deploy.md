@@ -52,6 +52,20 @@ Then in Claude: "Call get_today_plan". In cron-job.org, open job 2's history: ex
 - Render free: 750 instance-hours/month across all free services on the account. The cron-job.org keep-alive (every 10 min, [manual fallback](../.github/workflows/keepalive.yml)) keeps the API awake 04:00 to 22:59 UTC (06:00 to 00:59 Cairo), about 19 h/day ≈ 590 h/month. Outside that window the 15-minute reminder job may wake it briefly (each wake costs ~15 min of instance time). Keep any other free web service suspended. See ADR 0001 for why.
 - Neon free: compute suspends after 5 idle minutes and wakes on the next query (first query slower).
 - Render static sites don't use instance hours.
+- Google Text-to-Speech (optional, §5): the free tier covers 1 million characters a month of Chirp 3 HD or Neural2 voices. Each clip is stored in `tts_clips` and synthesised once, so after the first listen of a word or sentence it costs nothing. The API also stops at `TTS_MONTHLY_CHARS` (default 600,000) characters a month.
+
+## 5. Natural voice (optional)
+
+The phone's built-in German voice sounds robotic. With a Google Cloud key, every Listen button plays a Google neural voice instead. Without one, the app keeps using the phone's voice.
+
+1. Go to [console.cloud.google.com](https://console.cloud.google.com), create a project (e.g. `deutsch-tts`), and turn on billing. Google requires billing even for the free tier.
+2. **APIs & Services → Library → "Cloud Text-to-Speech API" → Enable.**
+3. **APIs & Services → Credentials → Create credentials → API key.** Edit the key: under *API restrictions* choose **Restrict key → Cloud Text-to-Speech API**. The key then can't be used for anything else.
+4. **Cap the cost.** *APIs & Services → Cloud Text-to-Speech API → Quotas* → lower the per-minute quota (characters or requests, whichever the page lists) to a small number. Then *Billing → Budgets & alerts* → add a budget of 1 (in your currency) with email alerts. A budget only warns you; the quota and the app's own `TTS_MONTHLY_CHARS` limit are what actually stop spending.
+5. In Render, open **deutsch-api → Environment**, add `GOOGLE_TTS_API_KEY` with the key, and save. The service redeploys by itself.
+6. Check: Settings in the app should say "Voice: natural". Tap *Test the voice*.
+
+The key stays on the server: the app asks the API for audio, and the API calls Google. Never put the key in the web app, a commit, or a chat.
 
 ## Rollback
 
