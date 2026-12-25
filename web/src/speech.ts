@@ -40,23 +40,6 @@ const KNOWN: Record<Gender, string[]> = {
   male: ["Markus", "Martin", "Viktor", "Yannick", "Conrad", "Killian", "Stefan", "Reed", "Eddy", "Rocko"],
 };
 
-// Apple marks its better voices in the voice URI: "enhanced", "premium".
-const quality = (v: { voiceURI?: string; name: string }) => {
-  const id = `${v.voiceURI ?? ""} ${v.name}`.toLowerCase();
-  return id.includes("premium") ? 2 : id.includes("enhanced") ? 1 : 0;
-};
-
-/** The most natural German voice the device offers. */
-export function bestVoice<V extends VoiceLike & { voiceURI?: string }>(voices: readonly V[]): V | undefined {
-  const german = voices.filter((v) => v.lang.toLowerCase().startsWith("de"));
-  const order = [...KNOWN.female, ...KNOWN.male];
-  const rank = (v: V) => {
-    const i = order.findIndex((n) => new RegExp(`\\b${n}\\b`).test(v.name));
-    return quality(v) * 100 - (i === -1 ? order.length : i);
-  };
-  return [...german].sort((a, b) => rank(b) - rank(a))[0];
-}
-
 /** A German voice for each speaker. They are different voices if the device has two. */
 export function pickVoices<V extends VoiceLike>(voices: readonly V[], genders: readonly Gender[]): (V | undefined)[] {
   const german = voices.filter((v) => v.lang.toLowerCase().startsWith("de"));
@@ -149,15 +132,16 @@ function silentWav(): string {
   for (let i = 0; i < samples; i++) b.setUint8(44 + i, 128);
   return URL.createObjectURL(new Blob([b], { type: "audio/wav" }));
 }
+// Only when the natural voice is on: the phone's own voice needs no unlocking,
+// and touching the audio element otherwise could get in its way.
 if (player && typeof window !== "undefined") {
   const unlock = () => {
+    if (natural !== true) return;
+    window.removeEventListener("pointerdown", unlock, true);
     player.src = silentWav();
     player.play().catch(() => undefined);
   };
-  window.addEventListener("pointerdown", unlock, { once: true, capture: true });
-  // Let clips play with the ring/silent switch on, like other media.
-  const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
-  if (session) session.type = "playback";
+  window.addEventListener("pointerdown", unlock, true);
 }
 
 let playing = 0; // bumps on every new speak/stop, so a late clip never plays over a newer one
@@ -185,27 +169,33 @@ function stopAll() {
   if (canSpeak) speechSynthesis.cancel();
 }
 
+// No voice is set: iOS then uses its own default German voice, which is the
+// best one actually installed (an enhanced voice, if you downloaded one in
+// Settings → Accessibility → Spoken Content). Choosing a voice by name can pick
+// one iOS lists but has not downloaded, and that one plays silence.
 function speakDevice(text: string, speed: number) {
   if (!canSpeak) return;
-  speechSynthesis.speak(utterance(text, deviceRate(speed), bestVoice(speechSynthesis.getVoices())));
+  speechSynthesis.speak(utterance(text, deviceRate(speed)));
 }
 
 /** Read one text aloud: the natural voice if it is set up, else the phone's. */
 export function speak(text: string, speed = NORMAL) {
   stopAll();
+  // iPhone only speaks from inside the tap, so the phone's voice starts right
+  // here, with no waiting. Only a confirmed natural voice takes the async road.
+  if (natural !== true) {
+    speakDevice(text, speed);
+    return;
+  }
   const run = playing;
   void (async () => {
-    if (await naturalVoice()) {
-      try {
-        const rate = rateFor(speed);
-        const c = await clip(text, "female", rate);
-        if (run === playing) await playClip(c, rate);
-        return;
-      } catch {
-        if (run !== playing) return;
-      }
+    try {
+      const rate = rateFor(speed);
+      const c = await clip(text, "female", rate);
+      if (run === playing) await playClip(c, rate);
+    } catch {
+      if (run === playing) speakDevice(text, speed);
     }
-    if (run === playing) speakDevice(text, speed);
   })();
 }
 
@@ -219,10 +209,11 @@ export type Line = { speaker: number; de: string };
  *  function that stops it (onDone is then not called). */
 export function speakLines(lines: readonly Line[], genders: readonly Gender[], speed: number, onLine: (i: number) => void, onDone: () => void): () => void {
   stopAll();
+  if (natural !== true) return speakLinesDevice(lines, genders, speed, onLine, onDone);
   const run = playing;
   let device: (() => void) | null = null;
   void (async () => {
-    if (await naturalVoice()) {
+    {
       const rate = rateFor(speed);
       // Ask for every line at once; each usually arrives while the one before plays.
       const pending = lines.map((l) => clip(l.de, genders[l.speaker] ?? "female", rate));
