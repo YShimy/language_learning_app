@@ -6,7 +6,7 @@
 import { api, type AloudAnswer, type AloudItem, type AloudRating, type Dialogue, type DialogueSummary, type Mission, type MissionSummary } from "./api";
 import { h, icon, render } from "./dom";
 import { ring } from "./session";
-import { canSpeak, speak, speakLines, stopSpeaking } from "./speech";
+import { canSpeak, NORMAL, SLOW, speak, speakLines, stopSpeaking } from "./speech";
 
 const MISSION = "#/talk/mission/";
 const ALOUD = "#/talk/aloud";
@@ -266,10 +266,10 @@ async function aloudRound(view: HTMLElement, onError: OnError) {
     const reveal = () => {
       clearInterval(ticker);
       timer.hidden = true;
-      speak(item.answer, 1);
+      speak(item.answer);
       render(
         foot,
-        h("div", { class: "prompt" }, h("p", { class: "front-text long" }, item.answer), canSpeak ? h("div", { class: "audio" }, h("button", { class: "chip", type: "button", onclick: () => speak(item.answer, 1) }, icon("speaker"), "Again")) : null),
+        h("div", { class: "prompt" }, h("p", { class: "front-text long" }, item.answer), canSpeak ? h("div", { class: "audio" }, h("button", { class: "chip", type: "button", onclick: () => speak(item.answer) }, icon("speaker"), "Again")) : null),
         h("p", { class: "muted center" }, "Did you say it in time?"),
         h(
           "div",
@@ -339,7 +339,7 @@ function dialoguePage(view: HTMLElement, d: Dialogue) {
   const play = (rate: number) => {
     const wasPlaying = stop !== null;
     halt();
-    if (wasPlaying && rate === 1) return; // the main button is Stop while playing
+    if (wasPlaying && rate === NORMAL) return; // the main button is Stop while playing
     render(buttons[0], "Stop");
     stop = speakLines(
       d.lines,
@@ -352,7 +352,7 @@ function dialoguePage(view: HTMLElement, d: Dialogue) {
       halt,
     );
   };
-  buttons.push(h("button", { class: "primary", type: "button", onclick: () => play(1) }), h("button", { class: "secondary", type: "button", onclick: () => play(0.7) }, "Play slowly"));
+  buttons.push(h("button", { class: "primary", type: "button", onclick: () => play(NORMAL) }), h("button", { class: "secondary", type: "button", onclick: () => play(SLOW) }, "Play slowly"));
   onLeave(halt);
   halt();
 
@@ -402,7 +402,7 @@ function dialoguePage(view: HTMLElement, d: Dialogue) {
           { class: "gexample line" },
           h("div", {}, h("small", { class: "muted" }, d.speakers[l.speaker].name), h("div", { class: "de" }, l.de), h("div", { class: "en" }, l.en)),
           canSpeak
-            ? h("button", { class: "icon-btn", type: "button", "aria-label": `Listen to ${l.de}`, onclick: () => { halt(); stop = speakLines([l], genders, 0.9, () => undefined, halt); } }, icon("speaker"))
+            ? h("button", { class: "icon-btn", type: "button", "aria-label": `Listen to ${l.de}`, onclick: () => { halt(); stop = speakLines([l], genders, NORMAL, () => undefined, halt); } }, icon("speaker"))
             : null,
         ),
       ),

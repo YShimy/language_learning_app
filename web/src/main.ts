@@ -3,13 +3,14 @@ import "./style.css";
 import { ApiError, api, config, setSlowHandler } from "./api";
 import { h, icon, render } from "./dom";
 import { homeView } from "./home";
-import { applyTheme, savedTheme, setTheme, watchSystemTheme, type Theme } from "./theme";
+import { applyPalette, applyTheme, PALETTES, savedPalette, savedTheme, setPalette, setTheme, watchSystemTheme, type Theme } from "./theme";
 import { courseView } from "./course";
 import { grammarView } from "./grammar";
 import { practiceView } from "./practice";
 import { talkView } from "./talk";
 import { vocabView } from "./vocab";
-import { animateScreens, moveTabPill } from "./fx";
+import { animateScreens, moveTabPill, pop, slideFrom } from "./fx";
+import { canSpeak, savedSpeed, setSpeed, speak, SPEED_MAX, SPEED_MIN } from "./speech";
 
 const view = document.getElementById("view")!;
 
@@ -123,6 +124,7 @@ function settingsView() {
       firstRun ? null : h("a", { class: "button secondary", href: "#/import" }, "Import a lesson report"),
     ),
     appearanceSection(),
+    canSpeak ? voiceSection() : null,
     firstRun ? null : reminderSection(),
   );
 }
@@ -150,6 +152,57 @@ function appearanceSection() {
     h("b", {}, "Appearance"),
     h("div", { class: "segmented", role: "group", "aria-label": "Appearance" }, ...buttons),
     h("p", { class: "muted small" }, "System follows your phone's setting."),
+    h("b", { class: "sub-head" }, "Colour"),
+    paletteRow(),
+  );
+}
+
+function paletteRow() {
+  const label = h("span", { class: "muted small" }, PALETTES.find((p) => p.id === savedPalette())!.label);
+  const swatches = PALETTES.map((p) =>
+    h(
+      "button",
+      {
+        type: "button",
+        class: "swatch",
+        style: `--sw-light: ${p.light}; --sw-dark: ${p.dark}`,
+        "aria-label": p.label,
+        "aria-pressed": String(savedPalette() === p.id),
+        onclick: (e: Event) => {
+          setPalette(p.id);
+          swatches.forEach((b, i) => b.setAttribute("aria-pressed", String(PALETTES[i].id === p.id)));
+          label.textContent = p.label;
+          pop(e.currentTarget as Element);
+        },
+      },
+      h("span", { class: "swatch-check", "aria-hidden": "true" }, icon("check")),
+    ),
+  );
+  return h("div", { class: "palette-row" }, h("div", { class: "swatches", role: "group", "aria-label": "Colour" }, ...swatches), label);
+}
+
+function voiceSection() {
+  const shown = () => `${Math.round(savedSpeed() * 100)}%`;
+  const value = h("span", { class: "muted small", "aria-live": "polite" }, shown());
+  const slider = h("input", {
+    type: "range",
+    min: String(SPEED_MIN),
+    max: String(SPEED_MAX),
+    step: "0.05",
+    value: String(savedSpeed()),
+    "aria-label": "Speaking speed",
+    oninput: (e: Event) => {
+      setSpeed(Number((e.target as HTMLInputElement).value));
+      value.textContent = shown();
+    },
+  });
+  return h(
+    "section",
+    { class: "group" },
+    h("div", { class: "row-between" }, h("b", {}, "Voice speed"), value),
+    h("div", { class: "speed" }, h("span", { class: "muted small" }, "Slower"), slider, h("span", { class: "muted small" }, "Faster")),
+    h("button", { class: "secondary", type: "button", onclick: () => speak("Guten Morgen! Wie geht es dir heute?") }, icon("speaker"), "Test the voice"),
+    h("p", { class: "muted small" }, "Every Listen button uses this speed. Slow plays about a quarter slower again."),
   );
 }
 
@@ -260,6 +313,7 @@ const routes: Record<string, () => void> = {
 };
 
 let firstRoute = true;
+let tabIndex = 0;
 
 function route() {
   const hash = config.apiKey ? location.hash || "#/review" : "#/settings";
@@ -270,13 +324,19 @@ function route() {
   const tabHash = ["#/grammar", "#/talk"].find((t) => hash.startsWith(t)) ?? hash;
   const tabs = [...document.querySelectorAll<HTMLAnchorElement>(".tabs a")];
   tabs.forEach((a) => a.classList.toggle("active", a.getAttribute("href") === tabHash));
-  moveTabPill(document.querySelector<HTMLElement>(".tabs .pill")!, Math.max(0, tabs.findIndex((a) => a.getAttribute("href") === tabHash)), firstRoute);
+  const idx = tabs.findIndex((a) => a.getAttribute("href") === tabHash);
+  // A move to another tab slides the new screen in from that tab's side; a
+  // move within a tab (a chapter, a lesson) keeps the plain rise.
+  if (!firstRoute && idx !== -1 && idx !== tabIndex) slideFrom(idx > tabIndex ? 1 : -1);
+  moveTabPill(document.querySelector<HTMLElement>(".tabs .pill")!, Math.max(0, idx), firstRoute, tabs[idx]?.querySelector("svg"));
+  if (idx !== -1) tabIndex = idx;
   firstRoute = false;
   if (hash === "#/grammar-book" || hash.startsWith("#/grammar/")) return void grammarView(view, showError);
   (routes[tabHash] ?? reviewView)();
 }
 
 applyTheme();
+applyPalette();
 watchSystemTheme();
 animateScreens(view);
 window.addEventListener("hashchange", route);
