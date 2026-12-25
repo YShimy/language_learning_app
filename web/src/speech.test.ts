@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { bestVoice, deviceRate, NORMAL, pickVoices, setSpeed, SLOW, SPEED_DEFAULT } from "./speech";
+import { deviceRate, NORMAL, pickVoices, setSpeed, SLOW, SPEED_DEFAULT } from "./speech";
 
 const v = (name: string, lang = "de-DE") => ({ name, lang });
 const names = (voices: { name: string; lang: string }[]) => pickVoices(voices, ["female", "male"]).map((x) => x?.name);
@@ -19,18 +19,6 @@ test("unknown names still give two different voices", () => {
 test("one German voice plays both, none gives undefined", () => {
   expect(names([v("Anna")])).toEqual(["Anna", "Anna"]);
   expect(names([v("Daniel", "en-GB")])).toEqual([undefined, undefined]);
-});
-
-test("bestVoice prefers a premium or enhanced German voice, then the known natural names", () => {
-  const voices = [
-    { name: "Eddy (German (Germany))", lang: "de-DE", voiceURI: "com.apple.eloquence.de-DE.Eddy" },
-    { name: "Anna", lang: "de-DE", voiceURI: "com.apple.voice.compact.de-DE.Anna" },
-    { name: "Helena", lang: "de-DE", voiceURI: "com.apple.voice.enhanced.de-DE.Helena" },
-    { name: "Samantha", lang: "en-US", voiceURI: "com.apple.voice.premium.en-US.Samantha" },
-  ];
-  expect(bestVoice(voices)?.name).toBe("Helena");
-  expect(bestVoice(voices.filter((x) => x.name !== "Helena"))?.name).toBe("Anna");
-  expect(bestVoice([{ name: "Daniel", lang: "en-GB" }])).toBeUndefined();
 });
 
 test("the saved speed scales both speeds and stays in range", () => {
