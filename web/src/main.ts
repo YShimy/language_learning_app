@@ -10,7 +10,7 @@ import { practiceView } from "./practice";
 import { talkView } from "./talk";
 import { vocabView } from "./vocab";
 import { animateScreens, moveTabPill, pop, slideFrom } from "./fx";
-import { canSpeak, savedSpeed, setSpeed, speak, SPEED_MAX, SPEED_MIN } from "./speech";
+import { canSpeak, naturalVoice, savedSpeed, setSpeed, speak, SPEED_MAX, SPEED_MIN } from "./speech";
 
 const view = document.getElementById("view")!;
 
@@ -183,6 +183,12 @@ function paletteRow() {
 
 function voiceSection() {
   const shown = () => `${Math.round(savedSpeed() * 100)}%`;
+  const voiceStatus = h("p", { class: "muted small" }, "");
+  void naturalVoice().then((on) => {
+    voiceStatus.textContent = on
+      ? "Voice: natural (Google neural voice)."
+      : "Voice: your phone's built-in voice. The natural voice turns on once its key is set on the server.";
+  });
   const value = h("span", { class: "muted small", "aria-live": "polite" }, shown());
   const slider = h("input", {
     type: "range",
@@ -203,6 +209,7 @@ function voiceSection() {
     h("div", { class: "speed" }, h("span", { class: "muted small" }, "Slower"), slider, h("span", { class: "muted small" }, "Faster")),
     h("button", { class: "secondary", type: "button", onclick: () => speak("Guten Morgen! Wie geht es dir heute?") }, icon("speaker"), "Test the voice"),
     h("p", { class: "muted small" }, "Every Listen button uses this speed. Slow plays about a quarter slower again."),
+    voiceStatus,
   );
 }
 
@@ -337,6 +344,7 @@ function route() {
 
 applyTheme();
 applyPalette();
+void naturalVoice(); // ask early, so the first Listen tap doesn't wait for it
 watchSystemTheme();
 animateScreens(view);
 window.addEventListener("hashchange", route);

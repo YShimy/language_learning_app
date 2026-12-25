@@ -1,11 +1,12 @@
 import random
-from typing import Annotated
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Body, Depends, HTTPException, Query
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, Response
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app import drills, exercises, grammar, push, service, talk, units
+from app import drills, exercises, grammar, push, service, talk, tts, units
 from app import progress as goal
 from app.config import Settings, get_settings, vapid_subject_ok
 from app.db import get_session
@@ -399,3 +400,33 @@ def aloud_round(db: DbSession, limit: int = Query(10, ge=1, le=50)):
 @router.post("/aloud/answers", status_code=204)
 def aloud_answers(body: AloudAnswersIn, db: DbSession):
     talk.record_aloud(db, body.answers, service.now())
+
+
+class TtsIn(BaseModel):
+    text: str = Field(min_length=1, max_length=tts.MAX_CHARS)
+    gender: Literal["female", "male"] = "female"
+    rate: float = Field(1.0, ge=0.5, le=1.5)
+
+
+@router.get("/tts/status")
+def tts_status(settings: Annotated[Settings, Depends(get_settings)]):
+    """Whether the natural voice is set up. The app asks once, then picks it or
+    the phone's own voice."""
+    return {"enabled": settings.tts_enabled}
+
+
+@router.post("/tts", response_class=Response, responses={200: {"content": {"audio/mpeg": {}}}})
+def speak(body: TtsIn, db: DbSession, settings: Annotated[Settings, Depends(get_settings)]):
+    """German speech as MP3 from the natural voice, synthesised once and cached."""
+    try:
+        clip = tts.synthesize(db, settings, body.text, body.gender, body.rate)
+    except tts.TtsError as e:
+        raise HTTPException(e.status, e.detail) from None
+    return Response(
+        clip.audio,
+        media_type="audio/mpeg",
+        headers={
+            "X-Tts-Rate-Applied": "1" if clip.rate_applied else "0",
+            "X-Tts-Cached": "1" if clip.cached else "0",
+        },
+    )

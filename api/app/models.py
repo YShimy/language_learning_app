@@ -8,6 +8,7 @@ from sqlalchemy import (
     Float,
     ForeignKey,
     Integer,
+    LargeBinary,
     String,
     Text,
     UniqueConstraint,
@@ -279,3 +280,21 @@ class AloudAnswer(Base):
     rating: Mapped[str] = mapped_column(String(8))
     streak: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     answered_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class TtsClip(Base):
+    """A spoken clip from the natural voice, kept so that each sentence is
+    synthesised (and paid for) once. Keyed by a hash of voice, rate and text."""
+
+    __tablename__ = "tts_clips"
+
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    voice: Mapped[str] = mapped_column(String(80))
+    rate: Mapped[float] = mapped_column(Float)
+    # False when the voice ignored the rate: the app then slows playback itself.
+    rate_applied: Mapped[bool] = mapped_column(Boolean)
+    chars: Mapped[int] = mapped_column(Integer)
+    audio: Mapped[bytes] = mapped_column(LargeBinary)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), index=True
+    )

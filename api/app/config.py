@@ -62,6 +62,16 @@ class Settings(BaseSettings):
     vapid_public_key: str | None = None
     vapid_private_key: str | None = None
     vapid_subject: str | None = None  # "mailto:you@example.com" or an https URL
+    # Natural voice (Google Cloud Text-to-Speech). Off unless the key is set;
+    # the app then uses the phone's own voice. Restrict the key to that API.
+    google_tts_api_key: str | None = None
+    # Optional exact voice names; by default the best German voice per gender
+    # is looked up from Google's list (Chirp 3 HD, then Neural2, then WaveNet).
+    tts_voice_female: str | None = None
+    tts_voice_male: str | None = None
+    # Characters sent to Google per calendar month (UTC), cached clips not
+    # counted. The free tier is 1M a month; this stops well short of it.
+    tts_monthly_chars: int = 600_000
     # Browser origins allowed to call the API, comma-separated.
     cors_origins: str = "http://localhost:5173"
 
@@ -82,6 +92,10 @@ class Settings(BaseSettings):
     @property
     def push_enabled(self) -> bool:
         return bool(self.vapid_public_key and self.vapid_private_key and self.vapid_subject)
+
+    @property
+    def tts_enabled(self) -> bool:
+        return bool(self.google_tts_api_key)
 
     @property
     def cors_origin_list(self) -> list[str]:

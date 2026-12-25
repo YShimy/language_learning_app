@@ -72,7 +72,7 @@ def clean_tables():
             text(
                 "TRUNCATE words, mistakes, review_log, push_subscriptions,"
                 " daily_activity, app_settings, grammar_chapters, units, unit_words,"
-                " drill_topics, drills, missions, dialogues, aloud_answers"
+                " drill_topics, drills, missions, dialogues, aloud_answers, tts_clips"
                 " RESTART IDENTITY"
             )
         )

@@ -98,6 +98,8 @@ def create_app(settings: Settings) -> FastAPI:
         allow_origins=settings.cors_origin_list,
         allow_methods=["GET", "POST", "PUT"],
         allow_headers=["authorization", "content-type"],
+        # The app reads these on natural-voice clips (see app/tts.py).
+        expose_headers=["X-Tts-Rate-Applied", "X-Tts-Cached"],
         max_age=600,
     )
     # Outermost: normalise /mcp before anything else sees the path.
