@@ -381,6 +381,8 @@ export async function sessionView(
     }
     if (latest?.today.met) celebrateOnce(new Date().toDateString());
     const none = total === 0;
+    // Asked for one lesson or topic and got nothing: "all caught up" would be wrong.
+    const nothingHere = none && !!(scope.lesson || scope.topic || scope.chapter || scope.drill);
     const goalLine = latest
       ? latest.today.met
         ? `Daily goal reached (${latest.today.done}/${latest.today.goal}). ${latest.streak}-day streak.`
@@ -388,11 +390,11 @@ export async function sessionView(
       : null;
     render(
       view,
-      h("div", { class: "review-head" }, h("div", { class: "ring-wrap" }, ring(1), h("b", {}, "✓")), h("div", {}, h("h1", {}, none ? "Alles erledigt" : "Fertig!"), h("p", { class: "muted" }, none ? "Nothing due right now" : `${tally.correct + tally.near} right, ${tally.wrong} to practise`))),
+      h("div", { class: "review-head" }, h("div", { class: "ring-wrap" }, ring(1), h("b", {}, "✓")), h("div", {}, h("h1", {}, none ? "Alles erledigt" : "Fertig!"), h("p", { class: "muted" }, nothingHere ? "Nothing to practise here yet" : none ? "Nothing due right now" : `${tally.correct + tally.near} right, ${tally.wrong} to practise`))),
       h(
         "div",
         { class: "result" },
-        h("p", {}, none ? "You're all caught up. You can still practise your shakiest words." : scope.drill ? "Gut gemacht! What you got wrong is asked first from tomorrow." : "Gut gemacht! Failed items come back tomorrow."),
+        h("p", {}, nothingHere ? "Learn a lesson in Kurs first, then its words and grammar are asked here." : none ? "You're all caught up. You can still practise your shakiest words." : scope.drill ? "Gut gemacht! What you got wrong is asked first from tomorrow." : "Gut gemacht! Failed items come back tomorrow."),
         goalLine ? h("p", { class: latest?.today.met ? "ok" : "muted" }, goalLine) : null,
       ),
       h("button", { class: "primary", onclick: () => sessionView(view, onError, true, onHome, scope) }, "Keep going"),

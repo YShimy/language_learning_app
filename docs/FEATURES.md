@@ -1,12 +1,12 @@
 # Deutsch app: features and next steps
 
-Deutsch is a personal, single-user app that keeps the words and mistakes from German lessons and brings them back for review at the right time. It runs for free on Render and Neon, and a Claude project writes into it directly through an MCP connector.
+Deutsch is a German course with accounts: everyone shares the lessons, and each user has their own words, mistakes, streak and reviews, which come back at the right time. It runs for free on Render and Neon, and the owner's Claude project writes into it directly through an MCP connector.
 
 | What | Where |
 |---|---|
 | App (add it to the iPhone Home Screen) | <https://deutsch-web-ekcx.onrender.com> |
 | API and Claude connector | `https://deutsch-api-gcpv.onrender.com` (connector at `/mcp`) |
-| Keys | Render, deutsch-api, Environment: `API_KEY` (app) and `CONNECTOR_API_KEY` (Claude) |
+| Keys | Render, deutsch-api, Environment: `API_KEY` (sets the owner's login, at `#/setup` in the app) and `CONNECTOR_API_KEY` (Claude) |
 
 ## Features
 
@@ -14,6 +14,7 @@ Each feature is covered by automated tests; all but grammar and conversation pra
 
 | Feature | What it does | Where |
 |---|---|---|
+| Accounts | Sign up with a username and password, "remember me" (90 days, or 12 hours without it), change password, delete account. New users start at lesson 1 with every lesson open. | App, login screen and Settings |
 | Practice | A mixed session of exercises for what is due: multiple choice, listening, der/die/das, fill the gap, typing, sentence building, matching, and fixing your own mistakes. The app checks answers (typos and missing umlauts pass but are shown; wrong articles fail) and turns the first attempt into the SM-2 grade. Wrong answers repeat once at the end. "Keep going" practises your shakiest items. | App, Üben tab |
 | Grammar practice | 22 A1 grammar topics with 12 exercises each: gaps, sentence order, fixing mistakes, translation. Practise one topic or a mixed round across all of them; the app shows which topics are solid. Endings are judged strictly. | App, Grammatik tab |
 | Conversation missions | A spoken role-play per lesson, done with Claude in voice mode; the mistakes come back into your reviews. | App, Sprechen tab |
@@ -26,7 +27,7 @@ Each feature is covered by automated tests; all but grammar and conversation pra
 | Daily reminder | A push a day at a chosen hour while the goal is unmet, plus a "streak at risk" push at a second chosen hour (default 21:00). Skipped once the goal is met. On iPhone it works only once the app is on the Home Screen. | App, Settings |
 | Claude connector | Claude can get today's plan (due items and frequent mistakes), list due reviews, save a session's words and mistakes in one call, search vocabulary and check progress. The log stores no course level. | Claude, connector tools |
 
-Everything sits behind the keys: without one, the API answers 401.
+Without a login the API answers 401. Nobody sees another user's words, mistakes or answers.
 
 ## How it runs
 
@@ -41,7 +42,7 @@ It costs nothing. Every merge to `main` deploys automatically, and CI tests ever
 **Limits to know**
 
 - Between 23:00 and 04:00 UTC, the first Claude call after a quiet spell can fail once. Retry it.
-- One user and static keys. If a key leaks, rotate it in Render and in the app or connector.
+- No email, so forgotten passwords are reset by the admin. If a key leaks, rotate it in Render and in the app or connector.
 - Speech recognition hides pronunciation mistakes.
 
 ## Recommendations for future work

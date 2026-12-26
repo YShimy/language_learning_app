@@ -1,6 +1,7 @@
 import "@fontsource-variable/inter";
 import "./style.css";
-import { ApiError, api, config, setSlowHandler } from "./api";
+import { accountSection, loginView, setupView } from "./account";
+import { type AccountUser, ApiError, api, auth, setLoggedOutHandler, setSlowHandler } from "./api";
 import { h, icon, render } from "./dom";
 import { homeView } from "./home";
 import { applyPalette, applyTheme, PALETTES, savedPalette, savedTheme, setPalette, setTheme, watchSystemTheme, type Theme } from "./theme";
@@ -18,11 +19,20 @@ const status = h("div", { class: "status", hidden: "" }, "Waking the server, thi
 document.body.prepend(status);
 setSlowHandler((slow) => (status.hidden = !slow));
 
+let me: AccountUser | null = null; // who is logged in, once the server has said so
+
+setLoggedOutHandler(() => {
+  auth.clear();
+  me = null;
+  location.hash = "#/login";
+});
+
 function showError(err: unknown) {
+  if (err instanceof ApiError && err.status === 401) return; // the login screen is on its way
   const msg = err instanceof ApiError ? err.message : String(err);
   render(
     view,
-    h("div", { class: "notice" }, h("p", { class: "error" }, msg), h("a", { class: "button", href: "#/settings" }, "Open settings")),
+    h("div", { class: "notice" }, h("p", { class: "error" }, msg), h("button", { type: "button", onclick: () => location.reload() }, "Try again")),
   );
 }
 
@@ -91,41 +101,14 @@ function wordsView() {
 // --- Settings ----------------------------------------------------------------
 
 function settingsView() {
-  const firstRun = !config.apiKey;
-  const url = h("input", { type: "url", value: config.apiUrl, autocomplete: "off" });
-  const key = h("input", { type: "password", value: config.apiKey, autocomplete: "off", placeholder: "Paste your API key" });
-  const out = h("p", { class: "small" });
-  const save = async () => {
-    if (!key.value.trim()) return render(out, h("span", { class: "error" }, "Paste the API key first."));
-    config.save(url.value.trim() || config.apiUrl, key.value.trim());
-    try {
-      const s = await api.stats();
-      render(out, h("span", { class: "ok" }, `Connected. ${s.words} words, ${s.mistakes} mistakes, ${s.due_now} due now.`));
-      // First run: go straight to reviewing once the key works.
-      if (firstRun) setTimeout(() => (location.hash = "#/review"), 800);
-    } catch (err) {
-      render(out, h("span", { class: "error" }, err instanceof ApiError ? err.message : String(err)));
-    }
-  };
-  // The server address is preset, so it sits behind a disclosure; only the key is needed.
-  const server = h("details", { class: "server" }, h("summary", {}, "Server address"), h("label", { class: "field" }, "API URL", url));
   render(
     view,
-    h("h1", {}, firstRun ? "Willkommen!" : "Settings"),
-    firstRun ? h("p", { class: "muted" }, "Paste your API key once. This device remembers it.") : null,
-    h(
-      "section",
-      { class: "group" },
-      h("label", { class: "field" }, "API key", key),
-      server,
-      h("button", { class: "primary", onclick: save }, firstRun ? "Connect" : "Save and test"),
-      out,
-      h("p", { class: "muted small" }, "The key is stored only on this device."),
-      firstRun ? null : h("a", { class: "button secondary", href: "#/import" }, "Import a lesson report"),
-    ),
+    h("h1", {}, "Settings"),
+    accountSection(me),
     appearanceSection(),
     canSpeak ? voiceSection() : null,
-    firstRun ? null : reminderSection(),
+    reminderSection(),
+    h("a", { class: "button secondary", href: "#/import" }, "Import a lesson report"),
   );
 }
 
@@ -323,8 +306,13 @@ let firstRoute = true;
 let tabIndex = 0;
 
 function route() {
-  const hash = config.apiKey ? location.hash || "#/review" : "#/settings";
+  const loggedIn = !!auth.credential;
+  const setup = location.hash === "#/setup" || (auth.usesApiKey && !!me?.needs_password);
+  const outside = !loggedIn || setup; // no app behind these screens, so no tab bar
+  const hash = setup ? "#/setup" : !loggedIn ? "#/login" : location.hash === "#/login" ? "#/review" : location.hash || "#/review";
   if (location.hash !== hash) history.replaceState(null, "", hash);
+  document.querySelector<HTMLElement>(".tabs")!.hidden = outside;
+  if (outside) return setup ? setupView(view) : loginView(view);
   // The Grammatik tab opens on practice (#/grammar, #/grammar-practice/<slug>); the
   // book is #/grammar-book, and #/grammar/<slug> is one of its chapters.
   // Likewise the Sprechen tab: #/talk (missions), #/talk/aloud, #/talk/listen/<slug>, …
@@ -348,4 +336,30 @@ void naturalVoice(); // ask early, so the first Listen tap doesn't wait for it
 watchSystemTheme();
 animateScreens(view);
 window.addEventListener("hashchange", route);
-route();
+
+/** Ask the server whose login this is. */
+async function identify() {
+  try {
+    me = await api.me();
+    if (!me.needs_password) auth.remember(me);
+  } catch (err) {
+    // The one auth call where 401 means the saved login is over.
+    if (err instanceof ApiError && err.status === 401) auth.clear();
+  }
+}
+
+async function start() {
+  // A phone from before accounts may have to set up its login first. Drawing the
+  // app and then replacing it would let the slower screen win, so wait here.
+  if (auth.usesApiKey) {
+    render(view, h("p", { class: "muted center" }, "Loading…"));
+    await identify();
+    return route();
+  }
+  route();
+  if (!auth.credential) return;
+  await identify();
+  // Only Settings shows who you are; a login that is over goes to the login screen.
+  if (!auth.credential || location.hash === "#/settings") route();
+}
+void start();

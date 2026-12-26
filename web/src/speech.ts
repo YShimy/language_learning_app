@@ -3,7 +3,7 @@
 // that; otherwise, or if it fails, the phone's built-in voice reads instead.
 // (Speech recognition was removed: it is unreliable on iPhone.)
 
-import { config } from "./api";
+import { auth, config } from "./api";
 
 const LANG = "de-DE";
 
@@ -73,8 +73,8 @@ let naturalCheck: Promise<boolean> | null = null;
 /** Ask the API once whether the natural voice is set up. */
 export function naturalVoice(): Promise<boolean> {
   if (natural !== null) return Promise.resolve(natural);
-  if (!config.apiKey || typeof fetch === "undefined") return Promise.resolve(false);
-  naturalCheck ??= fetch(`${config.apiUrl}/api/tts/status`, { headers: { authorization: `Bearer ${config.apiKey}` } })
+  if (!auth.credential || typeof fetch === "undefined") return Promise.resolve(false);
+  naturalCheck ??= fetch(`${config.apiUrl}/api/tts/status`, { headers: { authorization: `Bearer ${auth.credential}` } })
     .then((r) => (r.ok ? r.json() : { enabled: false }))
     .then((b: { enabled: boolean }) => (natural = !!b.enabled))
     .catch(() => {
@@ -97,7 +97,7 @@ function clip(text: string, gender: Gender, rate: number): Promise<Clip> {
   if (!p) {
     p = fetch(`${config.apiUrl}/api/tts`, {
       method: "POST",
-      headers: { authorization: `Bearer ${config.apiKey}`, "content-type": "application/json" },
+      headers: { authorization: `Bearer ${auth.credential}`, "content-type": "application/json" },
       body: JSON.stringify({ text, gender, rate }),
       signal: AbortSignal.timeout(20000),
     }).then(async (r) => {

@@ -79,7 +79,7 @@ export async function vocabView(view: HTMLElement, onError: (e: unknown) => void
         (!q || w.lemma.toLowerCase().includes(q) || w.translation.toLowerCase().includes(q)),
     );
     summary.textContent = `${shown.length} of ${words.length} words · ${words.filter((w) => w.starred).length} starred · ${words.filter((w) => w.difficult).length} difficult`;
-    if (!shown.length) return render(list, h("p", { class: "muted" }, q || filter !== "all" ? "No words match." : "No words yet. Import a lesson report."));
+    if (!shown.length) return render(list, h("p", { class: "muted" }, q || filter !== "all" ? "No words match." : "No words yet. Learn a lesson in Kurs and its words appear here."));
     render(
       list,
       ...group(shown, by).map((s) => {

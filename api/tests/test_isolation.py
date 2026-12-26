@@ -6,8 +6,8 @@ import pytest
 from sqlalchemy import text
 
 from app.db import get_engine
+from app.identity import current_user_id
 from app.main import app
-from app.routes import current_user_id
 from tests.conftest import OWNER_ID
 from tests.test_drills import topic
 from tests.test_push import SUB

@@ -2,7 +2,7 @@
 // blocks. Everything is built with h() (textContent), so chapter text from the
 // Claude project can't inject markup.
 
-import { api, type Block, type Case, type Chapter } from "./api";
+import { api, auth, type Block, type Case, type Chapter } from "./api";
 import { h, icon, render } from "./dom";
 import { sessionView } from "./session";
 import { canSpeak, speak } from "./speech";
@@ -108,7 +108,7 @@ function listPage(view: HTMLElement, chapters: Awaited<ReturnType<typeof api.gra
         "div",
         { class: "empty-state" },
         h("p", {}, "No chapters yet."),
-        h("p", { class: "small muted" }, "Your Claude project writes them. Paste the grammar prompt from docs/grammar-format.md into it, then ask for a chapter."),
+        h("p", { class: "small muted" }, auth.isAdmin ? "Your Claude project writes them. Paste the grammar prompt from docs/grammar-format.md into it, then ask for a chapter." : "They will appear here once they are written."),
       ),
     );
   }

@@ -41,8 +41,10 @@ from alembic.config import Config  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy import text  # noqa: E402
 
+from app.accounts import THROTTLES  # noqa: E402
 from app.db import get_engine  # noqa: E402
 from app.main import app  # noqa: E402
+from app.routes import VOICE  # noqa: E402
 
 HERE = os.path.dirname(__file__)
 
@@ -79,6 +81,11 @@ def clean_tables():
         )
         # Keep the owner, as the migration created them.
         conn.execute(text("DELETE FROM users WHERE id <> 1"))
+        conn.execute(text("DELETE FROM user_sessions"))
+        conn.execute(text("UPDATE users SET username = 'owner', password_hash = NULL"))
+        conn.execute(text("UPDATE site_settings SET signup_open = true"))
+    for throttle in (*THROTTLES, VOICE):
+        throttle.clear()
 
 
 @pytest.fixture(scope="session")

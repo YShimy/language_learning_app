@@ -1,10 +1,10 @@
-"""Deutsch app API: words, mistakes and SM-2 reviews for one user, plus the
-MCP endpoint that the Claude connector calls."""
+"""Deutsch app API: a shared German course with each user's own words, mistakes
+and SM-2 reviews, plus the MCP endpoint that the owner's Claude connector calls."""
 
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
@@ -12,13 +12,25 @@ from sqlalchemy.orm import sessionmaker
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app import connector, service
-from app.accounts import owner_id
-from app.auth import BearerKeyMiddleware
+from app.accounts import TOKEN_PREFIX, AccountError, owner_id
+from app.auth import API, CONNECTOR, CRON, BearerKeyMiddleware
+from app.auth_routes import router as auth_router
 from app.config import Settings, get_settings
 from app.db import get_engine
-from app.routes import router
+from app.limits import BodyLimitMiddleware
+from app.routes import router, scheduler_router
 
 WIDGET_CARDS = 30  # enough to flip through for a day; the widget reloads every few hours
+
+OPEN_PATHS = {
+    "/healthz",
+    "/readyz",
+    "/widget/cards",
+    "/api/auth/status",
+    "/api/auth/login",
+    "/api/auth/signup",
+}
+MAX_BODY = 2_000_000  # bytes; a whole course import is well under this
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("api")
@@ -79,28 +91,38 @@ def create_app(settings: Settings) -> FastAPI:
         with sessionmaker(bind=get_engine())() as db:
             return service.widget_cards(db, owner_id(db), WIDGET_CARDS)
 
+    @app.exception_handler(AccountError)
+    def account_error(_: Request, exc: AccountError):
+        headers = {"Retry-After": str(exc.retry_after)} if exc.retry_after else None
+        return JSONResponse({"detail": exc.detail}, exc.status, headers)
+
+    app.include_router(auth_router)
+    app.include_router(scheduler_router)
     app.include_router(router)
     app.mount("/mcp", connector.build_app(settings.host))
 
-    # Deny by default: everything except the probes needs a key.
+    # Deny by default: everything but the probes, the widget and logging in needs
+    # a key or a login. A router under /api must also depend on current_user.
     app.add_middleware(
         BearerKeyMiddleware,
-        api_keys=[settings.api_key, settings.connector_api_key or ""],
-        open_paths={"/healthz", "/readyz", "/widget/cards"},
+        api_keys={API: settings.api_key, CONNECTOR: settings.connector_api_key},
+        open_paths=OPEN_PATHS,
         # OAuth discovery probes get a plain 404 ("no OAuth here") instead of
         # a 401, which would tell Claude to start an OAuth flow.
         open_prefixes=("/.well-known/",),
-        scoped_keys={("POST", "/api/push/send-reminders"): [settings.cron_api_key or ""]},
+        scoped_keys={("POST", "/api/push/send-reminders"): {CRON: settings.cron_api_key}},
+        session_prefix=TOKEN_PREFIX,
     )
+    app.add_middleware(BodyLimitMiddleware, max_bytes=MAX_BODY)
     # CORS outside auth, so browser preflights (which never carry the key)
     # are answered, and a 401 still has CORS headers the browser can read.
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,
-        allow_methods=["GET", "POST", "PUT"],
+        allow_methods=["GET", "POST", "PUT", "DELETE"],
         allow_headers=["authorization", "content-type"],
         # The app reads these on natural-voice clips (see app/tts.py).
-        expose_headers=["X-Tts-Rate-Applied", "X-Tts-Cached"],
+        expose_headers=["Retry-After", "X-Tts-Rate-Applied", "X-Tts-Cached"],
         max_age=600,
     )
     # Outermost: normalise /mcp before anything else sees the path.

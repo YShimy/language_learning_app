@@ -4,13 +4,11 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
-from sqlalchemy.orm import Session
 
 from app import drills, exercises, grammar, push, service, talk, tts, units
 from app import progress as goal
-from app.accounts import owner_id
 from app.config import Settings, get_settings, vapid_subject_ok
-from app.db import get_session
+from app.identity import Admin, DbSession, Me, current_user, require_shared_key
 from app.importer import apply_import, parse_text
 from app.models import Mistake, PushSubscription, Word
 from app.schemas import (
@@ -56,18 +54,17 @@ from app.schemas import (
     UnitSummary,
     VocabOut,
 )
+from app.throttle import Throttle
 
-router = APIRouter(prefix="/api")
-DbSession = Annotated[Session, Depends(get_session)]
+# Everything here is for a logged-in user. The course itself is written only by
+# the owner, through the connector or the PUT routes marked Admin.
+router = APIRouter(prefix="/api", dependencies=[Depends(current_user)])
+# Called by a scheduler with its own key, for all users at once.
+scheduler_router = APIRouter(prefix="/api", dependencies=[Depends(require_shared_key)])
 
-
-def current_user_id(db: DbSession) -> int:
-    """Whose data a request reads and writes. The key check in app/auth.py has
-    already passed, and every key belongs to the owner."""
-    return owner_id(db)
-
-
-Me = Annotated[int, Depends(current_user_id)]
+MAX_ITEMS = 5000  # words, and mistakes, one user can keep
+LESSON_DRILLS = 8  # grammar exercises added to a lesson with few words
+VOICE = Throttle(500, 60 * 60)  # natural-voice clips per user and hour
 
 
 @router.get("/reviews/due", response_model=list[ReviewCard])
@@ -128,6 +125,9 @@ def session(
     pool = list(db.scalars(select(Word).where(Word.user_id == me)))
     refs = grammar.chapter_refs(db, mistakes)
     built = exercises.build_session(words, mistakes, pool, random.Random(), refs)
+    if lesson is not None and (room := min(LESSON_DRILLS, limit - len(words) - len(mistakes))) > 0:
+        covered = units.lessons_covered(db, lesson)
+        built += drills.lesson_drills(db, me, covered, room, t, random.Random())
     return SessionOut(exercises=built, due_total=due_total)
 
 
@@ -173,8 +173,15 @@ def put_settings(body: SettingsIn, db: DbSession, me: Me):
     return service.progress_snapshot(db, me)
 
 
+def _check_room(db: DbSession, me: int, data: ImportIn) -> None:
+    have = service.stats(db, me)
+    if have.words + len(data.words) > MAX_ITEMS or have.mistakes + len(data.mistakes) > MAX_ITEMS:
+        raise HTTPException(409, f"An account holds up to {MAX_ITEMS} words and mistakes.")
+
+
 @router.post("/import", response_model=ImportResult)
 def import_json(data: ImportIn, db: DbSession, me: Me):
+    _check_room(db, me, data)
     return apply_import(db, me, data)
 
 
@@ -269,7 +276,7 @@ def push_unsubscribe(body: EndpointIn, db: DbSession, me: Me):
         db.commit()
 
 
-@router.post("/push/send-reminders", response_model=ReminderRun)
+@scheduler_router.post("/push/send-reminders", response_model=ReminderRun)
 def push_send_reminders(db: DbSession):
     """Called hourly by a scheduler. Safe to call any number of times."""
     return push.send_reminders(db, _push_settings(), service.now())
@@ -288,7 +295,7 @@ def get_grammar(slug: str, db: DbSession, me: Me):
     return chapter
 
 
-@router.put("/grammar/{slug}", response_model=ChapterSaved)
+@router.put("/grammar/{slug}", response_model=ChapterSaved, dependencies=[Admin])
 def put_grammar(slug: str, body: ChapterIn, db: DbSession, me: Me):
     if body.slug != slug:
         raise HTTPException(422, "Slug in the URL and in the body must match")
@@ -308,7 +315,7 @@ def get_drill_topic(slug: str, db: DbSession, me: Me):
     return topic
 
 
-@router.put("/drills/{slug}", response_model=DrillTopicSaved)
+@router.put("/drills/{slug}", response_model=DrillTopicSaved, dependencies=[Admin])
 def put_drill_topic(slug: str, body: DrillTopicIn, db: DbSession):
     if body.slug != slug:
         raise HTTPException(422, "Slug in the URL and in the body must match")
@@ -328,7 +335,7 @@ def get_unit(unit_id: int, db: DbSession, me: Me):
     return unit
 
 
-@router.put("/units", response_model=UnitSummary)
+@router.put("/units", response_model=UnitSummary, dependencies=[Admin])
 def put_unit(body: UnitIn, db: DbSession, me: Me):
     try:
         return units.save_unit(db, me, body)
@@ -363,7 +370,7 @@ def get_mission(slug: str, db: DbSession, me: Me):
     return mission
 
 
-@router.put("/missions/{slug}", response_model=TalkSaved)
+@router.put("/missions/{slug}", response_model=TalkSaved, dependencies=[Admin])
 def put_mission(slug: str, body: MissionIn, db: DbSession):
     if body.slug != slug:
         raise HTTPException(422, "Slug in the URL and in the body must match")
@@ -392,7 +399,7 @@ def get_dialogue(slug: str, db: DbSession, me: Me):
     return dialogue
 
 
-@router.put("/dialogues/{slug}", response_model=TalkSaved)
+@router.put("/dialogues/{slug}", response_model=TalkSaved, dependencies=[Admin])
 def put_dialogue(slug: str, body: DialogueIn, db: DbSession):
     if body.slug != slug:
         raise HTTPException(422, "Slug in the URL and in the body must match")
@@ -431,8 +438,11 @@ def tts_status(settings: Annotated[Settings, Depends(get_settings)]):
 
 
 @router.post("/tts", response_class=Response, responses={200: {"content": {"audio/mpeg": {}}}})
-def speak(body: TtsIn, db: DbSession, settings: Annotated[Settings, Depends(get_settings)]):
+def speak(body: TtsIn, db: DbSession, me: Me, settings: Annotated[Settings, Depends(get_settings)]):
     """German speech as MP3 from the natural voice, synthesised once and cached."""
+    if VOICE.wait(str(me)):
+        raise HTTPException(429, "Too many voice clips. Try again later.")
+    VOICE.add(str(me))
     try:
         clip = tts.synthesize(db, settings, body.text, body.gender, body.rate)
     except tts.TtsError as e:

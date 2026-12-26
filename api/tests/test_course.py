@@ -79,7 +79,7 @@ def test_save_unit_keeps_plan_title_and_makes_lesson_ready(client, course):
     u = by_pos(client)[24]
     assert u["title"].startswith("The Dative Case") and u["status"] == "ready"
     assert client.put("/api/units", json={**body, "position": 21}).status_code == 409  # checkpoint
-    assert client.put("/api/units", json={**body, "position": 15}).status_code == 409  # learned
+    assert client.put("/api/units", json={**body, "position": 15}).status_code == 200  # learned
     off_plan = {"position": 90, "words": body["words"]}
     assert client.put("/api/units", json=off_plan).status_code == 409  # needs a title
 

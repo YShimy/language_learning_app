@@ -63,7 +63,7 @@ def test_learning_twice_keeps_schedules_and_existing_topic(client):
     assert "waiter" not in due  # reviewed already, schedule untouched
 
 
-def test_learned_unit_cannot_be_replaced_and_resave_replaces_staged(client):
+def test_resave_replaces_staged_words_but_only_adds_once_learned(client):
     uid = client.put("/api/units", json=unit()).json()["id"]
     client.put(
         "/api/units",
@@ -71,7 +71,17 @@ def test_learned_unit_cannot_be_replaced_and_resave_replaces_staged(client):
     )
     assert client.get(f"/api/units/{uid}").json()["words"] == 1
     client.post(f"/api/units/{uid}/learn")
-    assert client.put("/api/units", json=unit()).status_code == 409
+    # Learned: Rechnung stays, with the correction, and the new words are offered.
+    fixed = {"lemma": "Rechnung", "article": "die", "translation": "bill, invoice"}
+    grown = client.put("/api/units", json=unit(words=[*unit()["words"], fixed])).json()
+    assert (grown["learned"], grown["words"], grown["new_words"]) == (True, 1, 2)
+    preview = {
+        w["lemma"]: w["translation"] for w in client.get(f"/api/units/{uid}").json()["preview"]
+    }
+    assert set(preview) == {"Rechnung", "Speisekarte", "Kellner"}
+    assert preview["Rechnung"] == "bill, invoice"
+    assert client.post(f"/api/units/{uid}/learn").json()["words_added"] == 2
+    assert client.get("/api/units").json()[0]["new_words"] == 0
     assert client.post("/api/units/999/learn").status_code == 404
 
 
@@ -81,3 +91,19 @@ def test_connector_save_unit_and_today_plan(mcp_client):  # noqa: F811
     plan = call(mcp_client, "get_today_plan")
     assert [u["position"] for u in plan["lessons_ready_to_learn"]] == [24]
     assert plan["lessons_learned_in_app"] == []
+
+
+def test_a_lesson_with_exercises_but_no_words_can_be_learned(client, course):
+    """Lesson 24 has only a grammar topic: it opens, and its session is that topic."""
+    from tests.test_drills import topic
+
+    unit_24 = lambda: next(u for u in client.get("/api/units").json() if u["position"] == 24)  # noqa: E731
+    assert unit_24()["status"] == "planned"
+    client.put("/api/drills/test-topic", json=topic(lesson=24))
+    u = unit_24()
+    assert (u["status"], u["practice"], u["words"]) == ("ready", "test-topic", 0)
+    session = lambda n: client.get("/api/session", params={"lesson": n}).json()["exercises"]  # noqa: E731
+    assert session(24) == []  # not learned yet, so nothing from it is asked
+    assert client.post(f"/api/units/{u['id']}/learn").status_code == 200
+    asked = session(24)
+    assert len(asked) == 8 and {e["items"][0]["kind"] for e in asked} == {"drill"}
