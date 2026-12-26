@@ -156,6 +156,16 @@ export type ImportResult = {
 };
 
 export type AccountUser = { username: string; is_admin: boolean; needs_password: boolean };
+export type UserRow = {
+  id: number;
+  username: string;
+  is_admin: boolean;
+  created_at: string;
+  last_seen_at: string | null;
+  streak: number;
+  lessons: number;
+};
+export type AdminOverview = { signup_open: boolean; max_users: number; users: UserRow[] };
 export type LoggedIn = { token: string; user: AccountUser };
 
 const TOKEN_STORAGE = "deutsch.token";
@@ -288,6 +298,10 @@ export const api = {
   logOut: () => request<void>("/api/auth/logout", { method: "POST" }),
   changePassword: (current: string, next: string) => request<LoggedIn>("/api/auth/password", json({ current, new: next })),
   deleteAccount: (password: string) => request<void>("/api/auth/delete-account", json({ password })),
+  adminUsers: () => request<AdminOverview>("/api/admin/users"),
+  adminSignup: (open: boolean) => request<void>("/api/admin/settings", { ...json({ signup_open: open }), method: "PUT" }),
+  adminResetPassword: (id: number) => request<{ username: string; password: string }>(`/api/admin/users/${id}/reset-password`, { method: "POST" }),
+  adminDeleteUser: (id: number) => request<void>(`/api/admin/users/${id}`, { method: "DELETE" }),
   stats: () => request<Stats>("/api/stats"),
   due: (limit = 20) => request<Card[]>(`/api/reviews/due?limit=${limit}`),
   session: (extra = false, limit = 20, scope: SessionScope = {}) => {

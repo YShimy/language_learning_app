@@ -3,7 +3,7 @@
 // here is opened by choice; the drill and the dialogues never count towards the
 // daily goal or appear in the daily session.
 
-import { api, type AloudAnswer, type AloudItem, type AloudRating, type Dialogue, type DialogueSummary, type Mission, type MissionSummary } from "./api";
+import { api, auth, type AloudAnswer, type AloudItem, type AloudRating, type Dialogue, type DialogueSummary, type Mission, type MissionSummary } from "./api";
 import { h, icon, render } from "./dom";
 import { ring } from "./session";
 import { canSpeak, NORMAL, SLOW, speak, speakLines, stopSpeaking } from "./speech";
@@ -81,7 +81,7 @@ function missionList(view: HTMLElement, missions: MissionSummary[]) {
           "div",
           { class: "group" },
           h("b", {}, `Next: ${next.title}`),
-          h("p", { class: "muted small" }, "A spoken role-play with Claude in voice mode. Your mistakes come back here for review."),
+          h("p", { class: "muted small" }, auth.isAdmin ? "A spoken role-play with Claude in voice mode. Your mistakes come back here for review." : "A spoken role-play with an AI app in voice mode, such as ChatGPT or Claude."),
           h("a", { class: "button primary", href: missionLink(next.slug) }, "Open the mission"),
         )
       : null,
@@ -97,6 +97,22 @@ function missionList(view: HTMLElement, missions: MissionSummary[]) {
   );
 }
 
+/** Only the owner's Claude is connected to this app; others report back by hand. */
+function missionSteps(): string[] {
+  if (auth.isAdmin)
+    return [
+      "Copy the mission and send it in a Claude chat.",
+      "Tap the voice button in the same chat and start talking. Set the voice language to German in Claude's settings first.",
+      "Say “Stopp” to end. Claude then saves your mistakes here.",
+    ];
+  return [
+    "Copy the mission and send it in a new chat in ChatGPT, Claude or another AI app with a voice mode.",
+    "Start voice mode in the same chat and talk.",
+    "Say “Stopp” to end. It lists your goals and mistakes. To review the mistakes here, copy them into Settings → Import a lesson report.",
+    "Come back and tap “I've done it”.",
+  ];
+}
+
 function missionPage(view: HTMLElement, onError: OnError, m: Mission) {
   const copied = h("p", { class: "small", role: "status" });
   const text = h("textarea", { rows: "8", readonly: "", "aria-label": "Mission text" });
@@ -105,7 +121,7 @@ function missionPage(view: HTMLElement, onError: OnError, m: Mission) {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(m.prompt);
-      render(copied, h("span", { class: "ok" }, "Copied. Now paste it into a Claude chat."));
+      render(copied, h("span", { class: "ok" }, auth.isAdmin ? "Copied. Now paste it into a Claude chat." : "Copied. Now paste it into a new chat."));
     } catch {
       details.open = true;
       text.select();
@@ -143,21 +159,18 @@ function missionPage(view: HTMLElement, onError: OnError, m: Mission) {
     h(
       "section",
       { class: "group" },
-      h("b", {}, "Do it with Claude"),
-      h(
-        "ol",
-        { class: "steps" },
-        h("li", {}, "Copy the mission and send it in a Claude chat."),
-        h("li", {}, "Tap the voice button in the same chat and start talking. Set the voice language to German in Claude's settings first."),
-        h("li", {}, "Say “Stopp” to end. Claude then saves your mistakes here."),
-      ),
+      h("b", {}, auth.isAdmin ? "Do it with Claude" : "Do it with your AI app"),
+      h("ol", { class: "steps" }, ...missionSteps().map((s) => h("li", {}, s))),
       h("button", { class: "primary", type: "button", onclick: () => void copy() }, "Copy the mission"),
       copied,
+      auth.isAdmin ? null : h("a", { class: "button secondary", href: "https://chatgpt.com/", target: "_blank", rel: "noopener" }, "Open ChatGPT"),
       h("a", { class: "button secondary", href: "https://claude.ai/new", target: "_blank", rel: "noopener" }, "Open Claude"),
       details,
     ),
     m.feedback ? h("section", { class: "gblock cue" }, h("span", { class: "cue-kind" }, "Last time"), m.feedback) : null,
-    h("button", { class: "linklike", type: "button", onclick: () => void markDone() }, "Mark as done myself"),
+    auth.isAdmin
+      ? h("button", { class: "linklike", type: "button", onclick: () => void markDone() }, "Mark as done myself")
+      : h("button", { class: "secondary", type: "button", onclick: () => void markDone() }, "I've done it"),
   );
 }
 

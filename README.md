@@ -37,6 +37,7 @@ A request passes CORS (outermost, so browser preflights get answered without the
 |---|---|
 | `GET /api/auth/status`, `POST /api/auth/signup`, `/login` | Open: is sign-up open, create an account, get a session token |
 | `POST /api/auth/logout`, `/password`, `/delete-account`, `GET /api/auth/me` | One's own account |
+| `GET /api/admin/users`, `POST …/{id}/reset-password`, `DELETE …/{id}`, `PUT /api/admin/settings` | Admin only: who uses the app and their streak, a new password, delete a user, open or close sign-up |
 | `POST /api/auth/claim` | The owner sets a username and password; needs `API_KEY` |
 | `GET /api/reviews/due?limit=20` | Cards due now, words and mistakes mixed, oldest first |
 | `POST /api/reviews/{word\|mistake}/{id}` | Body `{"grade": 0-5}`. Applies SM-2 and logs the review |
@@ -72,7 +73,7 @@ A Vite PWA in plain TypeScript (no framework), saved to the iPhone home screen. 
 
 **Conversation practice (Sprechen tab):** three exercises opened by choice; none of them creates a due review or counts towards the daily goal, streak or reminders. Code: `api/app/talk.py`, `web/src/talk.ts`.
 
-- *Missions:* one role-play per lesson (35 for A1, seeded by migration `0012` from `api/migrations/data/0012_a1_conversation.json`; 39 for A2, from `0013`) with goals and useful phrases. There is no paid API, so the talking happens in Claude's voice mode: the app copies a self-contained prompt into a Claude chat, and at the end Claude calls `finish_mission`, which stores the feedback and saves the mistakes for normal review. Without the connector, Claude prints the mistakes in the import format instead. Home suggests the latest open mission.
+- *Missions:* one role-play per lesson (35 for A1, seeded by migration `0012` from `api/migrations/data/0012_a1_conversation.json`; 39 for A2, from `0013`) with goals and useful phrases. There is no paid API, so the talking happens in Claude's voice mode: the app copies a self-contained prompt into a Claude chat, and at the end Claude calls `finish_mission`, which stores the feedback and saves the mistakes for normal review. Without the connector (every user but the owner), any AI app with a voice mode works: it prints the mistakes in the import format and the user marks the mission as done. Home suggests the latest open mission.
 - *Say it aloud:* an English sentence, a countdown (4 to 12 seconds by length), then the German is read aloud and you grade yourself. Sentences are the examples of known words plus the translate and reorder exercises of learned grammar topics. Ratings live in `aloud_answers`, apart from the words' SM-2 schedule; missed sentences come first next round.
 - *Listening:* 12 two-person dialogues (same migration) read by the device's own German voices, two different ones if it has them. Questions first, transcript after answering.
 

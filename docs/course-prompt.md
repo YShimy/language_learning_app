@@ -65,6 +65,42 @@ slug of the chapter that explains it.
 - **Grammar book for lessons 1-23:** say "fill the grammar book" and repeat until
   it says there is nothing left.
 
+## Once: complete lessons 1-23 for new learners
+
+Lessons 1-23 were taught in chats, so the app has their words but few of their
+explanations. Someone who signs up and starts at lesson 1 needs those. Paste this
+into the Deutsch chat; it works in batches, so answer "next" until it is done.
+
+```text
+Other people now learn from my app starting at lesson 1. Lessons 1-23 were taught
+in our chats, so many have no grammar chapter, few exercises or too few words.
+Complete them, oldest first, two lessons per reply. After each reply I say "next".
+
+Start with get_course, list_grammar_chapters and list what is missing for lessons
+1-20, then 22 and 23 (9 and 21 are checkpoints: skip them). A lesson is complete when it has:
+1. A grammar chapter, if its `grammar` is not empty: save_grammar_chapter with
+   lesson = its number. Write for a total beginner. Start with a decision block
+   (when do I use this?), then tables, a memory trick, the usual mistake, and at
+   least 6 examples with the key word highlighted. Don't rewrite chapters that exist.
+2. 12 exercises for that grammar: save_grammar_practice with the same lesson number.
+   Lessons 5, 7, 8, 10, 11, 13, 14, 15, 17 and 23 already have them: skip those.
+   Put every other correct answer in `accept`, because endings are judged strictly.
+3. At least 8 words. Lessons 5, 7, 8, 14 and 16 have the fewest. Call save_unit with
+   position = the lesson number, chapter = the chapter's slug, and ONLY the words to
+   add: words already in the lesson stay. Each needs an article and plural if it is a
+   noun, a translation, an example sentence with its translation, and `cloze` = the
+   exact form used in the example. Don't repeat a word from an earlier lesson.
+
+Rules: use only grammar and words taught up to that lesson. Never call save_session
+for this: that would put the content into my own reviews. Double-check every article,
+plural and verb form before saving. End each reply with one line per lesson: what you
+saved and what is still missing.
+```
+
+Lessons you have already learned then show "Learn N new words" in Kurs if words were
+added. They join your own reviews only if you tap it.
+
 The generated German is not checked by a teacher. If something looks wrong, tell
 the chat; it can re-save the chapter (same slug) or the lesson's words (same
-position, as long as you have not learned it yet).
+position; once somebody has learned the lesson, saving adds and corrects words but
+never removes one).

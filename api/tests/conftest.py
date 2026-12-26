@@ -60,7 +60,8 @@ def migrated_db():
     with get_engine().begin() as conn:
         conn.execute(
             text(
-                "TRUNCATE units, unit_words, drill_topics, drills, missions, dialogues"
+                "TRUNCATE units, unit_words, drill_topics, drills, missions, dialogues,"
+                " grammar_chapters"
                 " RESTART IDENTITY CASCADE"
             )
         )
