@@ -109,11 +109,11 @@ def infer_pos(w: WordIn) -> str | None:
     return None
 
 
-def apply_import(session: Session, data: ImportIn) -> ImportResult:
-    """Upsert in one transaction. Re-importing the same words is a no-op for
-    their schedule; re-importing a mistake counts it as made again and makes
-    it due now, unless the import is a backfill. ``due_at`` on an item sets
-    the first review of a new item only."""
+def apply_import(session: Session, user_id: int, data: ImportIn) -> ImportResult:
+    """Upsert into one user's words and mistakes, in one transaction.
+    Re-importing the same words is a no-op for their schedule; re-importing a
+    mistake counts it as made again and makes it due now, unless the import is a
+    backfill. ``due_at`` on an item sets the first review of a new item only."""
     result = ImportResult()
     lang = data.language_code
     now = datetime.now(UTC)
@@ -122,6 +122,7 @@ def apply_import(session: Session, data: ImportIn) -> ImportResult:
         guess = infer_pos(w) if w.pos is None else None
         existing = session.scalar(
             select(Word).where(
+                Word.user_id == user_id,
                 Word.language_code == lang,
                 Word.lemma == w.lemma,
                 Word.article.is_(None) if w.article is None else Word.article == w.article,
@@ -131,7 +132,7 @@ def apply_import(session: Session, data: ImportIn) -> ImportResult:
             fields = w.model_dump(exclude_none=True)
             if guess:
                 fields["pos"] = guess
-            session.add(Word(language_code=lang, **fields))
+            session.add(Word(user_id=user_id, language_code=lang, **fields))
             result.words_created += 1
         else:
             # Fill in or correct details, keep the review schedule.
@@ -164,6 +165,7 @@ def apply_import(session: Session, data: ImportIn) -> ImportResult:
         linked = chapter_id(m)
         existing = session.scalar(
             select(Mistake).where(
+                Mistake.user_id == user_id,
                 Mistake.language_code == lang,
                 Mistake.wrong == m.wrong,
                 Mistake.correct == m.correct,
@@ -171,7 +173,7 @@ def apply_import(session: Session, data: ImportIn) -> ImportResult:
         )
         if existing is None:
             fields = m.model_dump(exclude_none=True, exclude={"chapter"})
-            session.add(Mistake(language_code=lang, chapter_id=linked, **fields))
+            session.add(Mistake(user_id=user_id, language_code=lang, chapter_id=linked, **fields))
             result.mistakes_created += 1
         elif data.backfill:
             if linked:

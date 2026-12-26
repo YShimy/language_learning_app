@@ -11,7 +11,7 @@ from sqlalchemy import text
 
 from app import drills
 from app.db import get_engine
-from app.models import Drill
+from app.models import Drill, DrillProgress
 from app.schemas import DrillIn, DrillTopicIn
 from tests.conftest import HERE
 from tests.test_connector import call, mcp_client  # noqa: F401
@@ -111,11 +111,13 @@ def test_mixed_is_a_reserved_slug():
 
 
 def drill(n, topic_id=1, seen=False, right=False, due_in=0, ease=2.5):
-    return Drill(
-        id=n, topic_id=topic_id, position=n, ease=ease, content={},
-        interval_days=1 if seen else 0, repetitions=1 if right else 0,
+    progress = DrillProgress(
+        ease=ease, interval_days=1, repetitions=1 if right else 0,
         due_at=NOW + timedelta(days=due_in),
     )  # fmt: skip
+    return drills.Asked(
+        Drill(id=n, topic_id=topic_id, position=n, content={}), progress if seen else None
+    )
 
 
 def test_topic_round_is_due_then_unasked_then_shakiest():
@@ -126,21 +128,21 @@ def test_topic_round_is_due_then_unasked_then_shakiest():
         drill(4),
         drill(5, seen=True, due_in=-1),
     ]
-    assert [d.id for d in drills.pick_topic_drills(ds, 10, NOW)] == [5, 3, 4, 2, 1]
+    assert [d.drill.id for d in drills.pick_topic_drills(ds, 10, NOW)] == [5, 3, 4, 2, 1]
 
 
 def test_mixed_round_covers_every_topic_before_repeating_one():
     topics = [[drill(t * 100 + i, topic_id=t) for i in range(12)] for t in range(1, 6)]
     picked = drills.pick_mixed_drills(topics, 7, NOW, random.Random(1))
     assert len(picked) == 7
-    assert {d.topic_id for d in picked} == {1, 2, 3, 4, 5}
+    assert {d.drill.topic_id for d in picked} == {1, 2, 3, 4, 5}
 
 
 def test_mixed_round_prefers_weak_topics():
     strong = [drill(100 + i, 1, seen=True, right=True, due_in=9) for i in range(5)]
     weak = [drill(200 + i, 2, seen=True, due_in=-1) for i in range(5)]
     picked = drills.pick_mixed_drills([strong, weak], 1, NOW, random.Random(1))
-    assert picked[0].topic_id == 2
+    assert picked[0].drill.topic_id == 2
 
 
 # --- API --------------------------------------------------------------------------

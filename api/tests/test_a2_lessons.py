@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 import pytest
+from sqlalchemy import text
 
 from app.db import get_engine
 from app.schemas import ChapterIn, DialogueIn, DrillTopicIn, MissionIn, UnitIn
@@ -23,7 +24,10 @@ def a2(course):
 
     def run():
         with get_engine().begin() as conn:
+            # The seed reads units as they were at 0013, before accounts (0015).
+            conn.execute(text("ALTER TABLE units ADD COLUMN learned_at timestamptz"))
             migration.seed(conn, LESSONS)
+            conn.execute(text("ALTER TABLE units DROP COLUMN learned_at"))
 
     return run
 

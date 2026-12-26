@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from starlette.applications import Starlette
 
 from app import drills, grammar, service, talk, units
+from app.accounts import owner_id
 from app.db import get_engine
 from app.importer import apply_import
 from app.schemas import (
@@ -60,42 +61,48 @@ mcp = MCPServer(
 
 
 @contextmanager
-def _db() -> Iterator[Session]:
+def _db() -> Iterator[tuple[Session, int]]:
+    """A session, and whose data the tools read and write: always the owner's.
+    Only the owner has the connector key; other users have no Claude connection."""
     with sessionmaker(bind=get_engine(), expire_on_commit=False)() as session:
-        yield session
+        yield session, owner_id(session)
 
 
 @mcp.tool()
 def get_today_plan() -> dict:
     """What to focus on today: due review count, up to 10 due items, and the
     learner's most frequent mistakes. Call this first in every study session."""
-    with _db() as db:
-        stats = service.stats(db)
-        due = service.due_cards(db, 10)
-        weak = service.weak_mistakes(db, 5)
-        today = service.progress(db, 1)
-        mission = talk.next_mission(db)
+    with _db() as (db, me):
+        stats = service.stats(db, me)
+        due = service.due_cards(db, me, 10)
+        weak = service.weak_mistakes(db, me, 5)
+        today = service.progress(db, me, 1)
+        mission = talk.next_mission(db, me)
         return {
             "due_now": stats.due_now,
             "known_words": stats.words,
             "logged_mistakes": stats.mistakes,
             "reviews_done_today": sum(d["reviews"] for d in today),
             "due_items": [c.model_dump() for c in due],
-            "next_to_prepare": _lesson_brief(units.next_to_prepare(db)),
+            "next_to_prepare": _lesson_brief(units.next_to_prepare(db, me)),
             "lessons_ready_to_learn": [
                 {"position": u.position, "title": u.title, "words": u.words}
-                for u in units.list_units(db)
+                for u in units.list_units(db, me)
                 if u.status == "ready"
             ],
             "lessons_learned_in_app": [
-                {"position": u.position, "title": u.title, "learned_at": u.learned_at.isoformat()}
-                for u in units.learned_in_app(db)
+                {
+                    "position": u.position,
+                    "title": u.title,
+                    "learned_at": done.learned_at.isoformat(),
+                }
+                for u, done in units.learned_in_app(db, me)
             ],
             "frequent_mistakes": [
                 {"wrong": m.wrong, "correct": m.correct, "rule": m.rule, "times": m.times_seen}
                 for m in weak
             ],
-            "weak_grammar_topics": drills.weak_topics(db, service.now()),
+            "weak_grammar_topics": drills.weak_topics(db, me, service.now()),
             "suggested_mission": mission.model_dump() if mission else None,
         }
 
@@ -105,8 +112,8 @@ def get_due_reviews(limit: Annotated[int, Field(ge=1, le=100)] = 20) -> list[Rev
     """Words and mistakes due for spaced-repetition review now, oldest first.
     Words: front is English, back is the German. Mistakes: front is the wrong
     sentence, back is the correction, note is the rule."""
-    with _db() as db:
-        return service.due_cards(db, limit)
+    with _db() as (db, me):
+        return service.due_cards(db, me, limit)
 
 
 @mcp.tool()
@@ -122,8 +129,8 @@ def save_session(
     For nouns give article (der/die/das) and lemma separately, e.g.
     article="der", lemma="Vater", plural="Väter", translation="father"."""
     data = ImportIn(words=words or [], mistakes=mistakes or [])
-    with _db() as db:
-        return apply_import(db, data)
+    with _db() as (db, me):
+        return apply_import(db, me, data)
 
 
 @mcp.tool()
@@ -135,8 +142,8 @@ def save_grammar_chapter(chapter: ChapterIn) -> ChapterSaved:
     highlighted words). `when_to_use` is required and must say how to decide
     between cases. Include at least one example block. Cover only grammar the
     learner's course has already taught."""
-    with _db() as db:
-        return grammar.save_chapter(db, chapter)
+    with _db() as (db, me):
+        return grammar.save_chapter(db, me, chapter)
 
 
 @mcp.tool()
@@ -149,7 +156,7 @@ def save_grammar_practice(topic: DrillTopicIn) -> DrillTopicSaved:
     `lesson` is the lesson by which all of this grammar was taught. Use words the
     learner knows. Saving again keeps the progress of unchanged exercises and
     deletes the ones left out."""
-    with _db() as db:
+    with _db() as (db, me):
         return drills.save_topic(db, topic)
 
 
@@ -172,8 +179,8 @@ def get_course() -> list[UnitSummary]:
     focus, goals, status (planned = not written yet, ready = words staged,
     learned, review = checkpoint), word count and grammar chapter slug (null if
     it has none yet). Use it to see which lessons still need a chapter."""
-    with _db() as db:
-        return units.list_units(db)
+    with _db() as (db, me):
+        return units.list_units(db, me)
 
 
 @mcp.tool()
@@ -186,9 +193,9 @@ def save_unit(unit: UnitIn) -> UnitSummary:
     to the review pool until the learner learns the lesson in the app, so do not
     also list them in save_session. Saving again replaces the staged words,
     unless the lesson was already learned."""
-    with _db() as db:
+    with _db() as (db, me):
         try:
-            return units.save_unit(db, unit)
+            return units.save_unit(db, me, unit)
         except units.UnitError as err:
             raise ValueError(str(err)) from err
 
@@ -197,15 +204,15 @@ def save_unit(unit: UnitIn) -> UnitSummary:
 def list_grammar_chapters() -> list[ChapterSummary]:
     """The grammar chapters already in the book (slug, lesson, title), so you
     update an existing chapter instead of duplicating it."""
-    with _db() as db:
-        return grammar.list_chapters(db)
+    with _db() as (db, me):
+        return grammar.list_chapters(db, me)
 
 
 @mcp.tool()
 def search_words(query: str = "", limit: Annotated[int, Field(ge=1, le=500)] = 50) -> list[dict]:
     """Search the learner's vocabulary (German or English, substring match).
     Use it to check whether a word is already known before teaching it."""
-    with _db() as db:
+    with _db() as (db, me):
         return [
             {
                 "article": w.article,
@@ -213,16 +220,16 @@ def search_words(query: str = "", limit: Annotated[int, Field(ge=1, le=500)] = 5
                 "plural": w.plural,
                 "translation": w.translation,
             }
-            for w in service.search_words(db, query or None, limit)
+            for w in service.search_words(db, me, query or None, limit)
         ]
 
 
 @mcp.tool()
 def get_progress(days: Annotated[int, Field(ge=1, le=90)] = 7) -> dict:
     """Reviews per day and how many passed, for a weekly check-in."""
-    with _db() as db:
-        stats = service.stats(db)
-        goal = service.progress_snapshot(db)
+    with _db() as (db, me):
+        stats = service.stats(db, me)
+        goal = service.progress_snapshot(db, me)
         return {
             "streak_days": goal["streak"],
             "best_streak": goal["best_streak"],
@@ -232,7 +239,7 @@ def get_progress(days: Annotated[int, Field(ge=1, le=90)] = 7) -> dict:
             "known_words": stats.words,
             "logged_mistakes": stats.mistakes,
             "due_now": stats.due_now,
-            "days": service.progress(db, days),
+            "days": service.progress(db, me, days),
         }
 
 
@@ -244,19 +251,19 @@ def get_mission(
     """A conversation mission: a spoken role-play with goals and useful phrases.
     Give the slug, or a lesson number, or neither for the suggested next one.
     Then follow its `prompt` as the learner's instructions for the role-play."""
-    with _db() as db:
+    with _db() as (db, me):
         if slug is None and lesson is not None:
-            slug = next((m.slug for m in talk.list_missions(db) if m.lesson == lesson), None)
+            slug = next((m.slug for m in talk.list_missions(db, me) if m.lesson == lesson), None)
             if slug is None:
                 raise ValueError(
                     f"Lesson {lesson} has no mission yet. Write one with save_mission."
                 )
         elif slug is None:
-            suggested = talk.next_mission(db)
+            suggested = talk.next_mission(db, me)
             if suggested is None:
                 raise ValueError("Every mission is done. Ask which lesson to repeat.")
             slug = suggested.slug
-        mission = talk.get_mission(db, slug)
+        mission = talk.get_mission(db, me, slug)
         if mission is None:
             raise ValueError(f"No mission {slug!r}.")
         return mission
@@ -275,9 +282,9 @@ def finish_mission(
     the most useful mistakes (what they said, the correct German, a one-line
     rule). Mistakes and words go into the learner's reviews, so do not also send
     them with save_session. Leave out anything that may be a mishearing."""
-    with _db() as db:
+    with _db() as (db, me):
         done = talk.finish_mission(
-            db, slug, service.now(), goals_reached, feedback, mistakes or [], words or []
+            db, me, slug, service.now(), goals_reached, feedback, mistakes or [], words or []
         )
         if done is None:
             raise ValueError(f"No mission {slug!r}. get_mission shows the right slug.")
@@ -290,7 +297,7 @@ def save_mission(mission: MissionIn) -> TalkSaved:
     everyday situation that needs the lesson's grammar, who you play, your first
     German line, 2-6 goals and 3-10 useful phrases. Use only grammar taught up to
     that lesson."""
-    with _db() as db:
+    with _db() as (db, me):
         return talk.save_mission(db, mission)
 
 
@@ -300,7 +307,7 @@ def save_dialogue(dialogue: DialogueIn) -> TalkSaved:
     speakers, 8-14 short natural lines with English, and 3-4 multiple-choice
     questions in English about details the learner has to hear. The setting must
     not give the answers away. Use only grammar taught up to that lesson."""
-    with _db() as db:
+    with _db() as (db, me):
         return talk.save_dialogue(db, dialogue)
 
 

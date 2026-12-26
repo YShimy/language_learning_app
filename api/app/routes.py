@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app import drills, exercises, grammar, push, service, talk, tts, units
 from app import progress as goal
+from app.accounts import owner_id
 from app.config import Settings, get_settings, vapid_subject_ok
 from app.db import get_session
 from app.importer import apply_import, parse_text
@@ -58,17 +59,25 @@ from app.schemas import (
 
 router = APIRouter(prefix="/api")
 DbSession = Annotated[Session, Depends(get_session)]
-MODELS = service.MODELS
+
+
+def current_user_id(db: DbSession) -> int:
+    """Whose data a request reads and writes. The key check in app/auth.py has
+    already passed, and every key belongs to the owner."""
+    return owner_id(db)
+
+
+Me = Annotated[int, Depends(current_user_id)]
 
 
 @router.get("/reviews/due", response_model=list[ReviewCard])
-def due_reviews(db: DbSession, limit: int = Query(20, ge=1, le=100)):
-    return service.due_cards(db, limit)
+def due_reviews(db: DbSession, me: Me, limit: int = Query(20, ge=1, le=100)):
+    return service.due_cards(db, me, limit)
 
 
 @router.post("/reviews/{kind}/{item_id}", response_model=GradeOut)
-def grade_review(kind: ItemKind, item_id: int, body: GradeIn, db: DbSession):
-    item = db.get(MODELS[kind], item_id, with_for_update=True)
+def grade_review(kind: ItemKind, item_id: int, body: GradeIn, db: DbSession, me: Me):
+    item = service.owned_item(db, me, kind, item_id)
     if item is None:
         raise HTTPException(404, f"{kind} {item_id} not found")
 
@@ -86,6 +95,7 @@ def grade_review(kind: ItemKind, item_id: int, body: GradeIn, db: DbSession):
 @router.get("/session", response_model=SessionOut)
 def session(
     db: DbSession,
+    me: Me,
     limit: int = Query(20, ge=1, le=50),
     extra: bool = False,
     topic: str | None = Query(None, max_length=100),
@@ -99,39 +109,30 @@ def session(
     revises one lesson of the course (a checkpoint revises its whole range);
     ``drill`` practises one grammar topic, or all learned ones with "mixed"."""
     t = service.now()
-    due_total = service.stats(db).due_now
+    due_total = service.stats(db, me).due_now
     if drill is not None:
-        built = drills.practice(db, drill, limit, t, random.Random())
+        built = drills.practice(db, me, drill, limit, t, random.Random())
         if built is None:
             raise HTTPException(404, "No such grammar topic")
         return SessionOut(exercises=built, due_total=due_total)
     if lesson is not None:
-        words, mistakes = units.lesson_items(db, lesson, limit)
+        words, mistakes = units.lesson_items(db, me, lesson, limit)
     elif chapter:
-        words, mistakes = [], grammar.chapter_mistakes(db, chapter, limit)
+        words, mistakes = [], grammar.chapter_mistakes(db, me, chapter, limit)
     elif extra or topic:
-        words, mistakes = service.practice_items(db, limit, topic)
+        words, mistakes = service.practice_items(db, me, limit, topic)
     else:
-        words = list(
-            db.scalars(select(Word).where(Word.due_at <= t).order_by(Word.due_at).limit(limit))
-        )
-        mistakes = list(
-            db.scalars(
-                select(Mistake).where(Mistake.due_at <= t).order_by(Mistake.due_at).limit(limit)
-            )
-        )
-        # Keep the oldest `limit` due items overall, as the flashcard queue does.
-        keep = sorted([*words, *mistakes], key=lambda i: i.due_at)[:limit]
-        words = [i for i in keep if isinstance(i, Word)]
-        mistakes = [i for i in keep if isinstance(i, Mistake)]
-    pool = list(db.scalars(select(Word)))
+        due = service.due_items(db, me, limit)
+        words = [i for i in due if isinstance(i, Word)]
+        mistakes = [i for i in due if isinstance(i, Mistake)]
+    pool = list(db.scalars(select(Word).where(Word.user_id == me)))
     refs = grammar.chapter_refs(db, mistakes)
     built = exercises.build_session(words, mistakes, pool, random.Random(), refs)
     return SessionOut(exercises=built, due_total=due_total)
 
 
 @router.post("/session/results", response_model=ResultsOut)
-def session_results(body: ResultsIn, db: DbSession):
+def session_results(body: ResultsIn, db: DbSession, me: Me):
     """Grade items from an exercise session. Only the first result for an item
     in this request counts, so a retry inside a session can't double-grade."""
     graded = missing = 0
@@ -140,63 +141,66 @@ def session_results(body: ResultsIn, db: DbSession):
         if (r.kind, r.id) in seen:
             continue
         seen.add((r.kind, r.id))
-        item = db.get(service.GRADED[r.kind], r.id, with_for_update=True)
+        item = service.owned_item(db, me, r.kind, r.id)
         if item is None:
             missing += 1
             continue
         grade = exercises.grade_for(r.outcome, r.production)
         service.apply_grade(db, r.kind, item, grade, r.exercise_type, r.outcome)
         graded += 1
-    goal.record(db, graded, service.now())
+    goal.record(db, me, graded, service.now())
     db.commit()
-    return ResultsOut(graded=graded, missing=missing, progress=service.progress_snapshot(db))
+    return ResultsOut(graded=graded, missing=missing, progress=service.progress_snapshot(db, me))
 
 
 @router.get("/progress", response_model=ProgressOut)
-def get_progress(db: DbSession):
-    data = service.progress_snapshot(db)
+def get_progress(db: DbSession, me: Me):
+    data = service.progress_snapshot(db, me)
     db.commit()  # the settings row may have just been created
     return data
 
 
 @router.put("/settings", response_model=ProgressOut)
-def put_settings(body: SettingsIn, db: DbSession):
-    settings = goal.get_settings_row(db)
+def put_settings(body: SettingsIn, db: DbSession, me: Me):
+    settings = goal.get_settings_row(db, me)
     if body.timezone is not None:
         settings.timezone = body.timezone
     if body.streak_reminder_hour is not None:
         settings.streak_reminder_hour = body.streak_reminder_hour
     if body.daily_goal is not None:
-        goal.set_goal(db, body.daily_goal, service.now())
+        goal.set_goal(db, me, body.daily_goal, service.now())
     db.commit()
-    return service.progress_snapshot(db)
+    return service.progress_snapshot(db, me)
 
 
 @router.post("/import", response_model=ImportResult)
-def import_json(data: ImportIn, db: DbSession):
-    return apply_import(db, data)
+def import_json(data: ImportIn, db: DbSession, me: Me):
+    return apply_import(db, me, data)
 
 
 @router.post("/import/text", response_model=ImportResult)
 def import_text(
     db: DbSession,
+    me: Me,
     text: Annotated[str, Body(media_type="text/plain", max_length=200_000)],
     language_code: str = Query("de", pattern=r"^[a-z]{2,3}$"),
 ):
     words, mistakes, skipped = parse_text(text)
-    result = apply_import(db, ImportIn(language_code=language_code, words=words, mistakes=mistakes))
+    result = apply_import(
+        db, me, ImportIn(language_code=language_code, words=words, mistakes=mistakes)
+    )
     result.skipped = skipped
     return result
 
 
 @router.get("/words", response_model=list[VocabOut])
-def list_words(db: DbSession, q: str | None = None, limit: int = Query(500, ge=1, le=1000)):
-    return service.vocab(db, q, limit)
+def list_words(db: DbSession, me: Me, q: str | None = None, limit: int = Query(500, ge=1, le=1000)):
+    return service.vocab(db, me, q, limit)
 
 
 @router.put("/words/{word_id}/star", status_code=204)
-def star_word(word_id: int, body: StarIn, db: DbSession):
-    word = db.get(Word, word_id)
+def star_word(word_id: int, body: StarIn, db: DbSession, me: Me):
+    word = db.scalar(select(Word).where(Word.id == word_id, Word.user_id == me))
     if word is None:
         raise HTTPException(404, f"word {word_id} not found")
     word.starred = body.starred
@@ -204,14 +208,19 @@ def star_word(word_id: int, body: StarIn, db: DbSession):
 
 
 @router.get("/mistakes", response_model=list[MistakeOut])
-def list_mistakes(db: DbSession, limit: int = Query(200, ge=1, le=1000)):
-    stmt = select(Mistake).order_by(Mistake.times_seen.desc(), Mistake.id.desc()).limit(limit)
+def list_mistakes(db: DbSession, me: Me, limit: int = Query(200, ge=1, le=1000)):
+    stmt = (
+        select(Mistake)
+        .where(Mistake.user_id == me)
+        .order_by(Mistake.times_seen.desc(), Mistake.id.desc())
+        .limit(limit)
+    )
     return db.scalars(stmt).all()
 
 
 @router.get("/stats", response_model=Stats)
-def stats(db: DbSession):
-    return service.stats(db)
+def stats(db: DbSession, me: Me):
+    return service.stats(db, me)
 
 
 # --- Push reminders -----------------------------------------------------------
@@ -235,20 +244,26 @@ def push_public_key():
 
 
 @router.post("/push/subscribe", status_code=204)
-def push_subscribe(body: PushSubscriptionIn, db: DbSession):
+def push_subscribe(body: PushSubscriptionIn, db: DbSession, me: Me):
     _push_settings()
     sub = db.scalar(select(PushSubscription).where(PushSubscription.endpoint == body.endpoint))
     if sub is None:
         sub = PushSubscription(endpoint=body.endpoint)
         db.add(sub)
+    # One endpoint is one device: it follows whoever turned reminders on last.
+    sub.user_id = me
     sub.p256dh, sub.auth = body.keys.p256dh, body.keys.auth
     sub.timezone, sub.reminder_hour = body.timezone, body.reminder_hour
     db.commit()
 
 
 @router.post("/push/unsubscribe", status_code=204)
-def push_unsubscribe(body: EndpointIn, db: DbSession):
-    sub = db.scalar(select(PushSubscription).where(PushSubscription.endpoint == body.endpoint))
+def push_unsubscribe(body: EndpointIn, db: DbSession, me: Me):
+    sub = db.scalar(
+        select(PushSubscription).where(
+            PushSubscription.endpoint == body.endpoint, PushSubscription.user_id == me
+        )
+    )
     if sub is not None:
         db.delete(sub)
         db.commit()
@@ -261,33 +276,33 @@ def push_send_reminders(db: DbSession):
 
 
 @router.get("/grammar", response_model=list[ChapterSummary])
-def list_grammar(db: DbSession):
-    return grammar.list_chapters(db)
+def list_grammar(db: DbSession, me: Me):
+    return grammar.list_chapters(db, me)
 
 
 @router.get("/grammar/{slug}", response_model=ChapterOut)
-def get_grammar(slug: str, db: DbSession):
-    chapter = grammar.get_chapter(db, slug)
+def get_grammar(slug: str, db: DbSession, me: Me):
+    chapter = grammar.get_chapter(db, me, slug)
     if chapter is None:
         raise HTTPException(404, "No such chapter")
     return chapter
 
 
 @router.put("/grammar/{slug}", response_model=ChapterSaved)
-def put_grammar(slug: str, body: ChapterIn, db: DbSession):
+def put_grammar(slug: str, body: ChapterIn, db: DbSession, me: Me):
     if body.slug != slug:
         raise HTTPException(422, "Slug in the URL and in the body must match")
-    return grammar.save_chapter(db, body)
+    return grammar.save_chapter(db, me, body)
 
 
 @router.get("/drills", response_model=list[DrillTopicSummary])
-def list_drill_topics(db: DbSession):
-    return drills.list_topics(db, service.now())
+def list_drill_topics(db: DbSession, me: Me):
+    return drills.list_topics(db, me, service.now())
 
 
 @router.get("/drills/{slug}", response_model=DrillTopicOut)
-def get_drill_topic(slug: str, db: DbSession):
-    topic = drills.get_topic(db, slug, service.now())
+def get_drill_topic(slug: str, db: DbSession, me: Me):
+    topic = drills.get_topic(db, me, slug, service.now())
     if topic is None:
         raise HTTPException(404, "No such grammar topic")
     return topic
@@ -301,30 +316,30 @@ def put_drill_topic(slug: str, body: DrillTopicIn, db: DbSession):
 
 
 @router.get("/units", response_model=list[UnitSummary])
-def list_units(db: DbSession):
-    return units.list_units(db)
+def list_units(db: DbSession, me: Me):
+    return units.list_units(db, me)
 
 
 @router.get("/units/{unit_id}", response_model=UnitOut)
-def get_unit(unit_id: int, db: DbSession):
-    unit = units.get_unit(db, unit_id)
+def get_unit(unit_id: int, db: DbSession, me: Me):
+    unit = units.get_unit(db, me, unit_id)
     if unit is None:
         raise HTTPException(404, "No such unit")
     return unit
 
 
 @router.put("/units", response_model=UnitSummary)
-def put_unit(body: UnitIn, db: DbSession):
+def put_unit(body: UnitIn, db: DbSession, me: Me):
     try:
-        return units.save_unit(db, body)
+        return units.save_unit(db, me, body)
     except units.UnitError as err:
         raise HTTPException(409, str(err)) from err
 
 
 @router.post("/units/{unit_id}/learn", response_model=UnitLearned)
-def learn_unit(unit_id: int, db: DbSession):
+def learn_unit(unit_id: int, db: DbSession, me: Me):
     try:
-        done = units.learn_unit(db, unit_id)
+        done = units.learn_unit(db, me, unit_id)
     except units.UnitError as err:
         raise HTTPException(409, str(err)) from err
     if done is None:
@@ -336,13 +351,13 @@ def learn_unit(unit_id: int, db: DbSession):
 
 
 @router.get("/missions", response_model=list[MissionSummary])
-def list_missions(db: DbSession):
-    return talk.list_missions(db)
+def list_missions(db: DbSession, me: Me):
+    return talk.list_missions(db, me)
 
 
 @router.get("/missions/{slug}", response_model=MissionOut)
-def get_mission(slug: str, db: DbSession):
-    mission = talk.get_mission(db, slug)
+def get_mission(slug: str, db: DbSession, me: Me):
+    mission = talk.get_mission(db, me, slug)
     if mission is None:
         raise HTTPException(404, "No such mission")
     return mission
@@ -356,22 +371,22 @@ def put_mission(slug: str, body: MissionIn, db: DbSession):
 
 
 @router.post("/missions/{slug}/done", response_model=MissionFinished)
-def mission_done(slug: str, db: DbSession):
+def mission_done(slug: str, db: DbSession, me: Me):
     """Marked done by hand, for when Claude could not report it."""
-    done = talk.finish_mission(db, slug, service.now())
+    done = talk.finish_mission(db, me, slug, service.now())
     if done is None:
         raise HTTPException(404, "No such mission")
     return done
 
 
 @router.get("/dialogues", response_model=list[DialogueSummary])
-def list_dialogues(db: DbSession):
-    return talk.list_dialogues(db)
+def list_dialogues(db: DbSession, me: Me):
+    return talk.list_dialogues(db, me)
 
 
 @router.get("/dialogues/{slug}", response_model=DialogueOut)
-def get_dialogue(slug: str, db: DbSession):
-    dialogue = talk.get_dialogue(db, slug)
+def get_dialogue(slug: str, db: DbSession, me: Me):
+    dialogue = talk.get_dialogue(db, me, slug)
     if dialogue is None:
         raise HTTPException(404, "No such dialogue")
     return dialogue
@@ -385,21 +400,21 @@ def put_dialogue(slug: str, body: DialogueIn, db: DbSession):
 
 
 @router.post("/dialogues/{slug}/result", response_model=DialogueSummary)
-def dialogue_result(slug: str, body: DialogueResultIn, db: DbSession):
-    done = talk.record_dialogue(db, slug, body.correct, service.now())
+def dialogue_result(slug: str, body: DialogueResultIn, db: DbSession, me: Me):
+    done = talk.record_dialogue(db, me, slug, body.correct, service.now())
     if done is None:
         raise HTTPException(404, "No such dialogue")
     return done
 
 
 @router.get("/aloud", response_model=list[AloudItem])
-def aloud_round(db: DbSession, limit: int = Query(10, ge=1, le=50)):
-    return talk.aloud_round(db, limit, random.Random())
+def aloud_round(db: DbSession, me: Me, limit: int = Query(10, ge=1, le=50)):
+    return talk.aloud_round(db, me, limit, random.Random())
 
 
 @router.post("/aloud/answers", status_code=204)
-def aloud_answers(body: AloudAnswersIn, db: DbSession):
-    talk.record_aloud(db, body.answers, service.now())
+def aloud_answers(body: AloudAnswersIn, db: DbSession, me: Me):
+    talk.record_aloud(db, me, body.answers, service.now())
 
 
 class TtsIn(BaseModel):

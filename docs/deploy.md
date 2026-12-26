@@ -69,4 +69,6 @@ The key stays on the server: the app asks the API for audio, and the API calls G
 
 ## Rollback
 
-Render keeps previous deploys: service → Events → pick the last good deploy → Rollback. A rollback does **not** undo a database migration; migrations so far only add tables.
+Render keeps previous deploys: service → Events → pick the last good deploy → Rollback. A rollback does **not** undo a database migration.
+
+**Migration 0015 (accounts) changes existing tables**, so code from before it can't run on the new schema. It copies every table it touches to the schema `backup_0014` first, in the same transaction, so a failure leaves the database exactly as it was. To go back on purpose, run `alembic downgrade 0014` with the new code and the production `DATABASE_URL`, then roll back the service. That keeps the owner's progress and deletes other users' progress, because the old schema has no place for it. Once the new version has proved itself, free the space with `DROP SCHEMA backup_0014 CASCADE;` in the Neon SQL editor.

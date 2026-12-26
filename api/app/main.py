@@ -12,6 +12,7 @@ from sqlalchemy.orm import sessionmaker
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app import connector, service
+from app.accounts import owner_id
 from app.auth import BearerKeyMiddleware
 from app.config import Settings, get_settings
 from app.db import get_engine
@@ -74,9 +75,9 @@ def create_app(settings: Settings) -> FastAPI:
     def widget_cards():
         """Flashcards for the iPhone widget, which cannot hold an API key, so
         this is open. Vocabulary only (word, article, plural, type, translation,
-        example): no schedule, progress or mistakes."""
+        example): no schedule, progress or mistakes. Always the owner's words."""
         with sessionmaker(bind=get_engine())() as db:
-            return service.widget_cards(db, WIDGET_CARDS)
+            return service.widget_cards(db, owner_id(db), WIDGET_CARDS)
 
     app.include_router(router)
     app.mount("/mcp", connector.build_app(settings.host))

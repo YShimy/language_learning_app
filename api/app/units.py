@@ -1,8 +1,9 @@
 """The course: lessons (``units`` rows, position = lesson number) grouped by
 level and unit, and the new words the Claude project stages for each lesson.
 
-Staged words live in ``unit_words`` and enter ``words`` only on learn, so
-reviews, stats and reminders never see material the learner has not met.
+Lessons and their staged words (``unit_words``) are shared by every user. Learning
+a lesson records it in ``unit_progress`` and copies its words into the user's own
+``words``, so reviews, stats and reminders never see material they have not met.
 
 Words are tied to a lesson by number, through their topic ("Lesson 15: ..."),
 never by title: the course plan's titles differ from the older topic strings."""
@@ -10,10 +11,11 @@ never by title: the course plan's titles differ from the older topic strings."""
 from datetime import UTC, datetime
 
 from sqlalchemy import func, or_, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.importer import apply_import
-from app.models import GrammarChapter, Mistake, Unit, UnitWord, Word
+from app.models import GrammarChapter, Mistake, Unit, UnitProgress, UnitWord, Word
 from app.schemas import (
     ImportIn,
     UnitIn,
@@ -48,7 +50,7 @@ def lesson_range(unit: Unit) -> list[int]:
     return [unit.position]
 
 
-def save_unit(db: Session, data: UnitIn) -> UnitSummary:
+def save_unit(db: Session, user_id: int, data: UnitIn) -> UnitSummary:
     unit = db.scalar(select(Unit).where(Unit.position == data.position))
     if unit is None:
         if not data.title:
@@ -58,7 +60,7 @@ def save_unit(db: Session, data: UnitIn) -> UnitSummary:
         unit = Unit(position=data.position, title=data.title)
         db.add(unit)
         db.flush()
-    elif unit.learned_at is not None:
+    elif db.get(UnitProgress, {"user_id": user_id, "unit_id": unit.id}) is not None:
         raise UnitLearnedError(f"Unit {data.position} is already learned; its words can't change.")
     elif unit.kind != "lesson":
         raise UnitError(
@@ -73,10 +75,10 @@ def save_unit(db: Session, data: UnitIn) -> UnitSummary:
     for w in data.words:
         db.add(UnitWord(unit_id=unit.id, payload=w.model_dump(mode="json", exclude_none=True)))
     db.commit()
-    return _summaries(db, [unit])[0]
+    return _summaries(db, user_id, [unit])[0]
 
 
-def _summaries(db: Session, units: list[Unit]) -> list[UnitSummary]:
+def _summaries(db: Session, user_id: int, units: list[Unit]) -> list[UnitSummary]:
     if not units:
         return []
     staged = dict(
@@ -89,7 +91,9 @@ def _summaries(db: Session, units: list[Unit]) -> list[UnitSummary]:
     # Known words per lesson number, from their "Lesson N: ..." topic.
     known: dict[int, int] = {}
     for topic, count in db.execute(
-        select(Word.topic, func.count()).where(Word.topic.like("Lesson %:%")).group_by(Word.topic)
+        select(Word.topic, func.count())
+        .where(Word.user_id == user_id, Word.topic.like("Lesson %:%"))
+        .group_by(Word.topic)
     ):
         head = topic.split(":", 1)[0].removeprefix("Lesson ").strip()
         if head.isdigit():
@@ -102,9 +106,15 @@ def _summaries(db: Session, units: list[Unit]) -> list[UnitSummary]:
     ):
         chapters.setdefault(lesson, slug)
 
+    progress = {
+        p.unit_id: p
+        for p in db.scalars(select(UnitProgress).where(UnitProgress.user_id == user_id))
+    }
+
     out = []
     for u in units:
-        learned = u.learned_at is not None
+        done = progress.get(u.id)
+        learned = done is not None
         if u.kind != "lesson":
             status = "learned" if learned else "review"
         elif learned:
@@ -119,7 +129,7 @@ def _summaries(db: Session, units: list[Unit]) -> list[UnitSummary]:
                 words=known.get(u.position, 0) if learned else staged.get(u.id, 0),
                 chapter=u.chapter_slug or chapters.get(u.position),
                 learned=learned,
-                learned_via=u.learned_via,
+                learned_via=done.learned_via if done else None,
                 status=status,
                 level=u.level,
                 unit_number=u.unit_number,
@@ -134,54 +144,60 @@ def _summaries(db: Session, units: list[Unit]) -> list[UnitSummary]:
     return out
 
 
-def list_units(db: Session) -> list[UnitSummary]:
-    return _summaries(db, list(db.scalars(select(Unit).order_by(Unit.position))))
+def list_units(db: Session, user_id: int) -> list[UnitSummary]:
+    return _summaries(db, user_id, list(db.scalars(select(Unit).order_by(Unit.position))))
 
 
-def get_unit(db: Session, unit_id: int) -> UnitOut | None:
+def get_unit(db: Session, user_id: int, unit_id: int) -> UnitOut | None:
     unit = db.get(Unit, unit_id)
     if unit is None:
         return None
     rows = db.scalars(select(UnitWord).where(UnitWord.unit_id == unit.id).order_by(UnitWord.id))
     return UnitOut(
-        **_summaries(db, [unit])[0].model_dump(),
+        **_summaries(db, user_id, [unit])[0].model_dump(),
         topic=topic_for(unit),
         preview=[WordIn.model_validate(r.payload) for r in rows],
     )
 
 
-def learn_unit(db: Session, unit_id: int) -> UnitLearned | None:
-    """Move the unit's words into the review pool, due now. Safe to repeat: a
+def learn_unit(db: Session, user_id: int, unit_id: int) -> UnitLearned | None:
+    """Copy the unit's words into the user's review pool, due now. Safe to repeat: a
     word the learner already has keeps its schedule."""
     unit = db.get(Unit, unit_id)
     if unit is None:
         return None
     topic = topic_for(unit)
     rows = list(db.scalars(select(UnitWord).where(UnitWord.unit_id == unit.id)))
-    if not rows and unit.learned_at is None:
+    learned = db.get(UnitProgress, {"user_id": user_id, "unit_id": unit.id}) is not None
+    if not rows and not learned:
         raise UnitError(f"Lesson {unit.position} isn't written yet: it has no words to learn.")
     words = []
     for r in rows:
         w = WordIn.model_validate(r.payload)
         known = db.scalar(
             select(Word.id).where(
+                Word.user_id == user_id,
                 Word.lemma == w.lemma,
                 Word.article.is_(None) if w.article is None else Word.article == w.article,
             )
         )
         # A word already learned elsewhere keeps its own lesson grouping.
         words.append(w if known else w.model_copy(update={"topic": topic}))
-    result = apply_import(db, ImportIn(words=words))
-    if unit.learned_at is None:
-        unit.learned_at = datetime.now(UTC)
-        unit.learned_via = "app"
-        db.commit()
+    # apply_import commits, so the lesson and its words are saved together.
+    db.execute(
+        insert(UnitProgress)
+        .values(user_id=user_id, unit_id=unit.id, learned_at=datetime.now(UTC), learned_via="app")
+        .on_conflict_do_nothing()
+    )
+    result = apply_import(db, user_id, ImportIn(words=words))
     return UnitLearned(
         topic=topic, words_added=result.words_created, words_already_known=result.words_updated
     )
 
 
-def lesson_items(db: Session, position: int, limit: int) -> tuple[list[Word], list[Mistake]]:
+def lesson_items(
+    db: Session, user_id: int, position: int, limit: int
+) -> tuple[list[Word], list[Mistake]]:
     """Revise one lesson (or a checkpoint's range): its words, shakiest first,
     plus mistakes linked to grammar chapters of those lessons."""
     unit = db.scalar(select(Unit).where(Unit.position == position))
@@ -190,7 +206,9 @@ def lesson_items(db: Session, position: int, limit: int) -> tuple[list[Word], li
     words = list(
         db.scalars(
             select(Word)
-            .where(or_(*(Word.topic.like(topic_prefix(n)) for n in lessons)))
+            .where(
+                Word.user_id == user_id, or_(*(Word.topic.like(topic_prefix(n)) for n in lessons))
+            )
             .order_by(*order)
             .limit(limit)
         )
@@ -199,7 +217,7 @@ def lesson_items(db: Session, position: int, limit: int) -> tuple[list[Word], li
         db.scalars(
             select(Mistake)
             .join(GrammarChapter, Mistake.chapter_id == GrammarChapter.id)
-            .where(GrammarChapter.lesson.in_(lessons))
+            .where(Mistake.user_id == user_id, GrammarChapter.lesson.in_(lessons))
             .order_by(Mistake.ease.asc(), Mistake.due_at.asc())
             .limit(max(1, limit // 4))
         )
@@ -207,19 +225,38 @@ def lesson_items(db: Session, position: int, limit: int) -> tuple[list[Word], li
     return words, mistakes
 
 
-def next_to_prepare(db: Session) -> Unit | None:
+def next_to_prepare(db: Session, user_id: int) -> Unit | None:
     """The first planned lesson with no staged words: what the Claude project should write next."""
     has_words = select(UnitWord.id).where(UnitWord.unit_id == Unit.id).exists()
+    learned = (
+        select(UnitProgress.unit_id)
+        .where(UnitProgress.unit_id == Unit.id, UnitProgress.user_id == user_id)
+        .exists()
+    )
     return db.scalar(
         select(Unit)
-        .where(Unit.learned_at.is_(None), Unit.kind == "lesson", ~has_words)
+        .where(Unit.kind == "lesson", ~has_words, ~learned)
         .order_by(Unit.position)
         .limit(1)
     )
 
 
-def learned_in_app(db: Session, limit: int = 10) -> list[Unit]:
+def learned_in_app(db: Session, user_id: int, limit: int = 10) -> list[tuple[Unit, UnitProgress]]:
     stmt = (
-        select(Unit).where(Unit.learned_via == "app").order_by(Unit.learned_at.desc()).limit(limit)
+        select(Unit, UnitProgress)
+        .join(UnitProgress, UnitProgress.unit_id == Unit.id)
+        .where(UnitProgress.user_id == user_id, UnitProgress.learned_via == "app")
+        .order_by(UnitProgress.learned_at.desc())
+        .limit(limit)
     )
-    return list(db.scalars(stmt))
+    return [(unit, done) for unit, done in db.execute(stmt)]
+
+
+def learned_positions(db: Session, user_id: int) -> set[int]:
+    """The numbers of the lessons this user has learned."""
+    stmt = (
+        select(Unit.position)
+        .join(UnitProgress, UnitProgress.unit_id == Unit.id)
+        .where(UnitProgress.user_id == user_id)
+    )
+    return set(db.scalars(stmt))
