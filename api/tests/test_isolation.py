@@ -2,12 +2,15 @@
 everything; then a new user reads every endpoint and tries every write, also with
 the owner's ids."""
 
+from datetime import UTC, datetime
+
 import pytest
 from sqlalchemy import text
+from sqlalchemy.orm import Session
 
+from app import accounts
 from app.db import get_engine
-from app.identity import current_user_id
-from app.main import app
+from app.models import User
 from tests.conftest import OWNER_ID
 from tests.test_drills import topic
 from tests.test_push import SUB
@@ -22,21 +25,20 @@ PERSONAL = (
 
 @pytest.fixture
 def as_anna(client):
-    """Requests in this test come from a second, brand-new user."""
-    with get_engine().begin() as conn:
-        anna = conn.execute(
-            text("INSERT INTO users (username) VALUES ('anna') RETURNING id")
-        ).scalar_one()
+    """Call it, and every later request comes from Anna, a brand-new user with a
+    real login: nothing in between is faked. Gives her user id."""
 
-    def switch(on: bool = True):
-        if on:
-            app.dependency_overrides[current_user_id] = lambda: anna
-        else:
-            app.dependency_overrides.pop(current_user_id, None)
-        return anna
+    def switch() -> int:
+        with Session(get_engine()) as db:
+            anna = User(username="anna")
+            db.add(anna)
+            db.flush()
+            anna_id = anna.id
+            token = accounts.start_session(db, anna, True, datetime.now(UTC))
+        client.headers["authorization"] = f"Bearer {token}"
+        return anna_id
 
-    yield switch
-    app.dependency_overrides.pop(current_user_id, None)
+    return switch
 
 
 def rows_of(user_id: int) -> dict[str, list]:
@@ -179,6 +181,7 @@ def test_the_widget_and_the_connector_stay_the_owners(client, owner_data, as_ann
 
     as_anna()
     client.post("/api/import", json={"words": [{"lemma": "geheim", "translation": "secret"}]})
+    assert client.get("/api/stats").json()["words"] == 1
     assert "geheim" not in {c["lemma"] for c in anon.get("/widget/cards").json()["cards"]}
     assert call(client, "search_words", query="geheim")["result"] == []
     assert call(client, "get_today_plan")["known_words"] == 7

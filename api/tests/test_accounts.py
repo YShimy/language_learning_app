@@ -265,7 +265,12 @@ def test_every_route_needs_a_login_unless_listed(anon):
     """A new route that forgets its login fails here."""
     fake = accounts.TOKEN_PREFIX + "a" * 43  # right shape, so it passes the front door
     for method, path in api_routes():
-        url = path.replace("{unit_id}", "1").replace("{item_id}", "1").replace("{word_id}", "1")
+        url = (
+            path.replace("{unit_id}", "1")
+            .replace("{user_id}", "2")
+            .replace("{item_id}", "1")
+            .replace("{word_id}", "1")
+        )
         url = url.replace("{kind}", "word").replace("{slug}", "x")
         if path in OPEN_PATHS:
             continue

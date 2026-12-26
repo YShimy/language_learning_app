@@ -63,6 +63,7 @@ def _digest(token: str) -> str:
 
 def start_session(db: Session, user: User, remember: bool, now: datetime) -> str:
     db.execute(delete(UserSession).where(UserSession.expires_at <= now))
+    user.last_seen_at = now
     token = TOKEN_PREFIX + secrets.token_urlsafe(32)
     db.add(
         UserSession(
@@ -82,13 +83,14 @@ def session_user(db: Session, token: str, now: datetime) -> User | None:
     session = db.get(UserSession, _digest(token))
     if session is None or session.expires_at <= now:
         return None
+    user = db.get_one(User, session.user_id)
     # Hourly is precise enough for "last active", and saves a write per request.
     if now - session.last_used_at >= timedelta(hours=1):
-        session.last_used_at = now
+        session.last_used_at = user.last_seen_at = now
         if session.remember:
             session.expires_at = now + REMEMBERED
         db.commit()
-    return db.get(User, session.user_id)
+    return user
 
 
 def end_session(db: Session, token: str) -> None:

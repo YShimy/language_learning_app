@@ -8,7 +8,7 @@ from sqlalchemy import select
 from app import drills, exercises, grammar, push, service, talk, tts, units
 from app import progress as goal
 from app.config import Settings, get_settings, vapid_subject_ok
-from app.identity import Admin, DbSession, Me, current_user, require_shared_key
+from app.identity import Admin, CurrentUser, DbSession, Me, current_user, require_shared_key
 from app.importer import apply_import, parse_text
 from app.models import Mistake, PushSubscription, Word
 from app.schemas import (
@@ -363,8 +363,8 @@ def list_missions(db: DbSession, me: Me):
 
 
 @router.get("/missions/{slug}", response_model=MissionOut)
-def get_mission(slug: str, db: DbSession, me: Me):
-    mission = talk.get_mission(db, me, slug)
+def get_mission(slug: str, db: DbSession, user: CurrentUser):
+    mission = talk.get_mission(db, user.id, slug, connector=user.is_admin)
     if mission is None:
         raise HTTPException(404, "No such mission")
     return mission

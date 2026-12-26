@@ -566,3 +566,6 @@ button.primary[disabled] { opacity: 0.45; cursor: default; }
 .compact { width: auto; min-height: 44px; padding: 0 16px; flex: none; }
 .danger { color: var(--destructive); min-height: 44px; }
 .group .group { box-shadow: none; padding: 14px; border-radius: 14px; }
+.chip.danger { background: var(--bad-soft); }
+.people { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.secret { font: 600 20px/1.4 ui-monospace, Menlo, monospace; letter-spacing: 0.04em; user-select: all; -webkit-user-select: all; }

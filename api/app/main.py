@@ -13,6 +13,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app import connector, service
 from app.accounts import TOKEN_PREFIX, AccountError, owner_id
+from app.admin_routes import router as admin_router
 from app.auth import API, CONNECTOR, CRON, BearerKeyMiddleware
 from app.auth_routes import router as auth_router
 from app.config import Settings, get_settings
@@ -97,6 +98,7 @@ def create_app(settings: Settings) -> FastAPI:
         return JSONResponse({"detail": exc.detail}, exc.status, headers)
 
     app.include_router(auth_router)
+    app.include_router(admin_router)
     app.include_router(scheduler_router)
     app.include_router(router)
     app.mount("/mcp", connector.build_app(settings.host))

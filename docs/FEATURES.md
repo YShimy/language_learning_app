@@ -15,9 +15,10 @@ Each feature is covered by automated tests; all but grammar and conversation pra
 | Feature | What it does | Where |
 |---|---|---|
 | Accounts | Sign up with a username and password, "remember me" (90 days, or 12 hours without it), change password, delete account. New users start at lesson 1 with every lesson open. | App, login screen and Settings |
+| People (admin) | Who uses the app, when they were last here and their streak; give someone a new password; delete an account; close sign-up. | App, Settings → People and sign-up |
 | Practice | A mixed session of exercises for what is due: multiple choice, listening, der/die/das, fill the gap, typing, sentence building, matching, and fixing your own mistakes. The app checks answers (typos and missing umlauts pass but are shown; wrong articles fail) and turns the first attempt into the SM-2 grade. Wrong answers repeat once at the end. "Keep going" practises your shakiest items. | App, Üben tab |
 | Grammar practice | 22 A1 grammar topics with 12 exercises each: gaps, sentence order, fixing mistakes, translation. Practise one topic or a mixed round across all of them; the app shows which topics are solid. Endings are judged strictly. | App, Grammatik tab |
-| Conversation missions | A spoken role-play per lesson, done with Claude in voice mode; the mistakes come back into your reviews. | App, Sprechen tab |
+| Conversation missions | A spoken role-play per lesson, done with an AI app in voice mode. The owner's Claude saves the mistakes into the reviews by itself; others paste them into Import. | App, Sprechen tab |
 | Say it aloud | An English prompt and a countdown: say the German, hear it, grade yourself. Optional; never in the daily session. | App, Sprechen tab |
 | Listening | 12 two-person dialogues with questions first and the transcript after. Optional; never in the daily session. | App, Sprechen tab |
 | Import | Paste a lesson report. Lines under `WORTSCHATZ` (`der Vater, die Väter = father \| example`) become words; lines under `FEHLER` (`wrong -> correct -> rule`) become mistakes. Re-importing never duplicates a word; a repeated mistake counts as made again and comes back right away. Unreadable lines are listed with the reason. | App, Import tab |

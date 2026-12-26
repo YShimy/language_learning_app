@@ -1,5 +1,6 @@
 import "@fontsource-variable/inter";
 import "./style.css";
+import { adminView } from "./admin";
 import { accountSection, loginView, setupView } from "./account";
 import { type AccountUser, ApiError, api, auth, setLoggedOutHandler, setSlowHandler } from "./api";
 import { h, icon, render } from "./dom";
@@ -13,7 +14,17 @@ import { vocabView } from "./vocab";
 import { animateScreens, moveTabPill, pop, slideFrom } from "./fx";
 import { canSpeak, naturalVoice, savedSpeed, setSpeed, speak, SPEED_MAX, SPEED_MIN } from "./speech";
 
-const view = document.getElementById("view")!;
+let view = document.getElementById("view")!;
+
+/** Give the next screen an element of its own. A screen that is still loading when
+ * you move on then finishes in one that is no longer shown, and can't draw over
+ * the new screen. */
+function newScreen() {
+  const next = view.cloneNode(false) as HTMLElement;
+  view.replaceWith(next);
+  view = next;
+  animateScreens(view);
+}
 
 const status = h("div", { class: "status", hidden: "" }, "Waking the server, this can take up to a minute…");
 document.body.prepend(status);
@@ -36,10 +47,18 @@ function showError(err: unknown) {
   );
 }
 
+/** showError, for as long as the screen that asked for it is still the one shown. */
+function errorsHere() {
+  const mine = view;
+  return (err: unknown) => {
+    if (mine === view) showError(err);
+  };
+}
+
 // --- Review ------------------------------------------------------------------
 
 function reviewView() {
-  void homeView(view, showError);
+  void homeView(view, errorsHere());
 }
 
 // --- Import ------------------------------------------------------------------
@@ -95,7 +114,7 @@ function importView() {
 // --- Words -------------------------------------------------------------------
 
 function wordsView() {
-  void vocabView(view, showError);
+  void vocabView(view, errorsHere());
 }
 
 // --- Settings ----------------------------------------------------------------
@@ -105,6 +124,7 @@ function settingsView() {
     view,
     h("h1", {}, "Settings"),
     accountSection(me),
+    auth.isAdmin ? h("a", { class: "button secondary", href: "#/people" }, "People and sign-up") : null,
     appearanceSection(),
     canSpeak ? voiceSection() : null,
     reminderSection(),
@@ -294,18 +314,20 @@ function base64UrlToBytes(b64url: string): Uint8Array<ArrayBuffer> {
 
 const routes: Record<string, () => void> = {
   "#/review": reviewView,
-  "#/course": () => courseView(view, showError),
+  "#/course": () => courseView(view, errorsHere()),
   "#/import": importView,
   "#/words": wordsView,
-  "#/grammar": () => practiceView(view, showError),
-  "#/talk": () => talkView(view, showError),
+  "#/grammar": () => practiceView(view, errorsHere()),
+  "#/talk": () => talkView(view, errorsHere()),
   "#/settings": settingsView,
+  "#/people": () => adminView(view, errorsHere()),
 };
 
 let firstRoute = true;
 let tabIndex = 0;
 
 function route() {
+  newScreen();
   const loggedIn = !!auth.credential;
   const setup = location.hash === "#/setup" || (auth.usesApiKey && !!me?.needs_password);
   const outside = !loggedIn || setup; // no app behind these screens, so no tab bar
@@ -317,16 +339,17 @@ function route() {
   // book is #/grammar-book, and #/grammar/<slug> is one of its chapters.
   // Likewise the Sprechen tab: #/talk (missions), #/talk/aloud, #/talk/listen/<slug>, …
   const tabHash = ["#/grammar", "#/talk"].find((t) => hash.startsWith(t)) ?? hash;
+  const lit = ["#/people", "#/import"].includes(tabHash) ? "#/settings" : tabHash; // opened from Settings
   const tabs = [...document.querySelectorAll<HTMLAnchorElement>(".tabs a")];
-  tabs.forEach((a) => a.classList.toggle("active", a.getAttribute("href") === tabHash));
-  const idx = tabs.findIndex((a) => a.getAttribute("href") === tabHash);
+  tabs.forEach((a) => a.classList.toggle("active", a.getAttribute("href") === lit));
+  const idx = tabs.findIndex((a) => a.getAttribute("href") === lit);
   // A move to another tab slides the new screen in from that tab's side; a
   // move within a tab (a chapter, a lesson) keeps the plain rise.
   if (!firstRoute && idx !== -1 && idx !== tabIndex) slideFrom(idx > tabIndex ? 1 : -1);
   moveTabPill(document.querySelector<HTMLElement>(".tabs .pill")!, Math.max(0, idx), firstRoute, tabs[idx]?.querySelector("svg"));
   if (idx !== -1) tabIndex = idx;
   firstRoute = false;
-  if (hash === "#/grammar-book" || hash.startsWith("#/grammar/")) return void grammarView(view, showError);
+  if (hash === "#/grammar-book" || hash.startsWith("#/grammar/")) return void grammarView(view, errorsHere());
   (routes[tabHash] ?? reviewView)();
 }
 
@@ -334,7 +357,6 @@ applyTheme();
 applyPalette();
 void naturalVoice(); // ask early, so the first Listen tap doesn't wait for it
 watchSystemTheme();
-animateScreens(view);
 window.addEventListener("hashchange", route);
 
 /** Ask the server whose login this is. */

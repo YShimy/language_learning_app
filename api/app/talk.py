@@ -128,16 +128,26 @@ def next_mission(db: Session, user_id: int) -> MissionSummary | None:
     return todo[-1] if todo else None
 
 
-def mission_prompt(m: Mission) -> str:
-    """Self-contained, so the role-play works even if the connector is off."""
+def mission_prompt(m: Mission, connector: bool = True) -> str:
+    """Self-contained, so the role-play works even if the connector is off. Only
+    the owner has the connector; for others it works in any AI app with a voice mode."""
     c = m.content
+    fehler = "the mistakes under the heading FEHLER, one per line, as: wrong -> correct -> rule"
+    report = (
+        f"""\
+Then call the Deutsch app's finish_mission tool once with slug "{m.slug}", the number of goals I \
+managed, one or two sentences of feedback and those mistakes. If you can't use the tool, write \
+{fehler}"""
+        if connector
+        else f"Then write {fehler}"
+    )
     goals = "\n".join(f"{i}. {g}" for i, g in enumerate(c["goals"], start=1))
     phrases = "\n".join(f"- {p['de']} ({p['en']})" for p in c["phrases"])
     return f"""\
 Let's do a spoken German role-play. I'm learning German and have finished lesson {m.lesson} of my \
 course. I'll switch to voice mode now.
 
-Mission: {m.title} (slug: {m.slug})
+Mission: {m.title}
 The situation, as told to me ("you" is me): {c["situation"]}
 You play: {c["partner"]}
 
@@ -157,16 +167,13 @@ then go on.
 - End it when my goals are done, or when I say "Stopp".
 
 Afterwards, in English: tell me which goals I managed, then my three most useful mistakes (what I \
-said, the correct German, a one-line rule). Ignore anything that may just be a mishearing. Then \
-call the Deutsch app's finish_mission tool once with slug "{m.slug}", the number of goals I \
-managed, one or two sentences of feedback and those mistakes. If you can't use the tool, write \
-the mistakes under the heading FEHLER, one per line, as: wrong -> correct -> rule
+said, the correct German, a one-line rule). Ignore anything that may just be a mishearing. {report}
 
 Start now with: "{c["opener"]}"
 """
 
 
-def get_mission(db: Session, user_id: int, slug: str) -> MissionOut | None:
+def get_mission(db: Session, user_id: int, slug: str, connector: bool = True) -> MissionOut | None:
     m = db.scalar(select(Mission).where(Mission.slug == slug))
     if m is None:
         return None
@@ -175,7 +182,7 @@ def get_mission(db: Session, user_id: int, slug: str) -> MissionOut | None:
         **_mission_summary(m, done, unlocked_lessons(db, user_id)).model_dump(),
         **m.content,
         feedback=done.feedback if done else None,
-        prompt=mission_prompt(m),
+        prompt=mission_prompt(m, connector),
     )
 
 
