@@ -526,9 +526,12 @@ class UnitSummary(BaseModel):
     # Staged words for a lesson not yet learned; words in the review pool once learned.
     words: int
     chapter: str | None
+    practice: str | None  # the lesson's grammar exercises, if any
     learned: bool
     learned_via: str | None
-    # planned: not written yet; ready: words staged, can be learned; learned;
+    # Learned lessons only: words added to the lesson since, not learned yet.
+    new_words: int
+    # planned: not written yet; ready: has words or exercises, can be learned; learned;
     # review: a checkpoint or assessment, practised over its lesson range.
     status: LessonStatus
     level: str | None

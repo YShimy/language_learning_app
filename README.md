@@ -1,6 +1,6 @@
 # Deutsch learning app
 
-A personal, single-user German-learning app: it stores the vocabulary and mistakes from my lessons and schedules them for review with spaced repetition (SM-2), and my Claude project writes into it directly through an MCP connector.
+A German-learning app with one shared course (Pre-A1 to A2) and personal progress for each user: it schedules every word and mistake for review with spaced repetition (SM-2). My Claude project writes the lessons and my own mistakes into it through an MCP connector.
 
 The app itself is small on purpose. The engineering focus is on how it is built, tested, deployed and operated, under one constraint: **zero hosting cost, no credit card anywhere**.
 
@@ -14,29 +14,33 @@ The app itself is small on purpose. The engineering focus is on how it is built,
 - Lets Claude read due reviews and save each session's words and mistakes through an MCP connector, so nothing is copy-pasted.
 - Reads the German aloud with the browser's own speech synthesis (no paid service). Speaking practice was removed: it does not work reliably on iPhone.
 - Tracks a daily goal (answers per day, adjustable in the app) and a streak with an automatic freeze (earned every 7th day of a streak, at most 2 kept, used on a missed day), and sends a daily reminder plus a "streak at risk" warning, both skipped once the goal is met.
-- Keeps everything behind an API key: deny by default, with only the health probes open.
+- Has accounts: open sign-up with a username and password, "remember me", and words, schedule, streak and reminders per user ([ADR 0003](docs/adr/0003-accounts.md)).
+- Denies by default: only the health probes, the login endpoints and the widget's vocabulary cards are open.
 
 ## Architecture
 
 ```
- iPhone home-screen PWA ──HTTPS + Bearer key──▶ FastAPI (container) ──▶ PostgreSQL
+ iPhone home-screen PWA ──HTTPS + session ────▶ FastAPI (container) ──▶ PostgreSQL
  (web/, static host)                            api/                     (Neon in prod,
                                                  │                       compose locally)
                                                  ├─ /healthz  liveness, no DB
                                                  ├─ /readyz   readiness, SELECT 1
-                                                 ├─ /api/*    key required (web app)
+                                                 ├─ /api/*    login required (web app)
  Claude (Deutsch project) ──HTTPS + Bearer key──▶└─ /mcp       key required (MCP, stateless)
 ```
 
-A request passes CORS (outermost, so browser preflights get answered without the key), then the Bearer-key check, then routing. Migrations (Alembic) run when the container starts, then uvicorn takes over as PID 1.
+A request passes CORS (outermost, so browser preflights get answered without the key), then a body-size limit, then the front door (`app/auth.py`: a known key or a session-shaped token), then routing, where `app/identity.py` looks up whose session it is and every query is limited to that user. Migrations (Alembic) run when the container starts, then uvicorn takes over as PID 1.
 
 ### API
 
 | Method and path | Purpose |
 |---|---|
+| `GET /api/auth/status`, `POST /api/auth/signup`, `/login` | Open: is sign-up open, create an account, get a session token |
+| `POST /api/auth/logout`, `/password`, `/delete-account`, `GET /api/auth/me` | One's own account |
+| `POST /api/auth/claim` | The owner sets a username and password; needs `API_KEY` |
 | `GET /api/reviews/due?limit=20` | Cards due now, words and mistakes mixed, oldest first |
 | `POST /api/reviews/{word\|mistake}/{id}` | Body `{"grade": 0-5}`. Applies SM-2 and logs the review |
-| `GET /api/session?limit=20&extra=false` | A mixed exercise session for the web app (answers included: single user) |
+| `GET /api/session?limit=20&extra=false` | A mixed exercise session for the web app (answers included: checking happens in the app, and cheating only fools yourself) |
 | `POST /api/session/results` | First-attempt results per item; maps to SM-2 grades and logs exercise type and outcome |
 | `POST /api/import` | JSON: `{"words": [...], "mistakes": [...]}` |
 | `GET /api/progress`, `PUT /api/settings` | Daily goal, streak, freezes, last 7 days; change the goal, time zone and streak-warning hour |
@@ -56,7 +60,7 @@ FEHLER
 
 ### Web app (`web/`)
 
-A Vite PWA in plain TypeScript (no framework), saved to the iPhone home screen. Six screens: **Üben** (practice session), **Sprechen** (conversation practice), **Kurs** (the course plan), **Wörter** (the vocab book), **Grammatik** (the grammar book), **Settings** (Appearance: System / Light / Dark, remembered on the device; also links to Import, to paste a lesson report) (API URL and key, stored only on the device).
+A Vite PWA in plain TypeScript (no framework), saved to the iPhone home screen. Six screens: **Üben** (practice session), **Sprechen** (conversation practice), **Kurs** (the course plan), **Wörter** (the vocab book), **Grammatik** (the grammar book), **Settings** (Appearance: System / Light / Dark, remembered on the device; also links to Import, to paste a lesson report; account: change password, log out). Without a login the app shows only Log in / Sign up.
 
 **Practice session:** the API builds a mixed set of exercises from what is due (`GET /api/session`): multiple choice both ways, listen-and-choose, listen-and-type, der/die/das, fill the gap (choose or type), type the German, put the sentence in order, match pairs, and for your mistakes "which sentence is correct" and "fix it". New words get recognition exercises; as an item is answered correctly the exercises move to typing and sentence building. The app checks your answer: small typos and missing umlauts pass but the difference is shown; a wrong or missing article always fails; "I was right" overrides. The first attempt at each item becomes its SM-2 grade (wrong 1, typo 3, recognised 4, produced from memory 5) through `POST /api/session/results`; a wrong answer is asked again once at the end of the session without being graded twice. "Keep going" serves your shakiest items when nothing is due. 🔊 reads German aloud (speech synthesis); there is no speaking practice.
 
@@ -74,7 +78,7 @@ A Vite PWA in plain TypeScript (no framework), saved to the iPhone home screen. 
 
 API: `GET /api/missions`, `GET/PUT /api/missions/{slug}`, `POST /api/missions/{slug}/done`, `GET /api/dialogues`, `GET/PUT /api/dialogues/{slug}`, `POST /api/dialogues/{slug}/result`, `GET /api/aloud`, `POST /api/aloud/answers`.
 
-**Course (Kurs tab):** the course plan (Pre-A1 to A2.2, lessons 1-74, seeded by migrations `0008` and `0011` from the outline the Deutsch chat follows) grouped by level and unit. Each lesson is *planned* (not written yet), *ready* (the Deutsch chat staged its words with `save_unit`: **Learn**) or *learned* (**Revise** practises its words, matched by lesson number, plus mistakes linked to its grammar chapter). The A2 lessons (36-74) are already written: migration `0013` stages their words, chapters, grammar practice, missions and dialogues from `api/migrations/data/0013_a2_lessons.json`, so they start as *ready*. Checkpoints revise their lesson range. Staged words enter the review pool only on Learn, so reviews, stats and reminders never see them before. `get_today_plan` names `next_to_prepare` so the chat always knows what to write next; `get_course` lists the plan. Zero cost: the chat writes the content, no paid API. Setup and the prompt for the chat: [docs/course-prompt.md](docs/course-prompt.md). API: `GET /api/units`, `GET /api/units/{id}`, `PUT /api/units`, `POST /api/units/{id}/learn`, `GET /api/session?lesson=`.
+**Course (Kurs tab):** the course plan (Pre-A1 to A2.2, lessons 1-74, seeded by migrations `0008` and `0011` from the outline the Deutsch chat follows) grouped by level and unit. Each lesson is *planned* (not written yet), *ready* (it has words from `save_unit` or grammar exercises: **Learn**) or *learned* (**Revise** practises its words, matched by lesson number, plus mistakes linked to its grammar chapter; a lesson with few words is topped up with its grammar exercises). The A2 lessons (36-74) are already written: migration `0013` stages their words, chapters, grammar practice, missions and dialogues from `api/migrations/data/0013_a2_lessons.json`, so they start as *ready*. Checkpoints revise their lesson range. Staged words enter the review pool only on Learn, so reviews, stats and reminders never see them before. `get_today_plan` names `next_to_prepare` so the chat always knows what to write next; `get_course` lists the plan. Zero cost: the chat writes the content, no paid API. Setup and the prompt for the chat: [docs/course-prompt.md](docs/course-prompt.md). API: `GET /api/units`, `GET /api/units/{id}`, `PUT /api/units`, `POST /api/units/{id}/learn`, `GET /api/session?lesson=`.
 
 **Goal and streak:** the home screen shows the streak, a goal ring, the last seven days and a stepper for the goal (5 to 100 answers; a matching round counts as five). The goal is judged per day in the phone's time zone and past days keep the goal they had. The streak is computed from the history of days that met the goal (`api/app/progress.py`), so it can't drift.
 
@@ -138,7 +142,7 @@ curl localhost:8000/api/reviews/due -H "authorization: Bearer $API_KEY"
 ```bash
 cd web
 npm ci
-VITE_API_URL=http://localhost:8000 npm run dev   # http://localhost:5173, then paste your API_KEY
+VITE_API_URL=http://localhost:8000 npm run dev   # http://localhost:5173, then open #/setup with your API_KEY
 ```
 
 `VITE_API_URL` sets the default API URL at build time (without it, the live API). Settings can override it on the device under "Server address".
@@ -159,7 +163,7 @@ ruff check . && ruff format --check .
 | Variable | Required | Meaning |
 |---|---|---|
 | `DATABASE_URL` | yes | `postgres://…` or `postgresql://…` (normalised to the psycopg 3 driver) |
-| `API_KEY` | yes | At least 32 characters. The app **refuses to start** without it |
+| `API_KEY` | yes | At least 32 characters. The app **refuses to start** without it. Acts for the owner, and sets the owner's login |
 | `CONNECTOR_API_KEY` | no | Separate key for the Claude connector, so the phone's key and Claude's key can be rotated independently. Either key is accepted |
 | `PUBLIC_HOST` | in production | Public hostname, for the MCP `Host` check. Falls back to `RENDER_EXTERNAL_HOSTNAME`, then `localhost` |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | for reminders | Generate with `python -m app.push --generate-keys` (in `api/`). Reminders are off until all three VAPID vars are set |
@@ -175,6 +179,7 @@ docker compose down -v           # -v also deletes the local database volume
 
 ## Design decisions
 
+- **Accounts:** shared course, personal progress, opaque sessions. See [ADR 0003](docs/adr/0003-accounts.md).
 - **SM-2 for scheduling**, kept as pure functions in `api/app/srs.py` with a review log next to it. See [ADR 0002](docs/adr/0002-phase-1-scheduling-and-data.md).
 - **Real Postgres in tests, not SQLite.** The schema relies on Postgres features (`NULLS NOT DISTINCT`, `timestamptz`), and the tests run the Alembic migrations, so the migrations are tested too.
 - **Liveness and readiness are separate.** `/healthz` never touches the database: Neon suspends idle compute, and a host shouldn't restart a healthy container because the database is waking up.
@@ -183,8 +188,8 @@ docker compose down -v           # -v also deletes the local database volume
 
 ## Known limitations
 
-- Static keys (at most two) and one user. Fine for a personal app; not a multi-user design.
-- No rate limiting.
+- No email, so a forgotten password is reset by the admin.
+- Throttles (login, sign-up, voice clips) are in memory: right for one instance only.
 - The image is built in CI but not pushed or deployed yet (Phase 4).
 - Times are UTC. A card due "tomorrow" is due 24 hours after the review, not at local midnight.
 

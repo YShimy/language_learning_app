@@ -191,8 +191,10 @@ def save_unit(unit: UnitIn) -> UnitSummary:
     form used in the example. position = the lesson number from the course plan;
     title is only needed for a lesson outside the plan. The words are NOT added
     to the review pool until the learner learns the lesson in the app, so do not
-    also list them in save_session. Saving again replaces the staged words,
-    unless the lesson was already learned."""
+    also list them in save_session. Saving again replaces the staged words; once
+    somebody has learned the lesson it only adds new words and corrects the ones
+    that are there. The course is shared, so this also works for a lesson the
+    owner already learned: other learners start from lesson 1."""
     with _db() as (db, me):
         try:
             return units.save_unit(db, me, unit)

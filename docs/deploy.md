@@ -33,7 +33,7 @@ cd api && python -m app.push --generate-keys    # VAPID_PUBLIC_KEY / VAPID_PRIVA
 | 5 | GitHub repo secrets | `API_URL` and `API_KEY` are only needed for the manual fallback workflows (reminder, keepalive); the schedule itself lives in cron-job.org (step 5b) | `github_actions_secret` |
 | 5b | [cron-job.org](https://cron-job.org) (free account) | Job 1 `deutsch keep-alive`: `GET https://deutsch-api-<suffix>.onrender.com/healthz`, every 10 min, only hours 04–22 UTC (set the account time zone to UTC). Job 2 `deutsch reminders`: `POST https://deutsch-api-<suffix>.onrender.com/api/push/send-reminders`, every 15 min, all day, header `Authorization: Bearer <CRON_API_KEY>`. Enable "notify on failure". | (manual, no provider) |
 | 6 | Claude | Settings → Connectors: change the connector URL to `https://deutsch-api-<suffix>.onrender.com/mcp`, API key = `CONNECTOR_API_KEY` | (manual, no API) |
-| 7 | iPhone | Open the web URL in Safari → Share → Add to Home Screen → open it → Settings: API URL + `API_KEY` → Daily reminder on | (manual) |
+| 7 | iPhone | Open the web URL in Safari → Share → Add to Home Screen → open it → "Sign up" says sign-up is not open yet → open `<web URL>/#/setup`, paste `API_KEY`, choose your username and password (this opens sign-up for others) → Settings → Daily reminder on | (manual) |
 
 The API runs `alembic upgrade head` on every start (Render's pre-deploy command is paid-only).
 
@@ -72,3 +72,7 @@ The key stays on the server: the app asks the API for audio, and the API calls G
 Render keeps previous deploys: service → Events → pick the last good deploy → Rollback. A rollback does **not** undo a database migration.
 
 **Migration 0015 (accounts) changes existing tables**, so code from before it can't run on the new schema. It copies every table it touches to the schema `backup_0014` first, in the same transaction, so a failure leaves the database exactly as it was. To go back on purpose, run `alembic downgrade 0014` with the new code and the production `DATABASE_URL`, then roll back the service. That keeps the owner's progress and deletes other users' progress, because the old schema has no place for it. Once the new version has proved itself, free the space with `DROP SCHEMA backup_0014 CASCADE;` in the Neon SQL editor.
+
+## The owner's login
+
+`API_KEY` is the master key. In the app, `<web URL>/#/setup` asks for it and sets the owner's username and password; use it the first time and whenever the password is forgotten. It ends every other session of the owner. Never put the password or its hash in the repository, a migration or a log.

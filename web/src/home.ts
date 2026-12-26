@@ -35,10 +35,15 @@ export async function homeView(view: HTMLElement, onError: (e: unknown) => void)
   }
 
   // A failed lookup must not block practice: units and missions are optional.
-  const [waiting, mission] = await Promise.all([
-    api.units().then((us) => us.find((u) => u.status === "ready"), () => undefined),
+  const [units, mission] = await Promise.all([
+    api.units().catch(() => []),
     api.missions().then(suggestedMission, (): MissionSummary | undefined => undefined),
   ]);
+
+  const waiting = units.find((u) => u.status === "ready");
+  // Nothing learned yet: practice has nothing to ask, so the first lesson is the way in.
+  const fresh = !!waiting && !p.due_now && !units.some((u) => u.learned);
+  const learn = () => void learnView(view, onError, waiting!.id, () => void homeView(view, onError));
 
   const change = async (delta: number) => {
     const next = Math.min(100, Math.max(5, p.today.goal + delta));
@@ -58,7 +63,16 @@ export async function homeView(view: HTMLElement, onError: (e: unknown) => void)
     const doneNum = h("b", {}, String(done));
     render(
       view,
-      h("h1", {}, "Üben"),
+      h("h1", {}, fresh ? "Willkommen!" : "Üben"),
+      fresh
+        ? h(
+            "div",
+            { class: "group beam" },
+            h("b", {}, `Start with Lesson ${waiting.position}: ${waiting.title}`),
+            h("p", { class: "muted small" }, "Meet the new words, then practise them. They come back for review just before you'd forget them. The whole course is under Kurs, and you can start anywhere."),
+            h("button", { class: "primary shimmer", type: "button", onclick: learn }, "Start learning"),
+          )
+        : null,
       h(
         "div",
         { class: "streak-card" },
@@ -86,17 +100,19 @@ export async function homeView(view: HTMLElement, onError: (e: unknown) => void)
           ),
         ),
       ),
-      h(
+      fresh
+        ? null
+        : h(
         "button",
         { class: `primary${p.due_now ? " shimmer" : ""}`, onclick: () => sessionView(view, onError, false, () => void homeView(view, onError)) },
         p.due_now ? `Start (${p.due_now} due)` : "Practise",
       ),
-      waiting
+      waiting && !fresh
         ? h(
             "div",
             { class: "group new-lesson beam" },
-            h("div", {}, h("b", {}, `New: Lesson ${waiting.position}`), h("p", { class: "muted small" }, `${waiting.title} · ${waiting.words} new words`)),
-            h("button", { class: "secondary", type: "button", onclick: () => void learnView(view, onError, waiting.id, () => void homeView(view, onError)) }, "Learn"),
+            h("div", {}, h("b", {}, `New: Lesson ${waiting.position}`), h("p", { class: "muted small" }, waiting.words ? `${waiting.title} · ${waiting.words} new words` : waiting.title)),
+            h("button", { class: "secondary", type: "button", onclick: learn }, "Learn"),
           )
         : null,
       mission

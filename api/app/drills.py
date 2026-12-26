@@ -200,6 +200,21 @@ def pick_mixed_drills(
     return picked
 
 
+def lesson_drills(
+    db: Session, user_id: int, lessons: Sequence[int], limit: int, now: datetime, rng: random.Random
+) -> list[Exercise]:
+    """Exercises to round off a lesson that has few words of its own. Only from
+    lessons the user has learned, so a checkpoint never asks about new grammar."""
+    wanted = set(lessons) & units.learned_positions(db, user_id)
+    loaded = [(t, ds) for t, ds in _load(db, user_id) if t.lesson in wanted]
+    refs = _chapter_refs(db, [t for t, _ in loaded])
+    if len(loaded) == 1:
+        picked = pick_topic_drills(loaded[0][1], limit, now)
+    else:
+        picked = pick_mixed_drills([ds for _, ds in loaded], limit, now, rng)
+    return [exercises.drill_exercise(d.drill, rng, refs.get(d.drill.topic_id)) for d in picked]
+
+
 def practice(
     db: Session, user_id: int, slug: str, limit: int, now: datetime, rng: random.Random
 ) -> list[Exercise] | None:

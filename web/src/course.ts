@@ -1,7 +1,7 @@
 // The course: levels, units and lessons in order. A ready lesson can be
 // learned, a learned one revised; a checkpoint revises its whole range.
 
-import { api, type UnitSummary } from "./api";
+import { api, auth, type UnitSummary } from "./api";
 import { h, render } from "./dom";
 import { groupCourse } from "./group";
 import { learnView } from "./learn";
@@ -32,15 +32,24 @@ export async function courseView(view: HTMLElement, onError: (e: unknown) => voi
   const learned = lessons.filter((l) => l.learned && l.kind === "lesson").length;
   const total = lessons.filter((l) => l.kind === "lesson").length;
 
+  // A checkpoint can only revise what was learned in its range.
+  const known = (c: UnitSummary) =>
+    lessons.some((l) => l.learned && l.kind === "lesson" && l.position >= (c.review_from ?? 0) && l.position <= (c.review_to ?? 0));
+
   const row = (l: UnitSummary) => {
     const actions: Node[] = [];
     if (l.status === "ready")
       actions.push(h("button", { class: "chip practise", type: "button", onclick: () => void learnView(view, onError, l.id, back) }, "Learn"));
-    if (l.status === "learned" || l.status === "review") {
+    if (l.new_words)
+      actions.push(
+        h("button", { class: "chip practise", type: "button", onclick: () => void learnView(view, onError, l.id, back) }, `Learn ${l.new_words} new word${l.new_words > 1 ? "s" : ""}`),
+      );
+    if (l.status === "learned" || (l.status === "review" && known(l))) {
       const label = l.kind === "lesson" ? "Revise" : `Revise ${l.review_from}–${l.review_to}`;
       actions.push(h("button", { class: "chip practise", type: "button", onclick: () => sessionView(view, onError, true, back, { lesson: l.position }) }, label));
     }
     if (l.chapter) actions.push(h("a", { class: "chip", href: `#/grammar/${l.chapter}` }, "Grammar"));
+    else if (l.practice) actions.push(h("a", { class: "chip", href: `#/grammar-practice/${l.practice}` }, "Grammar"));
     return h(
       "li",
       { class: `lesson ${l.status} ${l.position === current.position ? "current" : ""}` },
@@ -70,7 +79,11 @@ export async function courseView(view: HTMLElement, onError: (e: unknown) => voi
           "div",
           { class: "empty-state" },
           h("p", {}, `Lesson ${nextPlanned.position} isn't written yet.`),
-          h("p", { class: "small muted" }, "Ask your Deutsch chat: “Prepare my next lesson.” It writes the words and grammar straight into the app."),
+          h(
+            "p",
+            { class: "small muted" },
+            auth.isAdmin ? "Ask your Deutsch chat: “Prepare my next lesson.” It writes the words and grammar straight into the app." : "It will appear here once it is.",
+          ),
         )
       : null,
     ...groupCourse(lessons).map((lv) => {

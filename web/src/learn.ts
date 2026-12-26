@@ -29,6 +29,9 @@ export async function learnView(view: HTMLElement, onError: (e: unknown) => void
     h("h1", {}, `Lesson ${unit.position}`),
     h("p", { class: "muted" }, unit.title),
     unit.chapter ? h("a", { class: "chapter-link", href: `#/grammar/${unit.chapter}` }, "Read the grammar chapter first") : null,
+    // No full chapter: the exercises' page has the rule in brief.
+    !unit.chapter && unit.practice ? h("a", { class: "chapter-link", href: `#/grammar-practice/${unit.practice}` }, "Read the rule in brief first") : null,
+    unit.preview.length ? null : h("p", {}, "This lesson has no new words. It practises its grammar with words you already know."),
     h(
       "ul",
       { class: "words" },
@@ -49,6 +52,6 @@ export async function learnView(view: HTMLElement, onError: (e: unknown) => void
         );
       }),
     ),
-    h("button", { class: "primary", type: "button", onclick: () => void start() }, unit.learned ? "Practise again" : "Start learning"),
+    h("button", { class: "primary", type: "button", onclick: () => void start() }, unit.new_words ? "Learn the new words" : unit.learned ? "Practise again" : "Start learning"),
   );
 }

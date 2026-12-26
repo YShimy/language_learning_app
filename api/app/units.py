@@ -15,7 +15,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.importer import apply_import
-from app.models import GrammarChapter, Mistake, Unit, UnitProgress, UnitWord, Word
+from app.models import DrillTopic, GrammarChapter, Mistake, Unit, UnitProgress, UnitWord, Word
 from app.schemas import (
     ImportIn,
     UnitIn,
@@ -28,10 +28,6 @@ from app.schemas import (
 
 class UnitError(Exception):
     """A request the lesson's state does not allow (HTTP 409)."""
-
-
-class UnitLearnedError(UnitError):
-    """The unit was already learned, so its words can no longer be replaced."""
 
 
 def topic_for(unit: Unit) -> str:
@@ -50,7 +46,14 @@ def lesson_range(unit: Unit) -> list[int]:
     return [unit.position]
 
 
+def _word_key(payload: dict) -> tuple[str | None, str]:
+    return payload.get("article"), payload["lemma"]
+
+
 def save_unit(db: Session, user_id: int, data: UnitIn) -> UnitSummary:
+    """Write a lesson's words. Until somebody has learned the lesson, saving again
+    replaces them. After that it only adds and corrects: a word people have
+    learned must not disappear from its lesson."""
     unit = db.scalar(select(Unit).where(Unit.position == data.position))
     if unit is None:
         if not data.title:
@@ -60,20 +63,24 @@ def save_unit(db: Session, user_id: int, data: UnitIn) -> UnitSummary:
         unit = Unit(position=data.position, title=data.title)
         db.add(unit)
         db.flush()
-    elif db.get(UnitProgress, {"user_id": user_id, "unit_id": unit.id}) is not None:
-        raise UnitLearnedError(f"Unit {data.position} is already learned; its words can't change.")
     elif unit.kind != "lesson":
         raise UnitError(
             f"Lesson {data.position} is a {unit.kind}: it revises, it has no new words."
         )
     elif unit.level is None and data.title:
         unit.title = data.title  # the course plan's own titles are never overwritten
-    unit.chapter_slug = data.chapter
+    unit.chapter_slug = data.chapter or unit.chapter_slug
+    in_use = db.scalar(select(UnitProgress.unit_id).where(UnitProgress.unit_id == unit.id).limit(1))
+    new = {
+        _word_key(p): p for p in (w.model_dump(mode="json", exclude_none=True) for w in data.words)
+    }
     for old in db.scalars(select(UnitWord).where(UnitWord.unit_id == unit.id)):
-        db.delete(old)
+        if in_use is None:
+            db.delete(old)
+        elif _word_key(old.payload) in new:
+            old.payload = old.payload | new.pop(_word_key(old.payload))
     db.flush()
-    for w in data.words:
-        db.add(UnitWord(unit_id=unit.id, payload=w.model_dump(mode="json", exclude_none=True)))
+    db.add_all(UnitWord(unit_id=unit.id, payload=p) for p in new.values())
     db.commit()
     return _summaries(db, user_id, [unit])[0]
 
@@ -106,6 +113,27 @@ def _summaries(db: Session, user_id: int, units: list[Unit]) -> list[UnitSummary
     ):
         chapters.setdefault(lesson, slug)
 
+    practice: dict[int, str] = {}
+    for lesson, slug in db.execute(
+        select(DrillTopic.lesson, DrillTopic.slug)
+        .where(DrillTopic.lesson.is_not(None))
+        .order_by(DrillTopic.id)
+    ):
+        practice.setdefault(lesson, slug)
+    # Lesson words the user doesn't have, for lessons that grew after they learned them.
+    missing = dict(
+        db.execute(
+            select(UnitWord.unit_id, func.count())
+            .where(
+                UnitWord.unit_id.in_([u.id for u in units]),
+                ~select(Word.id)
+                .where(Word.user_id == user_id, Word.lemma == UnitWord.payload["lemma"].astext)
+                .exists(),
+            )
+            .group_by(UnitWord.unit_id)
+        ).all()
+    )
+
     progress = {
         p.unit_id: p
         for p in db.scalars(select(UnitProgress).where(UnitProgress.user_id == user_id))
@@ -120,7 +148,7 @@ def _summaries(db: Session, user_id: int, units: list[Unit]) -> list[UnitSummary
         elif learned:
             status = "learned"
         else:
-            status = "ready" if staged.get(u.id) else "planned"
+            status = "ready" if staged.get(u.id) or u.position in practice else "planned"
         out.append(
             UnitSummary(
                 id=u.id,
@@ -128,7 +156,9 @@ def _summaries(db: Session, user_id: int, units: list[Unit]) -> list[UnitSummary
                 title=u.title,
                 words=known.get(u.position, 0) if learned else staged.get(u.id, 0),
                 chapter=u.chapter_slug or chapters.get(u.position),
+                practice=practice.get(u.position),
                 learned=learned,
+                new_words=missing.get(u.id, 0) if learned else 0,
                 learned_via=done.learned_via if done else None,
                 status=status,
                 level=u.level,
@@ -169,8 +199,10 @@ def learn_unit(db: Session, user_id: int, unit_id: int) -> UnitLearned | None:
     topic = topic_for(unit)
     rows = list(db.scalars(select(UnitWord).where(UnitWord.unit_id == unit.id)))
     learned = db.get(UnitProgress, {"user_id": user_id, "unit_id": unit.id}) is not None
-    if not rows and not learned:
-        raise UnitError(f"Lesson {unit.position} isn't written yet: it has no words to learn.")
+    has_drills = select(DrillTopic.id).where(DrillTopic.lesson == unit.position).limit(1)
+    if not rows and not learned and db.scalar(has_drills) is None:
+        # A pure grammar lesson has exercises and no words; this one has neither.
+        raise UnitError(f"Lesson {unit.position} isn't written yet: it has nothing to learn.")
     words = []
     for r in rows:
         w = WordIn.model_validate(r.payload)
@@ -195,13 +227,17 @@ def learn_unit(db: Session, user_id: int, unit_id: int) -> UnitLearned | None:
     )
 
 
+def lessons_covered(db: Session, position: int) -> list[int]:
+    unit = db.scalar(select(Unit).where(Unit.position == position))
+    return lesson_range(unit) if unit else [position]
+
+
 def lesson_items(
     db: Session, user_id: int, position: int, limit: int
 ) -> tuple[list[Word], list[Mistake]]:
     """Revise one lesson (or a checkpoint's range): its words, shakiest first,
     plus mistakes linked to grammar chapters of those lessons."""
-    unit = db.scalar(select(Unit).where(Unit.position == position))
-    lessons = lesson_range(unit) if unit else [position]
+    lessons = lessons_covered(db, position)
     order = (Word.ease.asc(), Word.repetitions.asc(), Word.due_at.asc())
     words = list(
         db.scalars(

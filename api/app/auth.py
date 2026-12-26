@@ -1,7 +1,9 @@
-"""Bearer API-key check as a pure ASGI middleware.
+"""The front door: refuse every request without a key, as a pure ASGI middleware.
 
-Accepts any of several keys, so the phone and the Claude connector can hold
-different keys and each can be rotated alone.
+It knows the shared keys (the owner's API_KEY, the Claude connector's, the
+scheduler's), so each can be rotated alone. A user's session token only has its
+shape checked here, and only for /api: looking it up needs the database, which
+app/identity.py does. Which kind of credential it was is noted in the scope.
 
 Why pure ASGI and not ``@app.middleware("http")``: Starlette's
 BaseHTTPMiddleware wraps the response body, which can interfere with
@@ -19,27 +21,32 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 log = logging.getLogger("api.auth")
 
+KIND = "deutsch.auth"  # scope key; its value is one of:
+API, CONNECTOR, CRON, SESSION = "api", "connector", "cron", "session"
+
 
 class BearerKeyMiddleware:
     def __init__(
         self,
         app: ASGIApp,
-        api_keys: Iterable[str],
+        api_keys: Mapping[str, str | None],
         open_paths: Iterable[str] = (),
         open_prefixes: Iterable[str] = (),
-        scoped_keys: Mapping[tuple[str, str], Iterable[str]] | None = None,
+        scoped_keys: Mapping[tuple[str, str], Mapping[str, str | None]] | None = None,
+        session_prefix: str | None = None,
     ) -> None:
         self.app = app
         self.open_paths = frozenset(open_paths)
         self.open_prefixes = tuple(open_prefixes)
         self.expected = self._encode(api_keys)
+        self.session = f"Bearer {session_prefix}".encode() if session_prefix else None
         # (method, path) -> keys that work for that one endpoint and nothing else.
         # Lets a third-party scheduler hold a key that can only trigger its job.
         self.scoped = {route: self._encode(keys) for route, keys in (scoped_keys or {}).items()}
 
     @staticmethod
-    def _encode(keys: Iterable[str]) -> list[bytes]:
-        return [f"Bearer {k}".encode() for k in keys if k]
+    def _encode(keys: Mapping[str, str | None]) -> list[tuple[str, bytes]]:
+        return [(kind, f"Bearer {k}".encode()) for kind, k in keys.items() if k]
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         # Lifespan (and anything that isn't an HTTP request) passes straight through.
@@ -47,8 +54,8 @@ class BearerKeyMiddleware:
             await self.app(scope, receive, send)
             return
 
-        if self._authorized(scope):
-            await self.app(scope, receive, send)
+        if kind := self._identify(scope):
+            await self.app({**scope, KIND: kind}, receive, send)
             return
 
         # Log that a request was refused, never what it sent.
@@ -59,7 +66,7 @@ class BearerKeyMiddleware:
     def _is_open(self, path: str) -> bool:
         return path in self.open_paths or path.startswith(self.open_prefixes)
 
-    def _authorized(self, scope: Scope) -> bool:
+    def _identify(self, scope: Scope) -> str | None:
         presented = b""
         for name, value in scope["headers"]:
             if name == b"authorization":
@@ -70,8 +77,13 @@ class BearerKeyMiddleware:
         # Check every key, without stopping early, so the time taken doesn't
         # reveal which key (if any) was close.
         allowed = self.expected + self.scoped.get((scope["method"], scope["path"]), [])
-        matches = [secrets.compare_digest(presented, k) for k in allowed]
-        return any(matches)
+        matches = [kind for kind, k in allowed if secrets.compare_digest(presented, k)]
+        if matches:
+            return matches[0]
+        # Never for /mcp: that is the owner's connector.
+        if self.session and presented.startswith(self.session):
+            return SESSION if scope["path"].startswith("/api/") else None
+        return None
 
     @staticmethod
     async def _reject(send: Send) -> None:

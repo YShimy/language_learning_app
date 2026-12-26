@@ -57,7 +57,7 @@ function topicList(view: HTMLElement, onError: (e: unknown) => void, topics: Dri
           h("p", { class: "muted small" }, "A mixed round asks about every topic, weakest first, so you have to spot the rule yourself."),
           h("button", { class: "primary", type: "button", onclick: mixed }, "Mixed practice"),
         )
-      : h("div", { class: "empty-state" }, h("p", {}, "No grammar topics yet.")),
+      : h("div", { class: "empty-state" }, h("p", {}, topics.length ? "Mixed practice opens once you've learned a lesson with grammar. You can already look at any topic below." : "No grammar topics yet.")),
     h(
       "ul",
       { class: "chapters" },
