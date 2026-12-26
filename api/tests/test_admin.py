@@ -1,6 +1,6 @@
 """The admin screen: list users, reset a password, delete a user, close sign-up."""
 
-from tests.conftest import OWNER_ID
+from tests.conftest import CONNECTOR_KEY, OWNER_ID
 from tests.test_accounts import PASSWORD, bearer, claimed, log_in, sign_up, sql  # noqa: F401
 from tests.test_talk import MISSIONS
 
@@ -27,7 +27,8 @@ def test_admin_sees_activity_but_no_answers(anon, claimed):  # noqa: F811
     assert set(seen["Anna"]) == {
         "id", "username", "is_admin", "created_at", "last_seen_at", "streak", "lessons",
     }  # fmt: skip
-    assert anon.get("/api/admin/users", headers=bearer(anna)).status_code == 403
+    for token in (anna, CONNECTOR_KEY):
+        assert anon.get("/api/admin/users", headers=bearer(token)).status_code == 403
 
 
 def test_reset_password_gives_a_new_one_and_ends_sessions(anon, claimed):  # noqa: F811

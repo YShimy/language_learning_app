@@ -10,10 +10,12 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 
 from app import accounts, progress, service
-from app.identity import DbSession, require_admin
+from app.identity import DbSession, not_the_connector, require_admin
 from app.models import UnitProgress, User
 
-router = APIRouter(prefix="/api/admin", dependencies=[Depends(require_admin)])
+router = APIRouter(
+    prefix="/api/admin", dependencies=[Depends(require_admin), Depends(not_the_connector)]
+)
 
 # No 0/O or 1/l/I: the admin reads the password out or sends it in a chat.
 READABLE = "abcdefghjkmnpqrstuvwxyz23456789"

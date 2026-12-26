@@ -35,6 +35,6 @@ Less code to get wrong, but another account to run, and most need email or a soc
 
 **Good:** the owner's data moved without visible change; new users cost a few rows; a leaked database holds no usable token; sessions can be ended at once.
 
-**Bad:** no self-service password reset. Throttles live in memory, so they reset on a deploy and would need a shared store with several instances. Isolation depends on application code and its tests; Postgres row-level security would be a second lock.
+**Bad:** a user's `words` are copies, so a corrected word reaches only people who learn the lesson later; people who already learned it are offered new words, not corrections. No self-service password reset. Throttles live in memory, so they reset on a deploy and would need a shared store with several instances. Isolation depends on application code and its tests; Postgres row-level security would be a second lock.
 
 **Risks:** open sign-up on a free host can be flooded. The signals are many new names in the admin screen or `429` responses in the logs; the answer is closing sign-up there.

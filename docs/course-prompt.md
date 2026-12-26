@@ -90,6 +90,8 @@ Start with get_course, list_grammar_chapters and list what is missing for lesson
    add: words already in the lesson stay. Each needs an article and plural if it is a
    noun, a translation, an example sentence with its translation, and `cloze` = the
    exact form used in the example. Don't repeat a word from an earlier lesson.
+   I have learned these lessons, so a lesson's size is `words` + `new_words`: the words
+   you add are counted in `new_words`, and `words` stays the same.
 
 Rules: use only grammar and words taught up to that lesson. Never call save_session
 for this: that would put the content into my own reviews. Double-check every article,

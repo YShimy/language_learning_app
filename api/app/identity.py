@@ -47,6 +47,12 @@ def require_admin(user: CurrentUser) -> User:
     return user
 
 
+def not_the_connector(request: Request) -> None:
+    """The connector acts for the owner, but a chat has no business managing accounts."""
+    if request.scope.get(KIND) == CONNECTOR:
+        raise HTTPException(403, "The connector can't manage accounts.")
+
+
 def require_api_key(request: Request) -> None:
     """The owner's own key: a session, even the owner's, is not enough."""
     if request.scope.get(KIND) != API:
