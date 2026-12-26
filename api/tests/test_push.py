@@ -9,8 +9,9 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.db import get_engine
-from app.models import AppSettings, DailyActivity, PushSubscription
+from app.models import AppSettings, DailyActivity, PushSubscription, User
 from app.push import send_reminders
+from tests.conftest import OWNER_ID
 
 SUB = {
     "endpoint": "https://push.example/abc",
@@ -63,7 +64,11 @@ def test_sends_once_per_local_day_after_the_hour(db):
 
 
 def test_skips_when_todays_goal_is_met(db):
-    db.add(DailyActivity(day=date(2026, 12, 14), exercises_done=20, goal=20, goal_met=True))
+    db.add(
+        DailyActivity(
+            user_id=OWNER_ID, day=date(2026, 12, 14), exercises_done=20, goal=20, goal_met=True
+        )
+    )
     db.commit()
     send = FakeSend()
     run = send_reminders(db, get_settings(), AFTER, send)
@@ -72,7 +77,11 @@ def test_skips_when_todays_goal_is_met(db):
 
 
 def test_some_practice_below_the_goal_still_gets_the_reminder(db):
-    db.add(DailyActivity(day=date(2026, 12, 14), exercises_done=5, goal=20, goal_met=False))
+    db.add(
+        DailyActivity(
+            user_id=OWNER_ID, day=date(2026, 12, 14), exercises_done=5, goal=20, goal_met=False
+        )
+    )
     db.commit()
     send = FakeSend()
     assert send_reminders(db, get_settings(), AFTER, send).sent == 1
@@ -81,7 +90,11 @@ def test_some_practice_below_the_goal_still_gets_the_reminder(db):
 
 def _streak_of_three(db):
     for d in (11, 12, 13):
-        db.add(DailyActivity(day=date(2026, 12, d), exercises_done=20, goal=20, goal_met=True))
+        db.add(
+            DailyActivity(
+                user_id=OWNER_ID, day=date(2026, 12, d), exercises_done=20, goal=20, goal_met=True
+            )
+        )
     db.commit()
 
 
@@ -90,7 +103,11 @@ LATE = datetime(2026, 12, 14, 19, 30, tzinfo=UTC)  # 21:30 in Cairo, past the 21
 
 def test_streak_at_risk_goes_out_once_after_the_daily_reminder(db):
     _streak_of_three(db)
-    db.add(AppSettings(id=1, daily_goal=20, timezone="Africa/Cairo", streak_reminder_hour=21))
+    db.add(
+        AppSettings(
+            user_id=OWNER_ID, daily_goal=20, timezone="Africa/Cairo", streak_reminder_hour=21
+        )
+    )
     db.commit()
     send = FakeSend()
     first = send_reminders(db, get_settings(), AFTER, send)  # 19:30: daily only
@@ -103,7 +120,11 @@ def test_streak_at_risk_goes_out_once_after_the_daily_reminder(db):
 
 
 def test_no_streak_warning_when_the_goal_is_met_or_there_is_no_streak(db):
-    db.add(AppSettings(id=1, daily_goal=20, timezone="Africa/Cairo", streak_reminder_hour=21))
+    db.add(
+        AppSettings(
+            user_id=OWNER_ID, daily_goal=20, timezone="Africa/Cairo", streak_reminder_hour=21
+        )
+    )
     db.commit()
     send = FakeSend()
     # No streak: the daily reminder goes, the streak warning does not.
@@ -113,7 +134,11 @@ def test_no_streak_warning_when_the_goal_is_met_or_there_is_no_streak(db):
 
 def test_one_run_never_sends_both_reminders(db):
     _streak_of_three(db)
-    db.add(AppSettings(id=1, daily_goal=20, timezone="Africa/Cairo", streak_reminder_hour=19))
+    db.add(
+        AppSettings(
+            user_id=OWNER_ID, daily_goal=20, timezone="Africa/Cairo", streak_reminder_hour=19
+        )
+    )
     db.commit()
     send = FakeSend()
     run = send_reminders(db, get_settings(), AFTER, send)
@@ -178,3 +203,21 @@ def test_real_vapid_signing_accepts_configured_subject(monkeypatch, db, subject)
         assert "authorization: vapid t=" in curls[0].lower()
     finally:
         get_settings.cache_clear()
+
+
+def test_each_user_is_reminded_by_their_own_goal(db):
+    """The owner met today's goal, Anna did not: only Anna hears from us."""
+    db.add(User(id=2, username="anna"))
+    db.flush()
+    db.add(DailyActivity(user_id=OWNER_ID, day=date(2026, 12, 14), exercises_done=20, goal=20,
+                         goal_met=True))  # fmt: skip
+    db.add(DailyActivity(user_id=2, day=date(2026, 12, 14), exercises_done=8, goal=20,
+                         goal_met=False))  # fmt: skip
+    db.add(PushSubscription(user_id=2, endpoint="https://push.example/anna", p256dh="k", auth="a",
+                            timezone="Africa/Cairo", reminder_hour=19))  # fmt: skip
+    db.commit()
+    send = FakeSend()
+    run = send_reminders(db, get_settings(), AFTER, send)
+    assert (run.sent, run.skipped_studied) == (1, 1)
+    assert send.calls[0]["subscription_info"]["endpoint"] == "https://push.example/anna"
+    assert "12 more" in json.loads(send.calls[0]["data"])["body"]

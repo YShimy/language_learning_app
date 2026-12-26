@@ -7,12 +7,14 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    Index,
     Integer,
     LargeBinary,
     String,
     Text,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -20,6 +22,35 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 class Base(DeclarativeBase):
     pass
+
+
+class User(Base):
+    """Someone who learns with the app. Course content (units, chapters, drills,
+    missions, dialogues) is shared; everything else hangs off a user and goes
+    with them (ON DELETE CASCADE).
+
+    The first user is the owner: the person the Claude connector, the widget and
+    the shared API_KEY act for."""
+
+    __tablename__ = "users"
+    __table_args__ = (
+        # Case-insensitive: "Anna" and "anna" are the same account.
+        Index("uq_users_username_lower", text("lower(username)"), unique=True),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(String(32))
+    # Null = no password set yet; nobody can log in to such an account.
+    password_hash: Mapped[str | None] = mapped_column(String(255))
+    is_admin: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class OwnedMixin:
+    """A row that belongs to one user. No default, on purpose: code that forgets
+    to say whose row it is fails instead of writing to somebody else."""
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
 
 
 class SrsMixin:
@@ -34,7 +65,10 @@ class SrsMixin:
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
-class Word(SrsMixin, Base):
+class Word(OwnedMixin, SrsMixin, Base):
+    """A word in one learner's pool: their own copy, with their own schedule and
+    star. Learning a lesson copies its shared ``unit_words`` here."""
+
     __tablename__ = "words"
     __table_args__ = (
         CheckConstraint(
@@ -42,7 +76,9 @@ class Word(SrsMixin, Base):
             name="pos_valid",
         ),
         # NULLS NOT DISTINCT: "fahren" (no article) can exist only once too.
-        UniqueConstraint("language_code", "article", "lemma", postgresql_nulls_not_distinct=True),
+        UniqueConstraint(
+            "user_id", "language_code", "article", "lemma", postgresql_nulls_not_distinct=True
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -60,9 +96,9 @@ class Word(SrsMixin, Base):
     starred: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
 
 
-class Mistake(SrsMixin, Base):
+class Mistake(OwnedMixin, SrsMixin, Base):
     __tablename__ = "mistakes"
-    __table_args__ = (UniqueConstraint("language_code", "wrong", "correct"),)
+    __table_args__ = (UniqueConstraint("user_id", "language_code", "wrong", "correct"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     language_code: Mapped[str] = mapped_column(String(8), default="de")
@@ -77,7 +113,7 @@ class Mistake(SrsMixin, Base):
     )
 
 
-class ReviewLog(Base):
+class ReviewLog(OwnedMixin, Base):
     """One row per answer. Not needed by SM-2 itself, but it is the data a
     later algorithm (FSRS) or a progress chart would need, and it can't be
     reconstructed after the fact."""
@@ -87,6 +123,7 @@ class ReviewLog(Base):
         CheckConstraint("grade BETWEEN 0 AND 5", name="grade_range"),
         CheckConstraint("item_kind IN ('word', 'mistake', 'drill')", name="item_kind_valid"),
         CheckConstraint("outcome IN ('correct', 'near', 'wrong')", name="outcome_valid"),
+        Index("ix_review_log_user_reviewed", "user_id", "reviewed_at"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -103,11 +140,14 @@ class ReviewLog(Base):
     )
 
 
-class PushSubscription(Base):
+class PushSubscription(OwnedMixin, Base):
     """A browser's Web Push endpoint, with when its owner wants the reminder."""
 
     __tablename__ = "push_subscriptions"
-    __table_args__ = (CheckConstraint("reminder_hour BETWEEN 0 AND 23", name="hour_range"),)
+    __table_args__ = (
+        CheckConstraint("reminder_hour BETWEEN 0 AND 23", name="hour_range"),
+        Index("ix_push_subscriptions_user_id", "user_id"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     endpoint: Mapped[str] = mapped_column(Text, unique=True)
@@ -123,16 +163,17 @@ class PushSubscription(Base):
 
 
 class AppSettings(Base):
-    """The single user's preferences. One row, id = 1, created on first use."""
+    """One user's preferences, created on first use."""
 
     __tablename__ = "app_settings"
     __table_args__ = (
-        CheckConstraint("id = 1", name="single_row"),
         CheckConstraint("daily_goal BETWEEN 1 AND 500", name="goal_range"),
         CheckConstraint("streak_reminder_hour BETWEEN 0 AND 23", name="streak_hour_range"),
     )
 
-    id: Mapped[int] = mapped_column(primary_key=True, default=1)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True, autoincrement=False
+    )
     daily_goal: Mapped[int] = mapped_column(Integer, default=20, server_default="20")
     # IANA name; "today" for the goal and streak is the day in this zone.
     timezone: Mapped[str] = mapped_column(String(64), default="UTC", server_default="UTC")
@@ -144,6 +185,9 @@ class DailyActivity(Base):
 
     __tablename__ = "daily_activity"
 
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True, autoincrement=False
+    )
     day: Mapped[date] = mapped_column(Date, primary_key=True)
     exercises_done: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     goal: Mapped[int] = mapped_column(Integer)
@@ -186,9 +230,8 @@ class DrillTopic(Base):
     blocks: Mapped[list] = mapped_column(JSONB)  # the rule in brief, as grammar-chapter blocks
 
 
-class Drill(SrsMixin, Base):
-    """One grammar exercise. It has an SM-2 schedule, which decides what a
-    practice round picks, but it never joins the daily due reviews."""
+class Drill(Base):
+    """One grammar exercise."""
 
     __tablename__ = "drills"
 
@@ -200,21 +243,33 @@ class Drill(SrsMixin, Base):
     content: Mapped[dict] = mapped_column(JSONB)  # a DrillIn
 
 
+class DrillProgress(SrsMixin, Base):
+    """One user's SM-2 state for one grammar exercise, from their first answer.
+    It decides what a practice round picks, but never joins the daily due reviews."""
+
+    __tablename__ = "drill_progress"
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True, autoincrement=False
+    )
+    drill_id: Mapped[int] = mapped_column(
+        ForeignKey("drills.id", ondelete="CASCADE"),
+        primary_key=True,
+        autoincrement=False,
+        index=True,
+    )
+
+
 class Unit(Base):
     """One lesson of the course plan (position = lesson number), with its new
-    words staged in unit_words until the learner learns it."""
+    words staged in unit_words. Shared by everyone; who learned it is UnitProgress."""
 
     __tablename__ = "units"
-    __table_args__ = (
-        CheckConstraint("learned_via IN ('app', 'claude')", name="learned_via_valid"),
-    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     position: Mapped[int] = mapped_column(Integer, unique=True)
     title: Mapped[str] = mapped_column(String(200))
     chapter_slug: Mapped[str | None] = mapped_column(String(80))
-    learned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    learned_via: Mapped[str | None] = mapped_column(String(16))
     level: Mapped[str | None] = mapped_column(String(16))  # e.g. "A1.1"; null = not in the syllabus
     unit_number: Mapped[int | None] = mapped_column(Integer)
     unit_title: Mapped[str | None] = mapped_column(String(200))
@@ -225,6 +280,27 @@ class Unit(Base):
     review_from: Mapped[int | None] = mapped_column(Integer)
     review_to: Mapped[int | None] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class UnitProgress(Base):
+    """A lesson one user has learned. No row = not learned."""
+
+    __tablename__ = "unit_progress"
+    __table_args__ = (
+        CheckConstraint("learned_via IN ('app', 'claude')", name="learned_via_valid"),
+    )
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True, autoincrement=False
+    )
+    unit_id: Mapped[int] = mapped_column(
+        ForeignKey("units.id", ondelete="CASCADE"),
+        primary_key=True,
+        autoincrement=False,
+        index=True,
+    )
+    learned_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    learned_via: Mapped[str] = mapped_column(String(16))
 
 
 class UnitWord(Base):
@@ -244,6 +320,14 @@ class TalkContentMixin:
     lesson: Mapped[int] = mapped_column(Integer, index=True)
     title: Mapped[str] = mapped_column(String(200))
     content: Mapped[dict] = mapped_column(JSONB)  # the rest of the MissionIn or DialogueIn
+
+
+class TalkProgressMixin:
+    """How often one user did a conversation exercise. No row = never."""
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True, autoincrement=False
+    )
     times_done: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     last_done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
@@ -253,6 +337,16 @@ class Mission(TalkContentMixin, Base):
 
     __tablename__ = "missions"
 
+
+class MissionProgress(TalkProgressMixin, Base):
+    __tablename__ = "mission_progress"
+
+    mission_id: Mapped[int] = mapped_column(
+        ForeignKey("missions.id", ondelete="CASCADE"),
+        primary_key=True,
+        autoincrement=False,
+        index=True,
+    )
     goals_reached: Mapped[int | None] = mapped_column(Integer)  # null = marked done by hand
     feedback: Mapped[str | None] = mapped_column(Text)
 
@@ -262,11 +356,21 @@ class Dialogue(TalkContentMixin, Base):
 
     __tablename__ = "dialogues"
 
+
+class DialogueProgress(TalkProgressMixin, Base):
+    __tablename__ = "dialogue_progress"
+
+    dialogue_id: Mapped[int] = mapped_column(
+        ForeignKey("dialogues.id", ondelete="CASCADE"),
+        primary_key=True,
+        autoincrement=False,
+        index=True,
+    )
     last_correct: Mapped[int | None] = mapped_column(Integer)
 
 
 class AloudAnswer(Base):
-    """The learner's latest self-rating of one say-it-aloud sentence. Kept apart
+    """A user's latest self-rating of one say-it-aloud sentence. Kept apart
     from the word's own SM-2 state, so the drill never moves a daily review."""
 
     __tablename__ = "aloud_answers"
@@ -275,6 +379,9 @@ class AloudAnswer(Base):
         CheckConstraint("rating IN ('said', 'almost', 'missed')", name="aloud_rating_valid"),
     )
 
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True, autoincrement=False
+    )
     item_kind: Mapped[str] = mapped_column(String(10), primary_key=True)
     item_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
     rating: Mapped[str] = mapped_column(String(8))

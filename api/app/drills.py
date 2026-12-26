@@ -1,19 +1,21 @@
 """Grammar practice: topics with a fixed set of exercises, kept apart from the
 daily word reviews.
 
-Each drill has an SM-2 schedule like a word, used only to choose what to ask
-next: first what is due again, then what was never asked, then the shakiest.
-Drills never count as due reviews; answers do count towards the daily goal."""
+Topics and drills are shared; each user has their own SM-2 schedule per drill,
+used only to choose what to ask next: first what is due again, then what was
+never asked, then the shakiest. Drills never count as due reviews; answers do
+count towards the daily goal."""
 
 import random
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import datetime
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app import exercises
-from app.models import Drill, DrillTopic, GrammarChapter, Unit
+from app import exercises, units
+from app.models import Drill, DrillProgress, DrillTopic, GrammarChapter
 from app.schemas import (
     ChapterRef,
     DrillTopicIn,
@@ -27,17 +29,29 @@ MIXED = "mixed"  # the pseudo-topic that practises every learned topic
 SOLID_SHARE = 0.8
 
 
-def is_seen(d: Drill) -> bool:
-    return d.interval_days > 0  # any answer, right or wrong, sets an interval
+@dataclass(frozen=True)
+class Asked:
+    """A drill together with one user's progress on it (None = never answered)."""
 
+    drill: Drill
+    progress: DrillProgress | None
 
-def is_right(d: Drill) -> bool:
-    return d.repetitions > 0  # a wrong answer resets repetitions to 0
+    @property
+    def seen(self) -> bool:
+        return self.progress is not None
+
+    @property
+    def right(self) -> bool:
+        # A wrong answer resets repetitions to 0.
+        return self.progress is not None and self.progress.repetitions > 0
+
+    def due(self, now: datetime) -> bool:
+        return self.progress is not None and self.progress.due_at <= now
 
 
 def save_topic(db: Session, data: DrillTopicIn) -> DrillTopicSaved:
     """Create the topic, or replace it if the slug exists. A drill with the same
-    type, prompt and answer keeps its progress; drills left out are deleted."""
+    type, prompt and answer keeps everyone's progress; drills left out are deleted."""
     topic = db.scalar(select(DrillTopic).where(DrillTopic.slug == data.slug))
     created = topic is None
     if topic is None:
@@ -71,47 +85,51 @@ def save_topic(db: Session, data: DrillTopicIn) -> DrillTopicSaved:
     return DrillTopicSaved(slug=topic.slug, created=created, drills=len(data.drills), kept=kept)
 
 
-def _load(db: Session) -> list[tuple[DrillTopic, list[Drill]]]:
+def _load(db: Session, user_id: int) -> list[tuple[DrillTopic, list[Asked]]]:
     """Every topic in course order, with its drills. A few hundred short rows."""
     topics = list(
         db.scalars(select(DrillTopic).order_by(DrillTopic.lesson.asc().nulls_last(), DrillTopic.id))
     )
-    by_topic: dict[int, list[Drill]] = {t.id: [] for t in topics}
-    for d in db.scalars(select(Drill).order_by(Drill.position, Drill.id)):
-        by_topic[d.topic_id].append(d)
+    by_topic: dict[int, list[Asked]] = {t.id: [] for t in topics}
+    rows = db.execute(
+        select(Drill, DrillProgress)
+        .outerjoin(
+            DrillProgress,
+            (DrillProgress.drill_id == Drill.id) & (DrillProgress.user_id == user_id),
+        )
+        .order_by(Drill.position, Drill.id)
+    )
+    for drill, progress in rows:
+        by_topic[drill.topic_id].append(Asked(drill, progress))
     return [(t, by_topic[t.id]) for t in topics]
 
 
-def _learned_lessons(db: Session) -> set[int]:
-    return set(db.scalars(select(Unit.position).where(Unit.learned_at.is_not(None))))
-
-
 def _summary(
-    topic: DrillTopic, drills: Sequence[Drill], learned: set[int], now: datetime
+    topic: DrillTopic, drills: Sequence[Asked], learned: set[int], now: datetime
 ) -> DrillTopicSummary:
-    right = sum(is_right(d) for d in drills)
+    right = sum(d.right for d in drills)
     return DrillTopicSummary(
         slug=topic.slug,
         lesson=topic.lesson,
         title=topic.title,
         summary=topic.summary,
         total=len(drills),
-        seen=sum(is_seen(d) for d in drills),
+        seen=sum(d.seen for d in drills),
         right=right,
-        due=sum(is_seen(d) and d.due_at <= now for d in drills),
+        due=sum(d.due(now) for d in drills),
         solid=bool(drills) and right >= SOLID_SHARE * len(drills),
         unlocked=topic.lesson is None or topic.lesson in learned,
     )
 
 
-def list_topics(db: Session, now: datetime) -> list[DrillTopicSummary]:
-    learned = _learned_lessons(db)
-    return [_summary(t, ds, learned, now) for t, ds in _load(db)]
+def list_topics(db: Session, user_id: int, now: datetime) -> list[DrillTopicSummary]:
+    learned = units.learned_positions(db, user_id)
+    return [_summary(t, ds, learned, now) for t, ds in _load(db, user_id)]
 
 
-def weak_topics(db: Session, now: datetime, limit: int = 5) -> list[dict]:
+def weak_topics(db: Session, user_id: int, now: datetime, limit: int = 5) -> list[dict]:
     """Topics practised but not solid yet, weakest first, for Claude's study plan."""
-    weak = [t for t in list_topics(db, now) if t.seen and not t.solid]
+    weak = [t for t in list_topics(db, user_id, now) if t.seen and not t.solid]
     weak.sort(key=lambda t: t.right / t.seen)
     return [
         {"title": t.title, "answered": t.seen, "right_last_time": t.right, "exercises": t.total}
@@ -135,45 +153,44 @@ def _chapter_refs(db: Session, topics: Sequence[DrillTopic]) -> dict[int, Chapte
     return {topic_id: ref for topic_id, ref in refs.items() if ref}
 
 
-def get_topic(db: Session, slug: str, now: datetime) -> DrillTopicOut | None:
-    topic = db.scalar(select(DrillTopic).where(DrillTopic.slug == slug))
-    if topic is None:
+def get_topic(db: Session, user_id: int, slug: str, now: datetime) -> DrillTopicOut | None:
+    found = next(((t, ds) for t, ds in _load(db, user_id) if t.slug == slug), None)
+    if found is None:
         return None
-    drills = list(db.scalars(select(Drill).where(Drill.topic_id == topic.id)))
+    topic, asked = found
     return DrillTopicOut(
-        **_summary(topic, drills, _learned_lessons(db), now).model_dump(),
+        **_summary(topic, asked, units.learned_positions(db, user_id), now).model_dump(),
         blocks=topic.blocks,
         chapter=_chapter_refs(db, [topic]).get(topic.id),
     )
 
 
-def pick_topic_drills(drills: Sequence[Drill], limit: int, now: datetime) -> list[Drill]:
+def pick_topic_drills(drills: Sequence[Asked], limit: int, now: datetime) -> list[Asked]:
     """One topic's round: due again, then unasked (easy to hard), then shakiest."""
 
-    def order(d: Drill):
-        if not is_seen(d):
-            return (1, d.position, 0)
-        if d.due_at <= now:
-            return (0, d.due_at.timestamp(), d.position)
-        return (2, d.ease, d.due_at.timestamp())
+    def order(d: Asked):
+        if d.progress is None:
+            return (1, d.drill.position, 0)
+        due_at = d.progress.due_at.timestamp()
+        return (0, due_at, d.drill.position) if d.due(now) else (2, d.progress.ease, due_at)
 
     return sorted(drills, key=order)[:limit]
 
 
 def pick_mixed_drills(
-    topics: Sequence[Sequence[Drill]], limit: int, now: datetime, rng: random.Random
-) -> list[Drill]:
+    topics: Sequence[Sequence[Asked]], limit: int, now: datetime, rng: random.Random
+) -> list[Asked]:
     """A round across topics, weakest topics first and one drill from each before
     any gets a second. Unasked drills come in random order, so a first mixed
     round is a fair check of the whole level and not only its easiest questions."""
 
-    def rank(d: Drill):
-        stage = 1 if not is_seen(d) else 0 if d.due_at <= now else 2
+    def rank(d: Asked):
+        stage = 1 if not d.seen else 0 if d.due(now) else 2
         return (stage, rng.random())
 
     queues = [sorted(ds, key=rank) for ds in topics if ds]
-    queues.sort(key=lambda ds: (sum(map(is_right, ds)) / len(ds), rng.random()))
-    picked: list[Drill] = []
+    queues.sort(key=lambda ds: (sum(d.right for d in ds) / len(ds), rng.random()))
+    picked: list[Asked] = []
     for turn in range(max(map(len, queues), default=0)):
         picked += [q[turn] for q in queues if turn < len(q)]
         if len(picked) >= limit:
@@ -184,13 +201,13 @@ def pick_mixed_drills(
 
 
 def practice(
-    db: Session, slug: str, limit: int, now: datetime, rng: random.Random
+    db: Session, user_id: int, slug: str, limit: int, now: datetime, rng: random.Random
 ) -> list[Exercise] | None:
     """Exercises for one topic, or for every learned topic when slug is "mixed".
     None if there is no such topic."""
-    loaded = _load(db)
+    loaded = _load(db, user_id)
     if slug == MIXED:
-        learned = _learned_lessons(db)
+        learned = units.learned_positions(db, user_id)
         loaded = [(t, ds) for t, ds in loaded if t.lesson is None or t.lesson in learned]
         picked = pick_mixed_drills([ds for _, ds in loaded], limit, now, rng)
     else:
@@ -199,4 +216,4 @@ def practice(
             return None
         picked = pick_topic_drills(loaded[0][1], limit, now)
     refs = _chapter_refs(db, [t for t, _ in loaded])
-    return [exercises.drill_exercise(d, rng, refs.get(d.topic_id)) for d in picked]
+    return [exercises.drill_exercise(d.drill, rng, refs.get(d.drill.topic_id)) for d in picked]

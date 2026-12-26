@@ -13,9 +13,9 @@ from app.schemas import (
 )
 
 
-def save_chapter(db: Session, data: ChapterIn) -> ChapterSaved:
+def save_chapter(db: Session, user_id: int, data: ChapterIn) -> ChapterSaved:
     """Create the chapter, or replace its content if the slug exists. Mistakes
-    already linked to it stay linked."""
+    already linked to it stay linked; the count returned is this user's."""
     chapter = db.scalar(select(GrammarChapter).where(GrammarChapter.slug == data.slug))
     created = chapter is None
     if chapter is None:
@@ -27,18 +27,19 @@ def save_chapter(db: Session, data: ChapterIn) -> ChapterSaved:
     chapter.when_to_use = data.when_to_use
     chapter.blocks = [b.model_dump(exclude_none=True) for b in data.blocks]
     db.flush()
-    linked = db.scalar(select(func.count()).where(Mistake.chapter_id == chapter.id)) or 0
+    mine = (Mistake.user_id == user_id, Mistake.chapter_id == chapter.id)
+    linked = db.scalar(select(func.count()).where(*mine)) or 0
     db.commit()
     return ChapterSaved(
         slug=chapter.slug, created=created, blocks=len(chapter.blocks), linked_mistakes=linked
     )
 
 
-def list_chapters(db: Session) -> list[ChapterSummary]:
+def list_chapters(db: Session, user_id: int) -> list[ChapterSummary]:
     counts = dict(
         db.execute(
             select(Mistake.chapter_id, func.count())
-            .where(Mistake.chapter_id.is_not(None))
+            .where(Mistake.user_id == user_id, Mistake.chapter_id.is_not(None))
             .group_by(Mistake.chapter_id)
         ).all()
     )
@@ -58,13 +59,13 @@ def list_chapters(db: Session) -> list[ChapterSummary]:
     ]
 
 
-def get_chapter(db: Session, slug: str) -> ChapterOut | None:
+def get_chapter(db: Session, user_id: int, slug: str) -> ChapterOut | None:
     chapter = db.scalar(select(GrammarChapter).where(GrammarChapter.slug == slug))
     if chapter is None:
         return None
     mistakes = db.scalars(
         select(Mistake)
-        .where(Mistake.chapter_id == chapter.id)
+        .where(Mistake.user_id == user_id, Mistake.chapter_id == chapter.id)
         .order_by(Mistake.times_seen.desc(), Mistake.id.desc())
     )
     return ChapterOut(
@@ -78,12 +79,12 @@ def get_chapter(db: Session, slug: str) -> ChapterOut | None:
     )
 
 
-def chapter_mistakes(db: Session, slug: str, limit: int) -> list[Mistake]:
+def chapter_mistakes(db: Session, user_id: int, slug: str, limit: int) -> list[Mistake]:
     """The mistakes linked to a chapter, most frequent first, for practising it."""
     stmt = (
         select(Mistake)
         .join(GrammarChapter, Mistake.chapter_id == GrammarChapter.id)
-        .where(GrammarChapter.slug == slug)
+        .where(Mistake.user_id == user_id, GrammarChapter.slug == slug)
         .order_by(Mistake.times_seen.desc(), Mistake.id.desc())
         .limit(limit)
     )

@@ -11,10 +11,22 @@ from collections.abc import Sequence
 from datetime import datetime
 
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from app import units
 from app.importer import apply_import
-from app.models import AloudAnswer, Dialogue, Drill, DrillTopic, Mission, Unit, Word
+from app.models import (
+    AloudAnswer,
+    Dialogue,
+    DialogueProgress,
+    Drill,
+    DrillTopic,
+    Mission,
+    MissionProgress,
+    Unit,
+    Word,
+)
 from app.schemas import (
     AloudAnswerIn,
     AloudItem,
@@ -32,10 +44,10 @@ from app.schemas import (
 )
 
 
-def unlocked_lessons(db: Session) -> set[int]:
+def unlocked_lessons(db: Session, user_id: int) -> set[int]:
     """Learned lessons, plus each checkpoint whose lesson range is all learned."""
     plan = list(db.scalars(select(Unit)))
-    learned = {u.position for u in plan if u.learned_at is not None}
+    learned = units.learned_positions(db, user_id)
     lessons = {u.position for u in plan if u.kind == "lesson"}
     reached = {
         u.position
@@ -48,7 +60,7 @@ def unlocked_lessons(db: Session) -> set[int]:
 
 
 def _save(db: Session, model: type[Mission] | type[Dialogue], data: MissionIn | DialogueIn):
-    """Create, or replace the text and keep the learner's history."""
+    """Create, or replace the text and keep every learner's history."""
     row = db.scalar(select(model).where(model.slug == data.slug))
     created = row is None
     if row is None:
@@ -67,28 +79,52 @@ def save_mission(db: Session, data: MissionIn) -> TalkSaved:
     return _save(db, Mission, data)
 
 
-def _mission_summary(m: Mission, unlocked: set[int]) -> MissionSummary:
+def _progress(db: Session, model, content_id, user_id: int) -> dict[int, object]:
+    """This user's progress rows, by the id of the mission or dialogue."""
+    rows = db.scalars(select(model).where(model.user_id == user_id))
+    return {getattr(p, content_id): p for p in rows}
+
+
+def _record_done(db: Session, model, user_id: int, key: dict[str, int], now: datetime):
+    """Count one more play-through on the user's progress row, locked; the first
+    one creates it. The caller fills in the result and commits."""
+    db.execute(insert(model).values(user_id=user_id, **key).on_conflict_do_nothing())
+    row = db.scalars(
+        select(model)
+        .filter_by(user_id=user_id, **key)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    ).one()
+    row.times_done += 1
+    row.last_done_at = now
+    return row
+
+
+def _mission_summary(
+    m: Mission, done: MissionProgress | None, unlocked: set[int]
+) -> MissionSummary:
     return MissionSummary(
         slug=m.slug,
         lesson=m.lesson,
         title=m.title,
         unlocked=m.lesson in unlocked,
-        times_done=m.times_done,
-        goals_reached=m.goals_reached,
+        times_done=done.times_done if done else 0,
+        goals_reached=done.goals_reached if done else None,
         goals_total=len(m.content["goals"]),
     )
 
 
-def list_missions(db: Session) -> list[MissionSummary]:
-    unlocked = unlocked_lessons(db)
+def list_missions(db: Session, user_id: int) -> list[MissionSummary]:
+    unlocked = unlocked_lessons(db, user_id)
+    done = _progress(db, MissionProgress, "mission_id", user_id)
     rows = db.scalars(select(Mission).order_by(Mission.lesson, Mission.id))
-    return [_mission_summary(m, unlocked) for m in rows]
+    return [_mission_summary(m, done.get(m.id), unlocked) for m in rows]
 
 
-def next_mission(db: Session) -> MissionSummary | None:
+def next_mission(db: Session, user_id: int) -> MissionSummary | None:
     """The one to suggest: of the unlocked missions never done, the latest lesson's,
     because that is the grammar the learner is working on."""
-    todo = [m for m in list_missions(db) if m.unlocked and not m.times_done]
+    todo = [m for m in list_missions(db, user_id) if m.unlocked and not m.times_done]
     return todo[-1] if todo else None
 
 
@@ -130,20 +166,22 @@ Start now with: "{c["opener"]}"
 """
 
 
-def get_mission(db: Session, slug: str) -> MissionOut | None:
+def get_mission(db: Session, user_id: int, slug: str) -> MissionOut | None:
     m = db.scalar(select(Mission).where(Mission.slug == slug))
     if m is None:
         return None
+    done = db.get(MissionProgress, {"user_id": user_id, "mission_id": m.id})
     return MissionOut(
-        **_mission_summary(m, unlocked_lessons(db)).model_dump(),
+        **_mission_summary(m, done, unlocked_lessons(db, user_id)).model_dump(),
         **m.content,
-        feedback=m.feedback,
+        feedback=done.feedback if done else None,
         prompt=mission_prompt(m),
     )
 
 
 def finish_mission(
     db: Session,
+    user_id: int,
     slug: str,
     now: datetime,
     goals_reached: int | None = None,
@@ -152,18 +190,17 @@ def finish_mission(
     words: Sequence[WordIn] = (),
 ) -> MissionFinished | None:
     """Record one play-through and save its mistakes and words for review."""
-    m = db.scalar(select(Mission).where(Mission.slug == slug).with_for_update())
+    m = db.scalar(select(Mission).where(Mission.slug == slug))
     if m is None:
         return None
-    m.times_done += 1
-    m.last_done_at = now
+    done = _record_done(db, MissionProgress, user_id, {"mission_id": m.id}, now)
     if goals_reached is not None:
-        m.goals_reached = min(goals_reached, len(m.content["goals"]))
+        done.goals_reached = min(goals_reached, len(m.content["goals"]))
     if feedback:
-        m.feedback = feedback
+        done.feedback = feedback
     # apply_import commits, so the play-through and its mistakes are saved together.
-    saved = apply_import(db, ImportIn(words=list(words), mistakes=list(mistakes)))
-    return MissionFinished(slug=slug, times_done=m.times_done, saved=saved)
+    saved = apply_import(db, user_id, ImportIn(words=list(words), mistakes=list(mistakes)))
+    return MissionFinished(slug=slug, times_done=done.times_done, saved=saved)
 
 
 # --- Listening dialogues -------------------------------------------------------------
@@ -173,40 +210,46 @@ def save_dialogue(db: Session, data: DialogueIn) -> TalkSaved:
     return _save(db, Dialogue, data)
 
 
-def _dialogue_summary(d: Dialogue, unlocked: set[int]) -> DialogueSummary:
+def _dialogue_summary(
+    d: Dialogue, done: DialogueProgress | None, unlocked: set[int]
+) -> DialogueSummary:
     return DialogueSummary(
         slug=d.slug,
         lesson=d.lesson,
         title=d.title,
         unlocked=d.lesson in unlocked,
-        times_done=d.times_done,
-        last_correct=d.last_correct,
+        times_done=done.times_done if done else 0,
+        last_correct=done.last_correct if done else None,
         questions_total=len(d.content["questions"]),
     )
 
 
-def list_dialogues(db: Session) -> list[DialogueSummary]:
-    unlocked = unlocked_lessons(db)
+def list_dialogues(db: Session, user_id: int) -> list[DialogueSummary]:
+    unlocked = unlocked_lessons(db, user_id)
+    done = _progress(db, DialogueProgress, "dialogue_id", user_id)
     rows = db.scalars(select(Dialogue).order_by(Dialogue.lesson, Dialogue.id))
-    return [_dialogue_summary(d, unlocked) for d in rows]
+    return [_dialogue_summary(d, done.get(d.id), unlocked) for d in rows]
 
 
-def get_dialogue(db: Session, slug: str) -> DialogueOut | None:
+def get_dialogue(db: Session, user_id: int, slug: str) -> DialogueOut | None:
     d = db.scalar(select(Dialogue).where(Dialogue.slug == slug))
     if d is None:
         return None
-    return DialogueOut(**_dialogue_summary(d, unlocked_lessons(db)).model_dump(), **d.content)
+    done = db.get(DialogueProgress, {"user_id": user_id, "dialogue_id": d.id})
+    summary = _dialogue_summary(d, done, unlocked_lessons(db, user_id))
+    return DialogueOut(**summary.model_dump(), **d.content)
 
 
-def record_dialogue(db: Session, slug: str, correct: int, now: datetime) -> DialogueSummary | None:
-    d = db.scalar(select(Dialogue).where(Dialogue.slug == slug).with_for_update())
+def record_dialogue(
+    db: Session, user_id: int, slug: str, correct: int, now: datetime
+) -> DialogueSummary | None:
+    d = db.scalar(select(Dialogue).where(Dialogue.slug == slug))
     if d is None:
         return None
-    d.times_done += 1
-    d.last_done_at = now
-    d.last_correct = min(correct, len(d.content["questions"]))
+    done = _record_done(db, DialogueProgress, user_id, {"dialogue_id": d.id}, now)
+    done.last_correct = min(correct, len(d.content["questions"]))
     db.commit()
-    return _dialogue_summary(d, unlocked_lessons(db))
+    return _dialogue_summary(d, done, unlocked_lessons(db, user_id))
 
 
 # --- Say it aloud ---------------------------------------------------------------------
@@ -220,7 +263,7 @@ def seconds_for(answer: str) -> int:
     return min(12, 4 + round(0.6 * len(answer.split())))
 
 
-def _candidates(db: Session, learned: set[int]) -> list[AloudItem]:
+def _candidates(db: Session, user_id: int, learned: set[int]) -> list[AloudItem]:
     """Every sentence the learner should be able to say: examples of known words,
     and the whole-sentence exercises of learned grammar topics."""
     found: list[AloudItem] = []
@@ -242,7 +285,11 @@ def _candidates(db: Session, learned: set[int]) -> list[AloudItem]:
 
     for w in db.scalars(
         select(Word)
-        .where(Word.example.is_not(None), Word.example_translation.is_not(None))
+        .where(
+            Word.user_id == user_id,
+            Word.example.is_not(None),
+            Word.example_translation.is_not(None),
+        )
         .order_by(Word.id)
     ):
         add("word", w.id, w.example_translation, w.example)
@@ -256,10 +303,11 @@ def _candidates(db: Session, learned: set[int]) -> list[AloudItem]:
     return found
 
 
-def aloud_round(db: Session, limit: int, rng: random.Random) -> list[AloudItem]:
+def aloud_round(db: Session, user_id: int, limit: int, rng: random.Random) -> list[AloudItem]:
     """What was missed or nearly right last time (oldest first), then sentences
     never said, then those said well the fewest times in a row."""
-    answers = {(a.item_kind, a.item_id): a for a in db.scalars(select(AloudAnswer))}
+    mine = select(AloudAnswer).where(AloudAnswer.user_id == user_id)
+    answers = {(a.item_kind, a.item_id): a for a in db.scalars(mine)}
 
     def order(item: AloudItem):
         a = answers.get((item.kind, item.id))
@@ -269,16 +317,18 @@ def aloud_round(db: Session, limit: int, rng: random.Random) -> list[AloudItem]:
             return (0, 0, a.answered_at.timestamp())
         return (2, a.streak, a.answered_at.timestamp())
 
-    picked = sorted(_candidates(db, unlocked_lessons(db)), key=order)[:limit]
+    picked = sorted(_candidates(db, user_id, unlocked_lessons(db, user_id)), key=order)[:limit]
     rng.shuffle(picked)
     return picked
 
 
-def record_aloud(db: Session, answers: Sequence[AloudAnswerIn], now: datetime) -> None:
+def record_aloud(
+    db: Session, user_id: int, answers: Sequence[AloudAnswerIn], now: datetime
+) -> None:
     for a in answers:
-        row = db.get(AloudAnswer, (a.kind, a.id))
+        row = db.get(AloudAnswer, {"user_id": user_id, "item_kind": a.kind, "item_id": a.id})
         if row is None:
-            row = AloudAnswer(item_kind=a.kind, item_id=a.id, streak=0)
+            row = AloudAnswer(user_id=user_id, item_kind=a.kind, item_id=a.id, streak=0)
             db.add(row)
         row.rating = a.rating
         row.streak = row.streak + 1 if a.rating == "said" else 0

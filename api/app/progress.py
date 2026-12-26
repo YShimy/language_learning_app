@@ -17,6 +17,7 @@ from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.models import AppSettings, DailyActivity
@@ -67,12 +68,12 @@ def compute_streak(met_days: Collection[date], today: date) -> Streak:
 # --- Database ---------------------------------------------------------------------
 
 
-def get_settings_row(db: Session) -> AppSettings:
-    row = db.get(AppSettings, 1)
+def get_settings_row(db: Session, user_id: int) -> AppSettings:
+    row = db.get(AppSettings, user_id)
     if row is None:
-        row = AppSettings(id=1, daily_goal=20, timezone="UTC", streak_reminder_hour=21)
-        db.add(row)
-        db.flush()
+        # Two first requests can race (the app loads several things at once).
+        db.execute(insert(AppSettings).values(user_id=user_id).on_conflict_do_nothing())
+        row = db.get_one(AppSettings, user_id)
     return row
 
 
@@ -80,35 +81,38 @@ def local_today(settings: AppSettings, now: datetime) -> date:
     return now.astimezone(ZoneInfo(settings.timezone)).date()
 
 
-def record(db: Session, answers: int, now: datetime) -> None:
+def record(db: Session, user_id: int, answers: int, now: datetime) -> None:
     """Add answered items to today's tally and re-check the goal. Caller commits."""
     if answers <= 0:
         return
-    settings = get_settings_row(db)
+    settings = get_settings_row(db, user_id)
     today = local_today(settings, now)
-    row = db.get(DailyActivity, today)
+    row = db.get(DailyActivity, {"user_id": user_id, "day": today})
     if row is None:
-        row = DailyActivity(day=today, exercises_done=0, goal=settings.daily_goal, goal_met=False)
+        row = DailyActivity(
+            user_id=user_id, day=today, exercises_done=0, goal=settings.daily_goal, goal_met=False
+        )
         db.add(row)
     row.exercises_done += answers
     row.goal = settings.daily_goal
     row.goal_met = row.exercises_done >= row.goal
 
 
-def set_goal(db: Session, goal: int, now: datetime) -> None:
+def set_goal(db: Session, user_id: int, goal: int, now: datetime) -> None:
     """Change the goal. Today is re-judged against it; past days keep theirs."""
-    settings = get_settings_row(db)
+    settings = get_settings_row(db, user_id)
     settings.daily_goal = goal
-    row = db.get(DailyActivity, local_today(settings, now))
+    row = db.get(DailyActivity, {"user_id": user_id, "day": local_today(settings, now)})
     if row is not None:
         row.goal = goal
         row.goal_met = row.exercises_done >= goal
 
 
-def snapshot(db: Session, now: datetime) -> dict:
-    settings = get_settings_row(db)
+def snapshot(db: Session, user_id: int, now: datetime) -> dict:
+    settings = get_settings_row(db, user_id)
     today = local_today(settings, now)
-    rows = {r.day: r for r in db.scalars(select(DailyActivity))}
+    activity = select(DailyActivity).where(DailyActivity.user_id == user_id)
+    rows = {r.day: r for r in db.scalars(activity)}
     streak = compute_streak({d for d, r in rows.items() if r.goal_met}, today)
     today_row = rows.get(today)
     week = []

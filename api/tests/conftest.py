@@ -8,6 +8,7 @@ import pytest
 API_KEY = "test-key-" + "x" * 32
 CONNECTOR_KEY = "connector-key-" + "y" * 32
 CRON_KEY = "cron-key-" + "z" * 32
+OWNER_ID = 1  # the first user, created by migration 0015
 os.environ["DATABASE_URL"] = os.environ.get(
     "TEST_DATABASE_URL", "postgresql://postgres@localhost:5432/deutsch_test"
 )
@@ -58,7 +59,7 @@ def migrated_db():
         conn.execute(
             text(
                 "TRUNCATE units, unit_words, drill_topics, drills, missions, dialogues"
-                " RESTART IDENTITY"
+                " RESTART IDENTITY CASCADE"
             )
         )
     yield
@@ -73,9 +74,11 @@ def clean_tables():
                 "TRUNCATE words, mistakes, review_log, push_subscriptions,"
                 " daily_activity, app_settings, grammar_chapters, units, unit_words,"
                 " drill_topics, drills, missions, dialogues, aloud_answers, tts_clips"
-                " RESTART IDENTITY"
+                " RESTART IDENTITY CASCADE"
             )
         )
+        # Keep the owner, as the migration created them.
+        conn.execute(text("DELETE FROM users WHERE id <> 1"))
 
 
 @pytest.fixture(scope="session")
@@ -116,7 +119,7 @@ def course():
 
     from sqlalchemy.orm import Session
 
-    from app.models import Unit
+    from app.models import Unit, UnitProgress
 
     m = load_course_migration()
     a2 = load_course_migration("0011_a2_course")
@@ -125,14 +128,19 @@ def course():
         for n, unit, title, grammar, goals, kind, rf, rt in m.LESSONS:
             level, unit_title = m.UNITS[unit]
             learned = n <= m.LEARNED_UP_TO
-            db.add(
-                Unit(
-                    position=n, title=title, level=level, unit_number=unit,
-                    unit_title=unit_title, grammar=grammar, goals=goals, kind=kind,
-                    review_from=rf, review_to=rt,
-                    learned_at=datetime.now(UTC) if learned else None,
-                    learned_via="claude" if learned else None,
-                )
+            row = Unit(
+                position=n, title=title, level=level, unit_number=unit,
+                unit_title=unit_title, grammar=grammar, goals=goals, kind=kind,
+                review_from=rf, review_to=rt,
             )  # fmt: skip
+            db.add(row)
+            db.flush()
+            if learned:
+                db.add(
+                    UnitProgress(
+                        user_id=OWNER_ID, unit_id=row.id, learned_at=datetime.now(UTC),
+                        learned_via="claude",
+                    )
+                )  # fmt: skip
         db.commit()
     return m

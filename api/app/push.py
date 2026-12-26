@@ -11,6 +11,7 @@ still send, and a repeated run must not send twice.
 import json
 import logging
 from datetime import datetime, timedelta
+from itertools import groupby
 from zoneinfo import ZoneInfo
 
 from pywebpush import WebPushException, webpush
@@ -57,15 +58,34 @@ def send_reminders(db: Session, settings: Settings, now: datetime, send=webpush)
     - "streak at risk", at the app's streak-reminder hour, if there is a streak
       to lose and the goal is still not met (skipped when the daily one went out
       in the same run, so one run never sends two).
+
+    Each user's goal, streak and due count decide only their own reminders.
     """
     run = ReminderRun()
-    snap = progress.snapshot(db, now)
+    stmt = select(PushSubscription).order_by(PushSubscription.user_id, PushSubscription.id)
+    for user_id, subs in groupby(db.scalars(stmt).all(), key=lambda s: s.user_id):
+        _remind_user(db, user_id, list(subs), settings, now, send, run)
+        # Per user, so a crash later in the run can't make the next one repeat these.
+        db.commit()
+    return run
+
+
+def _remind_user(
+    db: Session,
+    user_id: int,
+    subs: list[PushSubscription],
+    settings: Settings,
+    now: datetime,
+    send,
+    run: ReminderRun,
+) -> None:
+    snap = progress.snapshot(db, user_id, now)
     met, done, goal = snap["today"]["met"], snap["today"]["done"], snap["today"]["goal"]
     streak, streak_hour = snap["streak"], snap["streak_reminder_hour"]
-    due = service.stats(db).due_now
+    due = service.stats(db, user_id).due_now
     remaining = max(goal - done, 0)
 
-    for sub in db.scalars(select(PushSubscription)).all():
+    for sub in subs:
         local = now.astimezone(ZoneInfo(sub.timezone))
         today = local.date()
         sent_now = False
@@ -114,8 +134,6 @@ def send_reminders(db: Session, settings: Settings, now: datetime, send=webpush)
                 else:
                     sub.last_streak_sent_on = today
                     run.streak_sent += 1
-    db.commit()
-    return run
 
 
 def _generate_keys() -> None:

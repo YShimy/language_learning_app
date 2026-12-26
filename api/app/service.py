@@ -3,10 +3,11 @@
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import Integer, String, cast, func, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app import srs
-from app.models import Drill, Mistake, ReviewLog, Word
+from app.models import Drill, DrillProgress, Mistake, ReviewLog, Word
 from app.schemas import GradedKind, ReviewCard, Stats, VocabOut, WordOut
 
 
@@ -28,14 +29,33 @@ def mistake_card(m: Mistake) -> ReviewCard:
 
 
 MODELS: dict[str, type[Word] | type[Mistake]] = {"word": Word, "mistake": Mistake}
-# What an exercise session can grade. Drills are not in MODELS: they are never due reviews.
-GRADED: dict[str, type[Word] | type[Mistake] | type[Drill]] = {**MODELS, "drill": Drill}
+
+
+def owned_item(
+    db: Session, user_id: int, kind: GradedKind, item_id: int
+) -> Word | Mistake | DrillProgress | None:
+    """The user's own row that a grade for this item moves, locked, or None if it
+    isn't theirs: ids come from the client, so another user's id must not work.
+    A drill is shared, so its first answer starts the user's progress row."""
+    if kind == "drill":
+        if db.get(Drill, item_id) is None:
+            return None
+        db.execute(
+            insert(DrillProgress).values(user_id=user_id, drill_id=item_id).on_conflict_do_nothing()
+        )
+        return db.get(
+            DrillProgress, {"user_id": user_id, "drill_id": item_id}, with_for_update=True
+        )
+    model = MODELS[kind]
+    return db.scalar(
+        select(model).where(model.id == item_id, model.user_id == user_id).with_for_update()
+    )
 
 
 def apply_grade(
     db: Session,
     kind: GradedKind,
-    item: Word | Mistake | Drill,
+    item: Word | Mistake | DrillProgress,
     grade: int,
     exercise_type: str | None = None,
     outcome: str | None = None,
@@ -52,7 +72,8 @@ def apply_grade(
     db.add(
         ReviewLog(
             item_kind=kind,
-            item_id=item.id,
+            user_id=item.user_id,
+            item_id=item.drill_id if isinstance(item, DrillProgress) else item.id,
             grade=grade,
             interval_before=before.interval_days,
             interval_after=after.interval_days,
@@ -63,56 +84,70 @@ def apply_grade(
 
 
 def practice_items(
-    db: Session, limit: int, topic: str | None = None
+    db: Session, user_id: int, limit: int, topic: str | None = None
 ) -> tuple[list[Word], list[Mistake]]:
     """Extra practice when nothing is due: the shakiest items first (lowest
     ease, then fewest successful repetitions), soonest-due as the tiebreak."""
     order = (Word.ease.asc(), Word.repetitions.asc(), Word.due_at.asc())
-    stmt = select(Word).order_by(*order).limit(limit)
+    stmt = select(Word).where(Word.user_id == user_id).order_by(*order).limit(limit)
     if topic is not None:
         # Practising one lesson: its words only, no mistakes.
         return list(db.scalars(stmt.where(Word.topic == topic))), []
     words = list(db.scalars(stmt))
     morder = (Mistake.ease.asc(), Mistake.repetitions.asc(), Mistake.due_at.asc())
-    mistakes = list(db.scalars(select(Mistake).order_by(*morder).limit(max(1, limit // 4))))
+    mistakes = list(
+        db.scalars(
+            select(Mistake)
+            .where(Mistake.user_id == user_id)
+            .order_by(*morder)
+            .limit(max(1, limit // 4))
+        )
+    )
     return words, mistakes
 
 
-def due_cards(db: Session, limit: int) -> list[ReviewCard]:
+def due_items(db: Session, user_id: int, limit: int) -> list[Word | Mistake]:
+    """The oldest due words and mistakes, mixed."""
     t = now()
-    words = db.scalars(select(Word).where(Word.due_at <= t).order_by(Word.due_at).limit(limit))
-    mistakes = db.scalars(
-        select(Mistake).where(Mistake.due_at <= t).order_by(Mistake.due_at).limit(limit)
-    )
-    items = sorted([*words, *mistakes], key=lambda i: i.due_at)[:limit]
+    items: list[Word | Mistake] = []
+    for model in (Word, Mistake):
+        stmt = select(model).where(model.user_id == user_id, model.due_at <= t)
+        items += db.scalars(stmt.order_by(model.due_at).limit(limit))
+    return sorted(items, key=lambda i: i.due_at)[:limit]
+
+
+def due_cards(db: Session, user_id: int, limit: int) -> list[ReviewCard]:
+    items = due_items(db, user_id, limit)
     return [word_card(i) if isinstance(i, Word) else mistake_card(i) for i in items]
 
 
-def stats(db: Session) -> Stats:
+def stats(db: Session, user_id: int) -> Stats:
     t = now()
-    due = sum(
-        db.scalar(select(func.count()).select_from(m).where(m.due_at <= t)) or 0
-        for m in (Word, Mistake)
-    )
+
+    def count(model: type[Word] | type[Mistake], *where) -> int:
+        stmt = select(func.count()).select_from(model).where(model.user_id == user_id, *where)
+        return db.scalar(stmt) or 0
+
     return Stats(
-        due_now=due,
-        words=db.scalar(select(func.count()).select_from(Word)) or 0,
-        mistakes=db.scalar(select(func.count()).select_from(Mistake)) or 0,
+        due_now=sum(count(m, m.due_at <= t) for m in (Word, Mistake)),
+        words=count(Word),
+        mistakes=count(Mistake),
     )
 
 
-def weak_mistakes(db: Session, limit: int = 5) -> list[Mistake]:
+def weak_mistakes(db: Session, user_id: int, limit: int = 5) -> list[Mistake]:
     """Mistakes made most often, then the ones failed most recently in review."""
     stmt = (
         select(Mistake)
+        .where(Mistake.user_id == user_id)
         .order_by(Mistake.times_seen.desc(), Mistake.ease.asc(), Mistake.id.desc())
         .limit(limit)
     )
     return list(db.scalars(stmt))
 
 
-def search_words(db: Session, q: str | None, limit: int) -> list[Word]:
-    stmt = select(Word).order_by(func.lower(Word.lemma)).limit(limit)
+def search_words(db: Session, user_id: int, q: str | None, limit: int) -> list[Word]:
+    stmt = select(Word).where(Word.user_id == user_id).order_by(func.lower(Word.lemma)).limit(limit)
     if q:
         pattern = f"%{q}%"
         stmt = stmt.where(Word.lemma.ilike(pattern) | Word.translation.ilike(pattern))
@@ -125,10 +160,10 @@ DIFFICULT_LAPSES = 2
 DIFFICULT_EASE = 1.9
 
 
-def vocab(db: Session, q: str | None, limit: int) -> list[VocabOut]:
+def vocab(db: Session, user_id: int, q: str | None, limit: int) -> list[VocabOut]:
     """Words for the vocab book, with strength (new / learning / strong) and a
     difficult flag (failed twice recently, or the scheduler has made it a hard card)."""
-    words = search_words(db, q, limit)
+    words = search_words(db, user_id, q, limit)
     since = now() - timedelta(days=LAPSE_WINDOW_DAYS)
     rows = db.execute(
         select(
@@ -138,7 +173,7 @@ def vocab(db: Session, q: str | None, limit: int) -> list[VocabOut]:
             .filter((ReviewLog.grade < 3) & (ReviewLog.reviewed_at >= since))
             .label("lapses"),
         )
-        .where(ReviewLog.item_kind == "word")
+        .where(ReviewLog.user_id == user_id, ReviewLog.item_kind == "word")
         .group_by(ReviewLog.item_id)
     )
     seen = {r.item_id: (r.reviews, r.lapses) for r in rows}
@@ -161,16 +196,16 @@ def vocab(db: Session, q: str | None, limit: int) -> list[VocabOut]:
     return out
 
 
-def progress_snapshot(db: Session) -> dict:
+def progress_snapshot(db: Session, user_id: int) -> dict:
     """Goal, streak and week strip, plus what is due now."""
     from app import progress as goal
 
-    data = goal.snapshot(db, now())
-    data["due_now"] = stats(db).due_now
+    data = goal.snapshot(db, user_id, now())
+    data["due_now"] = stats(db, user_id).due_now
     return data
 
 
-def progress(db: Session, days: int) -> list[dict]:
+def progress(db: Session, user_id: int, days: int) -> list[dict]:
     """Reviews per UTC day for the last ``days`` days, with the share passed."""
     since = now() - timedelta(days=days)
     day = func.date(ReviewLog.reviewed_at)
@@ -180,7 +215,7 @@ def progress(db: Session, days: int) -> list[dict]:
             func.count().label("reviews"),
             func.sum(cast(ReviewLog.grade >= 3, Integer)).label("passed"),
         )
-        .where(ReviewLog.reviewed_at >= since)
+        .where(ReviewLog.user_id == user_id, ReviewLog.reviewed_at >= since)
         .group_by(day)
         .order_by(day)
     )
@@ -197,7 +232,7 @@ def widget_slot(at: datetime) -> int:
     return int(at.timestamp() // WIDGET_ROTATION.total_seconds())
 
 
-def widget_cards(db: Session, limit: int, slot: int | None = None) -> dict:
+def widget_cards(db: Session, user_id: int, limit: int, slot: int | None = None) -> dict:
     """Cards for the home-screen widget: due words first, then the rest,
     each group shuffled with a seed that changes every 3 hours. A fixed sort
     returned the same 30 cards whenever more than 30 words were due."""
@@ -207,7 +242,7 @@ def widget_cards(db: Session, limit: int, slot: int | None = None) -> dict:
         (Word.due_at > now()).asc(),  # due now first
         shuffle,
     )
-    words = db.scalars(select(Word).order_by(*order).limit(limit))
+    words = db.scalars(select(Word).where(Word.user_id == user_id).order_by(*order).limit(limit))
     return {
         "cards": [
             {
