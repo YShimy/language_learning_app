@@ -68,6 +68,7 @@ type FeedbackArgs = {
   outcome: Outcome;
   correct?: Node | string | null;
   typed?: string;
+  heard?: string | null; // the German that was only spoken until now
   note?: string | null;
   explanation?: string | null;
   chapter?: { slug: string; title: string } | null;
@@ -89,6 +90,7 @@ function feedback(a: FeedbackArgs) {
     h("b", {}, title),
     a.typed !== undefined && a.outcome !== "correct" ? h("p", { class: "small" }, `You wrote: ${a.typed || "nothing"}`) : null,
     a.correct && a.outcome !== "correct" ? h("p", { class: "answer" }, "Correct: ", a.correct) : null,
+    a.heard ? h("p", { class: "small" }, `You heard: ${a.heard}`) : null,
     a.note ? h("p", { class: "small" }, a.note) : null,
     a.explanation ? h("p", { class: "small rule" }, a.explanation) : null,
     a.audio ? audioButtons(a.audio) : null,
@@ -136,7 +138,7 @@ function choiceBody(ex: Exercise, finish: Finish) {
         shake(b);
       }
     });
-    render(fb, feedback({ outcome, correct: ex.answer, explanation: ex.explanation, chapter: ex.chapter, audio: audioAfter(ex), onContinue: () => finish([{ item, outcome }]) }));
+    render(fb, feedback({ outcome, correct: ex.answer, heard: ex.type === "listen_choose" ? ex.audio : null, explanation: ex.explanation, chapter: ex.chapter, audio: audioAfter(ex), onContinue: () => finish([{ item, outcome }]) }));
   };
   return h("div", { class: "body" }, h("div", { class: "opts" }, ...buttons), fb);
 }
