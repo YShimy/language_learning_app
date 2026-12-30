@@ -54,6 +54,16 @@ Then in Claude: "Call get_today_plan". In cron-job.org, open job 2's history: ex
 - Render static sites don't use instance hours.
 - Google Text-to-Speech (optional, §5): the free tier covers 1 million characters a month of Chirp 3 HD or Neural2 voices. Each clip is stored in `tts_clips` and synthesised once, so after the first listen of a word or sentence it costs nothing. The API also stops at `TTS_MONTHLY_CHARS` (default 600,000) characters a month.
 
+## 4b. Second web host (Vercel)
+
+For networks that can't reach `onrender.com` ([ADR 0004](adr/0004-second-web-host.md)). Vercel serves the web app and passes `/api` on to Render, so the phone only talks to `*.vercel.app`.
+
+1. [vercel.com](https://vercel.com) → sign up with GitHub (Hobby plan) → **Add New → Project** → import this repo.
+2. Set **Root Directory** to `web`. Without it Vercel looks at `api/` and tries to run it as its own functions. Everything else comes from `web/vercel.json`; no environment variables.
+3. Deploy. Check `<vercel URL>/healthz`: `{"status":"ok"}`. Every push to `main` deploys again.
+
+If the API's address changes, change it in `web/vercel.json` too.
+
 ## 5. Natural voice (optional)
 
 The phone's built-in German voice sounds robotic. With a Google Cloud key, every Listen button plays a Google neural voice instead. Without one, the app keeps using the phone's voice.

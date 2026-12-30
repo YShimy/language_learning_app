@@ -1,9 +1,27 @@
-"""Refuse oversized request bodies before they are read into memory."""
+"""Refuse oversized request bodies before they are read into memory, and keep
+answers out of caches."""
 
 import json
 from contextlib import suppress
 
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+
+class NoStoreMiddleware:
+    """Nothing between the server and the phone may keep an answer. The web app is
+    also served through a CDN that proxies the API, and answers are personal."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        async def marked(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                kept = [h for h in message.get("headers", []) if h[0].lower() != b"cache-control"]
+                message["headers"] = [*kept, (b"cache-control", b"private, no-store")]
+            await send(message)
+
+        await self.app(scope, receive, marked if scope["type"] == "http" else send)
 
 
 class BodyTooLarge(Exception):

@@ -218,6 +218,28 @@ def test_sign_ups_from_one_address_are_limited(anon, claimed):
     assert codes == [200] * 15 + [429]
 
 
+def test_visitors_behind_the_proxy_have_their_own_limit(anon, claimed, monkeypatch):
+    monkeypatch.setattr("app.accounts.FAILED_BY_EDGE.limit", 40)
+
+    def guess(i: int, visitor: str) -> int:
+        headers = {"cf-connecting-ip": "10.0.0.1", "x-vercel-forwarded-for": visitor}
+        body = {"username": f"nobody{i}", "password": "guess"}
+        return anon.post("/api/auth/login", json=body, headers=headers).status_code
+
+    assert [guess(i, "1.1.1.1") for i in range(31)] == [401] * 30 + [429]
+    assert guess(50, "2.2.2.2") == 401  # someone else behind the same proxy
+    # Inventing a new visitor for every guess still ends at the wider limit.
+    assert [guess(100 + i, f"3.3.3.{i}") for i in range(10)] == [401] * 9 + [429]
+
+
+def test_no_answer_may_be_cached(anon, claimed):
+    paths = ("/healthz", "/api/auth/status", "/api/stats", "/widget/cards", "/api/nothing")
+    for path in paths:
+        for headers in ({}, bearer(claimed)):
+            r = anon.get(path, headers=headers)
+            assert r.headers["cache-control"] == "private, no-store", path
+
+
 def test_throttle_window_slides_and_memory_is_bounded(monkeypatch):
     t = [0.0]
     limit = Throttle(2, 60, clock=lambda: t[0])
