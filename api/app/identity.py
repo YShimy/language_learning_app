@@ -67,9 +67,15 @@ def require_shared_key(request: Request) -> None:
 
 def client_address(request: Request) -> str:
     """The caller's address, for throttling. Render sits behind Cloudflare, which
-    sets this header itself; X-Forwarded-For can start with whatever the caller sent."""
+    sets this header itself; X-Forwarded-For can start with whatever the caller sent.
+
+    Through the Vercel copy of the web app that is Vercel's address, the same for
+    many people, so the visitor's is added after a space. Anyone who calls the API
+    directly can invent that second part: never rely on it alone."""
     direct = request.client.host if request.client else "?"
-    return request.headers.get("cf-connecting-ip", direct)
+    edge = request.headers.get("cf-connecting-ip", direct)
+    visitor = request.headers.get("x-vercel-forwarded-for", "").replace(" ", "")[:64]
+    return f"{edge} {visitor}" if visitor else edge
 
 
 Me = Annotated[int, Depends(current_user_id)]

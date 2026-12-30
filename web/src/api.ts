@@ -175,7 +175,9 @@ const KEY_STORAGE = "deutsch.apiKey"; // from before accounts: the owner's phone
 const URL_STORAGE = "deutsch.apiUrl";
 // The build can override this (VITE_API_URL); the fallback is the live API,
 // so a fresh install only needs a login. Local dev: set VITE_API_URL in .env.local.
-const DEFAULT_URL = import.meta.env.VITE_API_URL || "https://deutsch-api-gcpv.onrender.com";
+// "same-origin" = the web host passes /api on to the API itself (web/vercel.json).
+const BUILD_URL = import.meta.env.VITE_API_URL || "https://deutsch-api-gcpv.onrender.com";
+const DEFAULT_URL = BUILD_URL === "same-origin" ? "" : BUILD_URL;
 
 // A free host can take about a minute to wake up; give it longer than that.
 const TIMEOUT_MS = 90_000;

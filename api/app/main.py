@@ -18,7 +18,7 @@ from app.auth import API, CONNECTOR, CRON, BearerKeyMiddleware
 from app.auth_routes import router as auth_router
 from app.config import Settings, get_settings
 from app.db import get_engine
-from app.limits import BodyLimitMiddleware
+from app.limits import BodyLimitMiddleware, NoStoreMiddleware
 from app.routes import router, scheduler_router
 
 WIDGET_CARDS = 30  # enough to flip through for a day; the widget reloads every few hours
@@ -127,6 +127,7 @@ def create_app(settings: Settings) -> FastAPI:
         expose_headers=["Retry-After", "X-Tts-Rate-Applied", "X-Tts-Cached"],
         max_age=600,
     )
+    app.add_middleware(NoStoreMiddleware)
     # Outermost: normalise /mcp before anything else sees the path.
     app.add_middleware(McpPathAlias)
     return app

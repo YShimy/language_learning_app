@@ -27,10 +27,13 @@ MAX_USERS = 100  # sign-up is open; this bounds what a flood of accounts can cos
 # price is that somebody can lock a name for a while, never read its data.
 FAILED_BY_NAME = Throttle(10, 15 * 60)
 FAILED_BY_ADDRESS = Throttle(30, 15 * 60)
+# Behind a proxy an address has two parts and the second can be invented (see
+# identity.client_address), so the first has a wider limit of its own.
+FAILED_BY_EDGE = Throttle(200, 15 * 60)
 # A class signing up together shares one address, so this is not tight.
 SIGNUPS_BY_ADDRESS = Throttle(15, 60 * 60)
 SIGNUPS = Throttle(40, 24 * 60 * 60)
-THROTTLES = (FAILED_BY_NAME, FAILED_BY_ADDRESS, SIGNUPS_BY_ADDRESS, SIGNUPS)
+THROTTLES = (FAILED_BY_NAME, FAILED_BY_ADDRESS, FAILED_BY_EDGE, SIGNUPS_BY_ADDRESS, SIGNUPS)
 
 
 class AccountError(Exception):
@@ -149,11 +152,13 @@ def sign_up(db: Session, username: str, password: str, timezone: str | None, add
 
 def log_in(db: Session, username: str, password: str, address: str) -> User:
     name = username.lower()
-    hold_off((FAILED_BY_NAME, name), (FAILED_BY_ADDRESS, address))
+    edge = address.split(" ")[0]
+    hold_off((FAILED_BY_NAME, name), (FAILED_BY_ADDRESS, address), (FAILED_BY_EDGE, edge))
     user = find_user(db, username)
     if not verify_password(password, user.password_hash if user else None) or user is None:
         FAILED_BY_NAME.add(name)
         FAILED_BY_ADDRESS.add(address)
+        FAILED_BY_EDGE.add(edge)
         # The same answer for both, so it doesn't reveal who has an account.
         raise AccountError(401, "Wrong username or password.")
     FAILED_BY_NAME.clear(name)
