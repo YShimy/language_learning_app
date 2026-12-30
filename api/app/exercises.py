@@ -53,6 +53,17 @@ def clashes(a: str, b: str) -> bool:
     return False
 
 
+# Spelled differently, pronounced the same. Capitals never sound ("Sie" / "sie").
+HOMOPHONES = {"mann": "man", "dass": "das", "seid": "seit", "isst": "ist", "wahr": "war",
+              "mehr": "meer", "viel": "fiel", "wider": "wieder", "statt": "stadt"}  # fmt: skip
+
+
+def sound(w: Word) -> str:
+    """Equal for two words that nobody can tell apart by ear. The article is
+    spoken too, so "der Mann" and "man" stay different."""
+    return " ".join(HOMOPHONES.get(p, p) for p in german(w).lower().split())
+
+
 def _distractors(
     rng: random.Random, pool: Sequence[Word], word: Word, key, count: int = OPTION_COUNT - 1
 ) -> list[str]:
@@ -145,7 +156,9 @@ def word_exercise(w: Word, pool: Sequence[Word], rng: random.Random) -> Exercise
         )  # fmt: skip
 
     def listen_choose() -> Exercise | None:
-        opts = _options(rng, pool, w, lambda x: x.translation)
+        # "Sie" and "sie" sound the same, so only one of them can be an option.
+        distinct = [p for p in pool if sound(p) != sound(w)]
+        opts = _options(rng, distinct, w, lambda x: x.translation)
         return opts and Exercise(
             type="listen_choose", items=ref, production=False, prompt="What do you hear?",
             audio=de, options=opts, answer=w.translation,

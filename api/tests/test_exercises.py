@@ -134,6 +134,31 @@ def test_clashing_options_are_not_offered_together():
             assert "yes (contradicting a negative question)" not in ex.options
 
 
+def test_words_that_sound_the_same_are_not_offered_together_when_listening():
+    formal = word(1, "Sie", "you (formal)", pos="pronoun")
+    she = word(2, "sie", "she; they", pos="pronoun")
+    pool = [
+        formal,
+        she,
+        *[word(10 + i, f"w{i}", f"thing{i}", pos="pronoun") for i in range(2)],
+    ]
+    heard = 0
+    for seed in range(60):
+        for asked, twin in ((formal, she), (she, formal)):
+            ex = word_exercise(asked, pool, rng(seed))
+            if ex.type == "listen_choose":
+                heard += 1
+                assert asked.translation in ex.options
+                assert twin.translation not in ex.options
+    assert heard
+
+
+def test_sound_ignores_spelling_but_hears_the_article():
+    assert exercises.sound(word(1, "Seid", "are")) == exercises.sound(word(2, "seit", "since"))
+    man, mann = word(1, "man", "one"), word(2, "Mann", "man", article="der")
+    assert exercises.sound(man) != exercises.sound(mann)
+
+
 @pytest.mark.parametrize(
     "text, ok",
     [
